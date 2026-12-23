@@ -1,0 +1,23 @@
+# Profil Mod Engine 3 (me3 >= 0.14.0) : mod + Seamless Co-op, hors serveurs officiels.
+# Les chemins sont relatifs a ce fichier.
+profileVersion = "v1"
+
+# false = me3 force la propriete du jeu Menu.IsEnableOnlineMode a "false".
+# Ne jamais passer a true.
+start_online = false
+
+[[supports]]
+game = "eldenring"
+
+# Fichiers du mod : jamais copies dans le dossier du jeu.
+[[packages]]
+id = "nightfarer-port"
+path = 'mod'
+
+# load_early est obligatoire : sans lui, Seamless peut s'arreter sur
+# l'erreur "Method SignIn is not available".
+# optional = false : signale l'echec de chargement comme une erreur.
+[[natives]]
+path = 'natives/SeamlessCoop/ersc.dll'
+load_early = true
+optional = false

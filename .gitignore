@@ -1,0 +1,20 @@
+# Fichiers extraits des jeux ou construits a partir d'eux : ne pas publier
+_work/
+mod/**
+!mod/**/
+!mod/**/.gitkeep
+*.dcx
+*.bdt
+*.bhd
+regulation.bin
+
+# Seamless Co-op : a installer soi-meme ; l'ini contient le mot de passe co-op
+natives/**
+!natives/.gitkeep
+
+# Saves et donnees locales
+_backup/
+*.co2
+*.sl2
+tools/keys/
+__pycache__/
