@@ -1,0 +1,156 @@
+"""Petits fichiers Havok faits sur mesure pour les objets des competences : un squelette, et des animations « visible / cache ».
+
+Dans Nightreign, un evenement montre ou cache ces objets. Elden Ring n'a pas cet evenement, mais chaque morceau d'une arme joue
+sa propre animation : au repos (a999_000000) l'objet est rabaisse loin sous le sol, et il revient en place pendant la competence.
+Les modeles de fichiers viennent d'une arme d'Elden Ring qui a les plus petits (wp_a_0550).
+"""
+import struct
+from math import cos, sin
+import flver
+
+AWAY, FPS = -300.0, 30
+
+class Packed:
+    """Fichier Havok dont les types sont dans un lexique separe (.compendium)."""
+    def __init__(self, d):
+        self.d, self.s = d, {}
+        self._walk(0, len(d)); s = self.s
+        self.data = bytearray(d[s["DATA"][0]:s["DATA"][1]])
+        a, b = s["ITEM"]; self.items = [list(struct.unpack_from("<3I", d, a + 12 * i)) for i in range((b - a) // 12)]
+        a, b = s["PTCH"]; self.patches = {}
+        while a < b:
+            kind, n = struct.unpack_from("<2I", d, a); self.patches[kind] = list(struct.unpack_from(f"<{n}I", d, a + 8)); a += 8 + 4 * n
+        assert self.pack() == d, "fichier Havok non reproduit a l'identique"
+
+    def _walk(self, o, end):
+        while o < end:
+            head, = struct.unpack_from(">I", self.d, o); size = head & 0x3FFFFFFF
+            self.s[self.d[o + 4:o + 8].decode("latin1")] = o + 8, o + size
+            if not head >> 30 & 1: self._walk(o + 8, o + size)
+            o += size
+
+    def at(self, item): return self.items[item][1]
+    def pointer(self, o): return struct.unpack_from("<Q", self.data, o)[0]
+    def put(self, fmt, o, *v): struct.pack_into("<" + fmt, self.data, o, *v)
+
+    def replace(self, item, raw, count, align=16):
+        """Nouveau contenu pour un tableau ; ses anciens pointeurs sont oublies."""
+        old, n = self.items[item][1:]
+        self.data += bytes(-len(self.data) % align); self.items[item][1:] = [len(self.data), count]; self.data += raw
+        return old, n
+
+    def text(self, item, s): raw = s.encode() + b"\0"; self.replace(item, raw, len(raw), 2)
+    def add(self, like, raw, count, align=16):
+        self.items.append([self.items[like][0], 0, 0]); self.replace(len(self.items) - 1, raw, count, align); return len(self.items) - 1
+
+    def pack(self):
+        section = lambda name, body, leaf=1: struct.pack(">I", leaf << 30 | len(body) + 8) + name + body
+        items = b"".join(struct.pack("<3I", *x) for x in self.items)
+        patches = b"".join(struct.pack(f"<2I{len(v)}I", k, len(v), *sorted(v)) for k, v in sorted(self.patches.items()) if v)
+        raw = lambda k: self.d[self.s[k][0] - 8:self.s[k][1]]
+        return section(b"TAG0", raw("SDKV") + section(b"DATA", bytes(self.data) + bytes(-len(self.data) % 16)) + raw("TCRF")
+                       + section(b"INDX", section(b"ITEM", items) + section(b"PTCH", patches), 0), 0)
+
+    def container(self):
+        """Position de l'hkaAnimationContainer, vise par l'unique variante de la racine."""
+        return self.at(self.pointer(self.at(2) + 16))
+
+def track(windows, last):
+    """Une piste : rien d'autre qu'un deplacement vertical. windows : None = toujours visible, [] = jamais, [(debut, fin)] en images."""
+    if windows is None: return bytes((0x45, 0, 0, 0)), b""
+    if not windows: return bytes((0x45, 2, 0, 0)), struct.pack("<f", AWAY)
+    keys = []
+    def key(f, up):
+        f = min(max(f, 0), last)
+        if keys and f <= keys[-1][0]: keys[-1] = (keys[-1][0], up)
+        else: keys.append((f, up))
+    key(0, windows[0][0] <= 0)
+    for a, b in windows:
+        if a > 0: key(a - 1, 0); key(a, 1)
+        if b < last: key(b, 1); key(b + 1, 0)
+    if keys[-1][0] < last: key(last, keys[-1][1])
+    assert last < 256 and len(keys) > 1
+    knots = [keys[0][0]] + [k for k, _ in keys] + [keys[-1][0]]           # courbe de degre 1
+    raw = struct.pack("<HB", len(keys) - 1, 1) + bytes(knots); raw += bytes(-len(raw) % 4)
+    raw += struct.pack("<2f", AWAY, 0) + struct.pack(f"<{len(keys)}H", *(0xFFFF if up else 0 for _, up in keys)); raw += bytes(-len(raw) % 4)
+    return bytes((0x45, 0x20, 0, 0)), raw
+
+def clip(model, name, roots, windows, seconds):
+    """Animation des os `roots` du squelette `name`, faite sur l'animation `model` (du meme lexique)."""
+    f = Packed(model); c = f.container(); motion, link = (f.at(f.pointer(f.at(f.pointer(c + o)))) for o in (0x28, 0x38))
+    assert struct.unpack_from("<I", f.data, motion + 0x18)[0] == 3, "animation d'un autre format"
+    assert not f.pointer(motion + 0x28) and not struct.unpack_from("<I", f.data, motion + 0x24)[0]
+    frames = 2 if not windows else max(2, round(seconds * FPS) + 1); step = seconds / (frames - 1); n = len(roots)
+    masks, body = zip(*(track(windows, frames - 1) for _ in roots)); raw = b"".join(masks); size = len(raw)
+    for b in body: raw += b
+    raw += bytes(-len(raw) % 16)
+    f.put("f2I", motion + 0x1C, seconds, n, 0)
+    f.put("4I3f", motion + 0x40, frames, 1, 256, 4 * n, 255 * step, 1 / (255 * step), step)
+    blocks, floats, data = (f.pointer(motion + o) for o in (0x60, 0x70, 0xA0))
+    f.replace(blocks, bytes(4), 1); f.replace(floats, struct.pack("<I", size + sum(map(len, body))), 1); f.replace(data, raw + bytes(16), len(raw))
+    notes = f.pointer(motion + 0x30); assert f.items[notes][2] >= n; f.items[notes][2] = n
+    f.text(f.pointer(link + 0x18), name); f.replace(f.pointer(link + 0x28), struct.pack(f"<{n}h", *roots), n, 2)
+    return f.pack()
+
+def quat40(q):
+    """Rotation sur 40 bits : les trois plus petites composantes, le rang et le signe de la plus grande."""
+    q = [float(x) for x in q]; big = max(range(4), key=lambda i: abs(q[i])); v = big << 36 | (q[big] < 0) << 38
+    for i, x in enumerate(x for k, x in enumerate(q) if k != big): v |= min(max(round(x * 2047 / 0.5 ** 0.5) + 2047, 0), 4094) << 12 * i
+    return v.to_bytes(5, "little")
+
+def bake(model, seconds, T, R, motion):
+    """Animation complete, une piste par os, faite sur l'animation `model` : positions [images, os, 3], rotations [images, os, 4] (numpy),
+    et deplacement du personnage (hkVector4 par image) ou None."""
+    f = Packed(model); c = f.container(); motion_, link = (f.at(f.pointer(f.at(f.pointer(c + o)))) for o in (0x28, 0x38)); frames, n = T.shape[:2]
+    assert struct.unpack_from("<I", f.data, motion_ + 0x18)[0] == 3 and 1 < frames <= 256 and bool(f.pointer(motion_ + 0x28)) == bool(motion)
+    even = lambda raw: raw + bytes(-len(raw) % 4); knots = struct.pack("<HB", frames - 1, 1) + bytes([0, *range(frames), frames - 1]); masks, body = b"", b""
+    for i in range(n):
+        t, r = T[:, i], R[:, i].copy(); low, high = t.min(0), t.max(0)
+        for k in range(1, frames):
+            if r[k] @ r[k - 1] < 0: r[k] = -r[k]
+        still, fixed = (high - low).max() < 1e-4, (abs(r - r[0])).max() < 1e-4
+        masks += bytes((0x45, 7 if still else 0x70, 0x0F if fixed else 0xF0, 0))
+        if still: body += struct.pack("<3f", *t[0])
+        else:
+            span = high - low; body += even(knots) + struct.pack("<6f", *(v for i in range(3) for v in (low[i], high[i])))
+            body += even(((t - low) / [x or 1 for x in span] * 65535).round().astype("<u2").tobytes())
+        body += even(quat40(r[0]) if fixed else knots + b"".join(map(quat40, r)))
+    raw = masks + body; size = len(raw); raw += bytes(-size % 16); step = seconds / (frames - 1)
+    f.put("f2I", motion_ + 0x1C, seconds, n, 0); f.put("4I3f", motion_ + 0x40, frames, 1, 256, 4 * n, 255 * step, 1 / (255 * step), step)
+    blocks, floats, data, notes = (f.pointer(motion_ + o) for o in (0x60, 0x70, 0xA0, 0x30))
+    f.replace(blocks, bytes(4), 1); f.replace(floats, struct.pack("<I", size), 1); f.replace(data, raw + bytes(16), len(raw)); f.replace(notes, bytes(24 * n), n)
+    f.replace(f.pointer(link + 0x28), struct.pack(f"<{n}h", *range(n)), n, 2)
+    if motion: o = f.at(f.pointer(motion_ + 0x28)); f.put("f", o + 64, seconds); f.replace(f.pointer(o + 72), motion, len(motion) // 16)
+    return f.pack()
+
+def skeleton(model, name, bones):
+    """Squelette de `bones` : [(nom, parent, translation, quaternion, echelle)]."""
+    f = Packed(model); s = f.at(f.pointer(f.at(f.pointer(f.container() + 0x18)))); n = len(bones)
+    parents, items, pose = (f.pointer(s + o) for o in (0x20, 0x30, 0x40)); first = f.pointer(f.at(items))
+    text = next(k for k, v in f.patches.items() if s + 0x18 in v)         # type « chaine »
+    old, count = f.items[items][1:]
+    ids = [f.add(first, b.encode() + b"\0", len(b.encode()) + 1, 2) for b, *_ in bones]
+    f.patches[text] = [o for o in f.patches[text] if not old <= o < old + 16 * count]
+    f.text(f.pointer(s + 0x18), name); f.replace(parents, struct.pack(f"<{n}h", *(b[1] for b in bones)), n, 2)
+    f.replace(items, b"".join(struct.pack("<2Q", i, 0) for i in ids), n); f.patches[text] += [f.at(items) + 16 * i for i in range(n)]
+    f.replace(pose, b"".join(struct.pack("<12f", *t, 0, *q, *k, 0) for _, _, t, q, k in bones), n)
+    return f.pack()
+
+def pose(d):
+    """Os d'un FLVER, sous la forme attendue par skeleton()."""
+    t, names, out = flver.tables(d), flver.bone_names(d), []
+    def times(a, b):
+        ax, ay, az, aw = a; bx, by, bz, bw = b
+        return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+    for i, name in enumerate(names):
+        o = t["bone"][1] + 128 * i
+        move, (x, y, z), scale = (struct.unpack_from("<3f", d, o + k) for k in (0, 16, 32)); parent, = struct.unpack_from("<h", d, o + 28)
+        turn = lambda v, k: tuple(sin(v / 2) if j == k else 0.0 for j in range(3)) + (cos(v / 2),)
+        out.append((name, parent, move, times(turn(y, 1), times(turn(z, 2), turn(x, 0))), scale))       # X, puis Z, puis Y
+    return out
+
+def roots(d):
+    """Os sans parent d'un fichier de squelette, et nom du squelette."""
+    f = Packed(d); s = f.at(f.pointer(f.at(f.pointer(f.container() + 0x18)))); p = f.pointer(s + 0x20); o, n = f.items[p][1:]
+    label = f.pointer(s + 0x18); a, k = f.items[label][1:]
+    return [i for i, v in enumerate(struct.unpack_from(f"<{n}h", f.data, o)) if v < 0], bytes(f.data[a:a + k - 1]).decode()

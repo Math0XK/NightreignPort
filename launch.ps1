@@ -1,6 +1,7 @@
 # Controle l'environnement, sauvegarde les saves, puis lance le profil me3.
-#   .\launch.ps1 -CheckOnly   -> controles seulement, rien n'est lance
-param([switch]$CheckOnly, [string]$GameDir = 'G:\SteamLibrary\steamapps\common\ELDEN RING\Game')
+#   .\launch.ps1 -CheckOnly        -> controles seulement, rien n'est lance
+#   .\launch.ps1 -Save test.co2    -> autre fichier de sauvegarde (10 emplacements vides), les vrais personnages restent a part
+param([switch]$CheckOnly, [string]$Save, [string]$GameDir = 'G:\SteamLibrary\steamapps\common\ELDEN RING\Game')
 $root = $PSScriptRoot
 $profilePath = Join-Path $root 'NightfarerPort.me3'
 $script:errors = 0
@@ -57,5 +58,8 @@ if (Test-Path $saves) {
     catch { Write-Host "Sauvegarde impossible, lancement annule : $_" -ForegroundColor Red; exit 1 }
     Write-Host "Saves copiees dans $dest"
 }
-& $me3 launch -p $profilePath
+# --no-boot-boost : avec me3 0.14.0 et Elden Ring 1.17.2, le cache d'archives de me3
+# fait planter le jeu au demarrage, meme sans aucun mod. Contrepartie : demarrage plus lent.
+$options = if ($Save) { '--savefile', $Save, '--savefile-exts', 'co2' }
+& $me3 launch -p $profilePath --no-boot-boost @options
 exit $LASTEXITCODE
