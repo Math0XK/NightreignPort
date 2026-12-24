@@ -9,7 +9,7 @@ merchants are in their usual places.
 | What | Where | Price |
 |---|---|---|
 | The 10 characters, with outfit and weapon | character creation screen, among the starting classes | free |
-| Sacred Erdtree Grail (three more talismans) | Merchant Kalé, Church of Elleh | 1,000 runes |
+| Sacred Erdtree Grail (three relic slots) | Merchant Kalé, Church of Elleh | 1,000 runes |
 | Tier 1 relics | beach in the west of Limgrave | 2,000 runes each |
 | Tier 2 relics | Liurnia Lake Shore | 6,000 runes each |
 | Tier 3 relics | Forest-Spanning Greatbridge, Altus Plateau | 12,000 runes each |
@@ -106,16 +106,18 @@ The strongest ones. Most have a drawback; for the Recluse and the Executor it is
 | Undertaker | **Deep Polished Tranquil Scene** | Executing Art readies Character Skill. *Drawback: Ultimate Art Charging Impaired* |
 
 ## The Grail, step by step
-It keeps the effect of talismans you no longer wear: three at most, counting both relics and Elden Ring's own talismans.
-1. Put on the talismans you want to keep.
+It keeps the effect of relics you no longer wear, three at most, so that your four talisman slots stay free. It never takes Elden Ring's own
+talismans.
+1. Put on the relics you want to keep, in the talisman slots.
 2. Use the Grail from the inventory. Its description lists what it holds.
-3. Take those talismans off and put on others.
+3. Take those relics off and put on what you like: Elden Ring talismans, or your fourth relic.
 
 Once you own the Grail, the equipment screen shows its three places in a row of their own, under the worn talismans.
 
+- With a single talisman slot, repeat for each relic: the Grail adds the new one to those it already holds.
 - Beyond three, the oldest one leaves.
-- Using it with no talisman on empties it.
-- Two talismans of the same family do not add up.
+- Using it with no relic on empties it, even if you wear other talismans.
+- A relic both worn and kept counts once.
 
 ## The characters
 A character is recognised by its starting class: to play another one, start a new game. The starting weapon is not sold anywhere, so do not throw
@@ -232,7 +234,7 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 |---|---|
 | `quick_rest = yes` | walking up to a discovered site of grace heals you and refills your flasks (off by default) |
 | `fall_damage = no` | falls no longer hurt |
-| `extra_talisman_slots` | how many talismans the Grail keeps, from 0 to 3 |
+| `grail_relic_slots` | how many relics the Grail keeps, from 0 to 3 |
 | `carried_spells = no` | staffs and seals no longer bring their two spells: spells are bought and memorized, as in Elden Ring |
 | `relics = no` | relics are still sold but do nothing |
 

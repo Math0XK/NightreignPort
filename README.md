@@ -20,7 +20,7 @@
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
 All of them have been created and played in game, offline and solo. A first co-op session took place;
-the problems it showed are fixed since version 0.1.1. **Neither these fixes nor the relics of 0.2.0 have been played in co-op yet**.
+the problems it showed are fixed since version 0.1.1. **Neither these fixes nor what 0.2.0 adds have been played in co-op yet**.
 
 ## Progress
 **`██████████████████████████░░░░` 88 %**
@@ -35,7 +35,7 @@ Average of the areas below. Everything is playable solo; what is left is mostly 
 | Ultimate arts | `██████████` | 10/10 |  |
 | Passive abilities | `█████████░` | 9/10 | Necromancy is only partly like Nightreign's |
 | Movement and rules | `██████████` | 4/4 | sprint, climbing, revive, falls |
-| Relics | `██████████` | 40/40 | four per character, and three more talisman slots |
+| Relics | `██████████` | 40/40 | four per character, and three slots of their own |
 | Interface | `██████████` | 4/4 | gauges, mark, spirit health bars, title screen |
 | Installer and documentation | `██████████` | 2/2 |  |
 | Co-op and controller testing | `░░░░░░░░░░` | 0/8 | the 7 co-op points listed below, and a controller; fixes from the first session still to be confirmed in co-op |
@@ -78,7 +78,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
 
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
-`infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `extra_talisman_slots`, `armor_scaling`, `carried_spells`,
+`infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
 `quick_rest`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
 
 | Character | Skill | Ultimate art | Passive ability |
@@ -107,10 +107,10 @@ further its merchant; the strongest ones of most characters also have a drawback
 
 **The 40 relics, the way to each merchant and how to use the Grail are in the [guide](docs/GUIDE.md).**
 
-**Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three more talisman slots, shown in a row of their own in the
-equipment screen. They are not filled like the others: put on the talismans you want to keep, use the Grail, then put on others. The Grail
-keeps the effects of up to three talismans (the oldest one leaves first); its description lists them. Use it with no talisman on to empty
-it. Two talismans of the same family do not add up. Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
+**Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three slots for relics, shown in a row of their own in the
+equipment screen, so that your four talisman slots stay free. Put on the relics you want to keep, use the Grail, then put on something else.
+The Grail keeps the effects of up to three relics (the oldest one leaves first); its description lists them. It never takes Elden Ring's own
+talismans. Use it with no relic on to empty it. Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 
 ### Good to know
 - **Wylder**: once per rest, a fatal blow triggers his real Nightreign dodge, and he keeps the health he had.
@@ -137,7 +137,7 @@ it. Two talismans of the same family do not add up. Its content is saved per cha
 
 ## Known differences from Nightreign
 - Relics are bought and worn as talismans; where to find them and what they cost were chosen for balance.
-- The 0.1.1 fixes and the 0.2.0 relics have not been played in co-op yet (see above for what to look at).
+- The 0.1.1 fixes and what 0.2.0 adds have not been played in co-op yet (see above for what to look at).
 - An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does: these limits were chosen.
 - Necromancy: the defeated enemy is replaced by a spectre instead of rising again for a minute.
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's

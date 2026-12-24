@@ -20,8 +20,8 @@
 Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
 Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
 compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo. Une première session de coop a
-eu lieu ; les problèmes relevés sont corrigés depuis la version 0.1.1. **Ni ces corrections ni les reliques de la 0.2.0 n'ont encore été
-jouées en coop**.
+eu lieu ; les problèmes relevés sont corrigés depuis la version 0.1.1. **Ni ces corrections ni les ajouts de la 0.2.0 n'ont encore été
+joués en coop**.
 
 ## Progression
 **`██████████████████████████░░░░` 88 %**
@@ -36,7 +36,7 @@ Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des
 | Techniques ultimes | `██████████` | 10/10 |  |
 | Passifs | `█████████░` | 9/10 | la Nécromancie ne suit qu'en partie Nightreign |
 | Déplacements et règles | `██████████` | 4/4 | sprint, escalade, relève, chutes |
-| Reliques | `██████████` | 40/40 | quatre par personnage, et trois emplacements de talismans de plus |
+| Reliques | `██████████` | 40/40 | quatre par personnage, et trois emplacements rien que pour elles |
 | Interface | `██████████` | 4/4 | jauges, marque, barres des esprits, écran titre |
 | Installateur et documentation | `██████████` | 2/2 |  |
 | Essais en coop et à la manette | `░░░░░░░░░░` | 0/8 | les 7 points de coop listés plus bas, et une manette ; corrections de la première session à confirmer en coop |
@@ -77,7 +77,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
 
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
-`unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `extra_talisman_slots`, `armor_scaling`,
+`unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`,
 `carried_spells`, `quick_rest`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
 
 | Personnage | Compétence | Ultime | Passif |
@@ -106,10 +106,10 @@ forte, plus son marchand est loin ; la plus forte a pour la plupart des personna
 
 **La liste des 40 reliques, le chemin vers chaque marchand et le mode d'emploi du Graal sont dans la [soluce](docs/SOLUCE.fr.md).**
 
-**Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de talismans de plus, sur une rangée à part dans
-l'écran d'équipement. Ils ne se remplissent pas comme les autres : porter les talismans à garder, utiliser le Graal, puis en porter
-d'autres. Le Graal garde les effets de trois talismans au plus (le plus ancien part le premier) et sa description les énumère. L'utiliser
-sans talisman porté le vide. Deux talismans de la même famille ne s'ajoutent pas. Son contenu est noté par nom de personnage dans
+**Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de reliques, sur une rangée à part dans l'écran
+d'équipement : les quatre emplacements de talismans restent libres. Porter les reliques à garder, utiliser le Graal, puis porter autre chose.
+Le Graal garde les effets de trois reliques au plus (la plus ancienne part la première) et sa description les énumère. Il ne prend jamais les
+talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est noté par nom de personnage dans
 `natives/Nightfarer/vessels.txt`.
 
 ### Bon à savoir
@@ -138,7 +138,7 @@ sans talisman porté le vide. Deux talismans de la même famille ne s'ajoutent p
 
 ## Écarts connus avec Nightreign
 - Les reliques s'achètent et se portent comme des talismans ; leurs marchands et leurs prix sont choisis pour l'équilibre.
-- Les corrections de la 0.1.1 et les reliques de la 0.2.0 n'ont pas encore été jouées en coop (voir plus haut ce qu'il faut regarder).
+- Les corrections de la 0.1.1 et les ajouts de la 0.2.0 n'ont pas encore été joués en coop (voir plus haut ce qu'il faut regarder).
 - Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont : limites choisies.
 - Nécromancie : l'ennemi vaincu est remplacé par un spectre, au lieu de se relever lui-même pendant une minute.
 - La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,

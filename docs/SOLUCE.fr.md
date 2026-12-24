@@ -9,7 +9,7 @@ marchands d'origine sont à leur place habituelle.
 | Quoi | Où | Prix |
 |---|---|---|
 | Les 10 personnages, avec tenue et arme | écran de création du personnage, parmi les classes de départ | gratuit |
-| Graal sacré de l'Arbre-Monde (trois talismans de plus) | Kalé, église d'Elleh | 1 000 runes |
+| Graal sacré de l'Arbre-Monde (trois emplacements de reliques) | Kalé, église d'Elleh | 1 000 runes |
 | Reliques de palier 1 | plage à l'ouest de Nécrolimbe | 2 000 runes pièce |
 | Reliques de palier 2 | Rive sud du lac de Liurnia | 6 000 runes pièce |
 | Reliques de palier 3 | Viaduc enjambant la forêt, plateau Altus | 12 000 runes pièce |
@@ -107,16 +107,18 @@ Les plus fortes. La plupart ont un malus ; pour l'Anachorète et l'Exécuteur, i
 | Fossoyeuse | **Scène nocturne de calme élégante** | L'utilisation de technique réinitialise la compétence de personnage. *Malus : Chargement de la jauge de technique ultime réduit* |
 
 ## Le Graal, pas à pas
-Il garde l'effet de talismans qu'on ne porte plus : trois au plus, en comptant reliques et talismans d'Elden Ring.
-1. Équiper les talismans à garder.
+Il garde l'effet de reliques qu'on ne porte plus, trois au plus : les quatre emplacements de talismans restent libres. Il ne prend jamais les
+talismans d'Elden Ring.
+1. Équiper les reliques à garder, dans les emplacements de talismans.
 2. Utiliser le Graal depuis l'inventaire. Sa description donne la liste de ce qu'il garde.
-3. Retirer ces talismans et en porter d'autres.
+3. Retirer ces reliques et porter ce qu'on veut : des talismans d'Elden Ring, ou sa quatrième relique.
 
 Une fois le Graal obtenu, l'écran d'équipement montre ses trois emplacements sur une rangée à part, sous les talismans portés.
 
-- Au-delà de trois, le plus ancien part.
-- L'utiliser sans aucun talisman porté le vide.
-- Deux talismans de la même famille ne s'ajoutent pas.
+- Avec un seul emplacement de talisman, recommencer pour chaque relique : le Graal ajoute la nouvelle à celles qu'il garde déjà.
+- Au-delà de trois, la plus ancienne part.
+- L'utiliser sans aucune relique portée le vide, même si l'on porte d'autres talismans.
+- Une relique à la fois portée et gardée ne compte qu'une fois.
 
 ## Les personnages
 On reconnaît le personnage à sa classe de départ : pour en jouer un autre, il faut créer une nouvelle partie. L'arme de départ n'est vendue
@@ -235,7 +237,7 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 |---|---|
 | `quick_rest = yes` | s'approcher d'un site de grâce découvert soigne et remplit les fioles (désactivé d'origine) |
 | `fall_damage = no` | les chutes ne blessent plus |
-| `extra_talisman_slots` | nombre de talismans que garde le Graal, de 0 à 3 |
+| `grail_relic_slots` | nombre de reliques que garde le Graal, de 0 à 3 |
 | `carried_spells = no` | les bâtons et sceaux n'apportent plus leurs deux sorts : ils s'achètent et se mémorisent, comme dans Elden Ring |
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
 
