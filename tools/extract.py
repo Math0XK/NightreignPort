@@ -31,10 +31,10 @@ def archive(gamedir, name, pems=None):
     bhd = decrypt_header(raw, pem)
     return bhd, read_entries(bhd), open(Path(gamedir) / f"{name}.bdt", "rb")
 
-def listing(game, name):
-    """Chemins connus d'une archive."""
+def listing(game, name, short=False):
+    """Chemins connus d'une archive ; `short` : seulement ceux distribues avec le mod."""
     full = KEYS / f"{game}_{name}.txt"
-    if full.exists(): return full.read_text("utf-8").splitlines()
+    if full.exists() and not short: return full.read_text("utf-8").splitlines()
     return [l.split(" ", 2)[2] for l in PATHS.read_text("utf-8").splitlines() if l.startswith(f"{game} {name} ")]
 
 def path_hash(path):
@@ -76,7 +76,7 @@ def main():
     p.add_argument("gamedir", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("pattern")
-    p.add_argument("--list", action="store_true")
+    p.add_argument("--list", action="store_true"); p.add_argument("--short", action="store_true")
     a = p.parse_args()
     out = a.out.resolve()
     if out.is_relative_to(a.gamedir.resolve()):
@@ -84,7 +84,7 @@ def main():
     pems = keys(a.gamedir)
     rx, found, missing = re.compile(a.pattern, re.I), 0, []
     for name in ARCHIVES[a.game]:
-        wanted = sorted({l.strip() for l in listing(a.game, name) if l.startswith("/") and rx.search(l)})
+        wanted = sorted({l.strip() for l in listing(a.game, name, a.short) if l.startswith("/") and rx.search(l)})
         if not wanted:
             continue
         bhd, entries, file = archive(a.gamedir, name, pems)

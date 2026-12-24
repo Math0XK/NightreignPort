@@ -127,6 +127,10 @@ er Data0 /parts/bd_f_1540_l.partsbnd.dcx
 er Data0 /parts/bd_m_1540.partsbnd.dcx
 er Data0 /parts/bd_m_1540_l.partsbnd.dcx
 er Data0 /parts/common_body.tpf.dcx
+er Data0 /parts/lg_f_0000.partsbnd.dcx
+er Data0 /parts/lg_f_0000_l.partsbnd.dcx
+er Data0 /parts/lg_m_0000.partsbnd.dcx
+er Data0 /parts/lg_m_0000_l.partsbnd.dcx
 er Data0 /parts/wp_a_0550.partsbnd.dcx
 er Data0 /parts/wp_a_0550_l.partsbnd.dcx
 er Data0 /parts/wp_a_0600.partsbnd.dcx
