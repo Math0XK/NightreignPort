@@ -1,0 +1,105 @@
+//! Le reliquaire : jusqu'a trois talismans dont les effets demeurent sans qu'ils soient portes. Aussi ce que le script demande pour les reliques.
+//!
+//! Elden Ring n'a que quatre emplacements a l'ecran d'equipement. Utiliser le reliquaire y range les talismans portes ; le script donne ensuite
+//! leurs effets au heros. Son contenu est note par personnage dans vessels.txt, a cote de la DLL, et inscrit dans sa description en jeu.
+use super::*;
+
+pub static REMOVE: AtomicUsize = AtomicUsize::new(0);         // retire un effet : (liste d'effets, numero)
+pub static WORDS: AtomicUsize = AtomicUsize::new(0);          // textes du jeu : adresse de la table
+pub static SAY: AtomicUsize = AtomicUsize::new(0);            // (table, 0, categorie, numero) -> texte
+type Say = unsafe extern "system" fn(*mut u8, u32, u32, u32) -> *mut u16;
+
+const VESSEL: u32 = 7_700_000;                                // voir tools/relics.py
+const ROOM: usize = 260;
+const WORN: usize = 0x3DC;                                    // les quatre talismans portes, dans la fiche du joueur
+const NAME: usize = 0x9C;
+struct Vessel { who: String, kept: Vec<i32>, told: Option<(usize, Vec<i32>)> }
+static HELD: Mutex<Option<Vessel>> = Mutex::new(None);
+
+unsafe fn sheet() -> Option<*mut u8> { let d = *(player()?.add(0x580) as *const *mut u8); (!d.is_null()).then_some(d) }
+unsafe fn worn_charms() -> Vec<i32> { sheet().map_or(vec![], |d| (0..4).map(|k| (d.add(WORN + 4 * k) as *const i32).read_unaligned()).filter(|i| *i > 0).collect()) }
+unsafe fn owned(id: i32) -> bool {
+    let Some(d) = sheet() else { return false }; let (list, room) = (*(d.add(0x418) as *const *mut u8), (d.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return false }
+    (0..room as usize).any(|k| { let e = list.add(0x18 * k); (e as *const u32).read_unaligned() != 0 && (e.add(4) as *const i32).read_unaligned() == id | 0x2000_0000 })
+}
+/// Ligne d'un talisman dans la table du jeu : ses effets, et le groupe dont on ne porte qu'un membre a la fois.
+unsafe fn charm(id: i32) -> Option<([i32; 5], i16)> {
+    let t = rows(2)?; let count = (t.add(10) as *const u16).read_unaligned() as usize;
+    let row = (0..count).map(|k| t.add(0x40 + 24 * k)).find(|e| (*e as *const i32).read_unaligned() == id).map(|e| t.add((e.add(8) as *const usize).read_unaligned()))?;
+    let read = |o: usize| (row.add(o) as *const i32).read_unaligned();
+    Some(([read(4), read(76), read(80), read(84), read(88)], (row.add(72) as *const i16).read_unaligned()))
+}
+unsafe fn who() -> Option<String> {
+    let at = sheet()?.add(NAME) as *const u16; let name: Vec<u16> = (0..16).map(|k| at.add(k).read_unaligned()).take_while(|c| *c != 0).collect();
+    (!name.is_empty()).then(|| String::from_utf16_lossy(&name).replace(['=', '\n', '\r'], " "))
+}
+fn file() -> Option<PathBuf> { HOME.lock().ok()?.as_ref().map(|d| d.join("vessels.txt")) }
+fn read(who: &str) -> Vec<i32> {
+    let text = file().and_then(|f| fs::read_to_string(f).ok()).unwrap_or_default();
+    text.lines().filter_map(|l| l.rsplit_once('=')).find(|(n, _)| *n == who).map_or(vec![], |(_, v)| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+}
+fn write(who: &str, kept: &[i32]) {
+    let Some(f) = file() else { return }; let text = fs::read_to_string(&f).unwrap_or_default();
+    let mut lines: Vec<String> = text.lines().filter(|l| l.rsplit_once('=').is_some_and(|(n, _)| n != who)).map(String::from).collect();
+    if !kept.is_empty() { lines.push(format!("{who}={}", kept.iter().map(|k| k.to_string()).collect::<Vec<_>>().join(","))) }
+    let _ = fs::write(f, lines.join("\n") + "\n");
+}
+
+unsafe fn say(kinds: &[u32], id: u32) -> Option<*mut u16> {
+    let (at, words) = (SAY.load(Relaxed), WORDS.load(Relaxed)); if at == 0 || words == 0 { return None }
+    let table = *(words as *const *mut u8); if table.is_null() { return None }
+    kinds.iter().map(|k| std::mem::transmute::<usize, Say>(at)(table, 0, *k, id)).find(|p| !p.is_null() && **p != 0)
+}
+/// Inscrit le contenu a la fin de la description, dans la place gardee par tools/relics.py.
+unsafe fn tell(kept: &[i32]) -> Option<usize> {
+    let text = say(&[24], VESSEL)?; let mut end = 0; while end < 2000 && *text.add(end) != 0 { end += 1 }
+    // la place gardee suit la premiere ligne vide ; le texte raccourci par un passage precedent garde la sienne
+    let start = (0..end).find(|k| *text.add(*k) == 10 && *text.add(*k + 1) == 10)? + 2;
+    let mut line: Vec<u16> = vec![];
+    for id in kept { if let Some(n) = say(&[13, 316, 416], *id as u32) { line.extend("- ".encode_utf16()); let mut k = 0; while k < 60 && *n.add(k) != 0 { line.push(*n.add(k)); k += 1 } line.push(10) } }
+    line.truncate(ROOM - 2); line.push(0); let mut old = 0;
+    if VirtualProtect(text.add(start) as *mut c_void, 2 * line.len(), 4, &mut old) == 0 { return None }
+    std::ptr::copy_nonoverlapping(line.as_ptr(), text.add(start), line.len()); VirtualProtect(text.add(start) as *mut c_void, 2 * line.len(), old, &mut old);
+    Some(text as usize)
+}
+
+/// Range les talismans portes dans le reliquaire de `room` places, les plus anciens cedant la leur ; n'en porter aucun le vide. Rend leur nombre.
+pub unsafe fn store(room: i32) -> i32 {
+    let (Ok(mut held), Some(me)) = (HELD.lock(), who()) else { return 0 }; let room = room.clamp(0, 3) as usize;
+    let mut kept = held.take().filter(|v| v.who == me).map_or_else(|| read(&me), |v| v.kept); let new = worn_charms();
+    if new.is_empty() { kept.clear() }
+    for id in new {
+        let Some((_, group)) = charm(id) else { continue };
+        kept.retain(|k| *k != id && !(group >= 0 && charm(*k).is_some_and(|c| c.1 == group))); kept.push(id);
+    }
+    while kept.len() > room { kept.remove(0); }
+    write(&me, &kept); let n = kept.len() as i32; *held = Some(Vessel { who: me, kept, told: None }); n
+}
+/// Effet `j` du talisman range a la place `slot`, ou 0 : place vide, talisman perdu, porte, ou double par un autre du meme groupe.
+pub unsafe fn stored(slot: i32, j: i32) -> i32 {
+    let (Ok(mut held), Some(me)) = (HELD.lock(), who()) else { return 0 };
+    if held.as_ref().map_or(true, |v| v.who != me) { let kept = read(&me); *held = Some(Vessel { who: me, kept, told: None }) }
+    let v = held.as_mut().unwrap();
+    if slot == 0 && j == 0 { let at = say(&[24], VESSEL).map_or(0, |p| p as usize); if at != 0 && v.told.as_ref().map_or(true, |t| t.0 != at || t.1 != v.kept) { v.told = tell(&v.kept).map(|p| (p, v.kept.clone())) } }
+    let Some(id) = v.kept.get(slot as usize).copied() else { return 0 }; let Some((effects, group)) = charm(id) else { return 0 };
+    if !owned(id) || worn_charms().iter().any(|w| *w == id || group >= 0 && charm(*w).is_some_and(|c| c.1 == group)) { return 0 }
+    effects.get(j as usize).copied().unwrap_or(0).max(0)
+}
+/// Retire l'effet `id` de `c`, sauf si un talisman porte le donne. Rend 1 s'il etait la.
+pub unsafe fn remove(c: *mut u8, id: i32) -> i32 {
+    let at = REMOVE.load(Relaxed); if at == 0 || worn(c, |e| e == id).is_none() { return 0 }
+    if player() == Some(c) && worn_charms().iter().any(|w| charm(*w).is_some_and(|c| c.0.contains(&id))) { return 0 }
+    let list = *(c.add(0x178) as *const *mut u8); std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, i32) -> bool>(at)(list, id) as i32
+}
+/// Le heros perd `part` centiemes de sa vie, sans en mourir.
+pub unsafe fn wound(part: i32) -> i32 { player().and_then(|p| vitality(p)).map_or(0, |h| { let most = *h.add(1); if *h > 0 { *h = (*h - most * part / 100).max(1) } *h }) }
+
+/// Erudit : ennemis analyses pour la premiere fois depuis la derniere question.
+const STUDIED: i32 = 708000;
+static KNOWN: Mutex<Vec<(usize, i32)>> = Mutex::new(vec![]);
+pub unsafe fn specimens() -> i32 {
+    let Ok(mut known) = KNOWN.lock() else { return 0 }; let all = crowd(); let mut n = 0;
+    known.retain(|k| all.iter().any(|c| *c as usize == k.0));                               // un ennemi revenu apres un repos compte de nouveau
+    for c in all { let key = (c as usize, (c.add(0x60) as *const i32).read_unaligned()); if !known.contains(&key) && worn(c, |e| e == STUDIED).is_some() { known.push(key); n += 1 } }
+    n
+}

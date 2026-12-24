@@ -28,8 +28,8 @@ unsafe fn moves(c: *mut u8) -> Vec<(i32, i32, f32, f32)> {
     let last = (m.add(0xC0) as *const u32).read_unaligned() as usize;
     (1..=6).map(|k| { let e = m.add(0x20 + 16 * ((last + 20 - k) % 10)); let n = (e as *const i32).read_unaligned(); let t = |o| (e.add(o) as *const f32).read_unaligned(); (n % 1_000_000, n / 1_000_000, t(4), t(8)) }).collect()
 }
-unsafe fn place(c: *mut u8) -> Option<[f32; 3]> { Some((physics(c)?.add(0x70) as *const [f32; 3]).read_unaligned()) }
-fn apart(a: [f32; 3], b: [f32; 3]) -> f32 { ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt() }
+pub unsafe fn place(c: *mut u8) -> Option<[f32; 3]> { Some((physics(c)?.add(0x70) as *const [f32; 3]).read_unaligned()) }
+pub fn apart(a: [f32; 3], b: [f32; 3]) -> f32 { ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt() }
 
 /// Un geste de `c` passe-t-il en ce moment son instant `at` ? Une seule fois par passage : `key` distingue les questions.
 static SEEN: Mutex<Option<HashMap<(usize, i32), Instant>>> = Mutex::new(None);
@@ -68,11 +68,27 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         5 => player().map_or(0, |p| moves(p)[0].0),                                                     // mon geste
         6 => player().map_or(0, |p| (moves(p)[0].3 * 1000.0) as i32),                                   // depuis combien de temps (ms)
         7 => session().len() as i32,
+        8 => player().map_or(0, |p| moves(p)[0].1),                                                     // sa categorie : l'arme
+        9 => near(30.0).filter(|c| worn(*c, |e| e == _x).is_some() && crossing(*c, _x, if _x == PACT { 1.4 } else { 0.3 }, 3.0, |n, _| if _x == PACT { (650000..660000).contains(&n) } else { n == 581020 }).is_some()).count() as i32,
         #[cfg(feature = "essai")]
         99 => { let far = |c: *mut u8| place(c).map_or(1e9, |p| apart(p, at)); let mut all: Vec<_> = crowd().into_iter().filter(|c| Some(*c) != player() && ((c.add(0x60) as *const i32).read_unaligned() - _x).abs() < 64).collect();       // les nombres du script sont arrondis
                 all.sort_by(|a, b| far(*a).total_cmp(&far(*b))); FAKE.store(all.first().map_or(0, |c| *c as usize), Relaxed); all.len() as i32 }
         _ => 0,
     }
+}
+
+/// Reliques qu'un allie peut porter, vues a leur effet (tools/relics.py) : la famille et ses allies renforces ; Repetitions plus fortes ou de plus.
+const PACT: i32 = 9700623;
+const CROWN: i32 = 9700613;
+const DEW: i32 = 9700614;
+/// Un joueur de la partie porte-t-il cet effet ?
+pub unsafe fn wears(id: i32) -> bool { session().into_iter().chain(player()).any(|c| worn(c, |e| e == id).is_some()) }
+/// Retient l'endroit ou se tient le heros (la stele), ou dit a combien de centimetres il en est.
+static SPOT: Mutex<Option<([f32; 3], [f32; 3])>> = Mutex::new(None);
+pub unsafe fn spot(set: bool) -> i32 {
+    let (Ok(mut s), Some(at)) = (SPOT.lock(), player().and_then(|p| place(p))) else { return 99999 }; let now = drift();
+    if set { *s = Some((at, now)); return 0 }
+    s.map_or(99999, |(p, base)| (apart(moved(p, base, now), at) * 100.0).min(99999.0) as i32)
 }
 
 /// Jauge de la technique ultime de chaque heros, en dixiemes : le script repart de zero a chaque repos ou voyage, pas la DLL.
@@ -92,8 +108,8 @@ pub unsafe fn pace(c: *mut u8) -> i32 {
 // ---- grappin du Rodeur ----------------------------------------------------------------------------------------------
 /// Taille d'un corps : (hauteur, rayon) ; un personnage de grande taille ne se laisse pas tirer, c'est le Rodeur qui va a lui.
 unsafe fn girth(c: *mut u8) -> (f32, f32) { physics(c).map_or((1.5, 0.4), |b| ((b.add(0x2E0) as *const f32).read_unaligned(), (b.add(0x2E4) as *const f32).read_unaligned())) }
-unsafe fn team(c: *mut u8) -> u8 { *c.add(0x6C) }
-unsafe fn foe(c: *mut u8) -> bool { !matches!(team(c), 0 | 1 | 2 | 26) && !FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
+pub unsafe fn team(c: *mut u8) -> u8 { *c.add(0x6C) }
+pub unsafe fn foe(c: *mut u8) -> bool { !matches!(team(c), 0 | 1 | 2 | 26) && !FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 unsafe fn large(c: *mut u8) -> bool { let (tall, wide) = girth(c); tall > 2.65 || wide > 0.75 || team(c) == 7 }
 /// L'ennemi que `hero` a devant lui, a portee de chaine.
 unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> {
@@ -158,16 +174,19 @@ unsafe fn remember() {
     }
     *all = Some(now)
 }
-unsafe fn replay(who: *mut u8, floor: i32) -> i32 {
+unsafe fn replay(who: *mut u8, floor: i32, share: f32) -> i32 {
     let (Ok(mut all), Some(at)) = (LOSSES.lock(), place(who)) else { return 0 }; let Some(all) = all.as_mut() else { return 0 }; let mut total = 0;
     for c in crowd() {
         let (Some(p), Some(h), Some(e)) = (place(c), vitality(c), all.get_mut(&(c as usize))) else { continue }; if apart(p, at) > AGAIN.2 + girth(c).1 { continue }
-        let sum: i32 = e.1.iter().filter(|l| l.0.elapsed().as_secs_f32() < AGAIN.0).map(|l| l.1).sum(); let blow = (sum as f32 * AGAIN.1) as i32;
+        let sum: i32 = e.1.iter().filter(|l| l.0.elapsed().as_secs_f32() < AGAIN.0).map(|l| l.1).sum(); let blow = (sum as f32 * share) as i32;
         if blow > 0 && *h > floor { let new = (*h - blow).max(floor); total += *h - new; *h = new; *e = (new, vec![]) }
     }
     total
 }
-pub unsafe fn restage(floor: i32) -> i32 { player().map_or(0, |p| replay(p, floor)) }
+/// `share` : part en centiemes, 0 pour la part ordinaire.
+pub unsafe fn restage(floor: i32, share: i32) -> i32 { player().map_or(0, |p| replay(p, floor, if share > 0 { share as f32 / 100.0 } else { AGAIN.1 })) }
+pub const LAST: [i32; 3] = [30050, 32050, 35050];                // dernier coup d'un enchainement a la dague
+pub const DAGGERS: [i32; 2] = [20, 273];
 
 /// Final : les ennemis perdent de vue la Duchesse et ses allies. Elden Ring sait cacher les joueurs a ses ennemis (un reglage de mise au point) ;
 /// ils oublient aussi plus vite, car ils chercheraient dix secondes durant. Tout est remis en l'etat ensuite.
@@ -206,7 +225,8 @@ static FRAME: Mutex<Option<Instant>> = Mutex::new(None);
 pub unsafe fn tick(floor: i32) -> i32 {
     let dt = { let Ok(mut f) = FRAME.lock() else { return 0 }; let now = Instant::now(); f.replace(now).map_or(0.0, |t| (now - t).as_secs_f32().min(0.05)) };
     drift(); haul(dt); remember(); vanish();
-    for c in session() { if crossing(c, 7, 0.0, 3.0, |n, _| (539000..539200).contains(&n) && n != 539001).is_some() { replay(c, floor); } }
+    for c in session() { if crossing(c, 7, 0.0, 3.0, |n, _| (539000..539200).contains(&n) && n != 539001).is_some() { replay(c, floor, if worn(c, |e| e == DEW).is_some() { 0.6 } else { AGAIN.1 }); }
+        if crossing(c, 8, 0.6, 1.0, |n, cat| LAST.contains(&n) && DAGGERS.contains(&cat)).is_some() && worn(c, |e| e == CROWN).is_some() { replay(c, floor, 0.4); } }
     (dt * 10000.0) as i32
 }
 

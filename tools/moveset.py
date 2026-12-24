@@ -116,6 +116,8 @@ BOW, ARROW = 58, 600       # tir a l'arc ; les tirs 0..199 de Nightreign prennen
 # donne 300 s de parades parfaites dans Elden Ring. Ceux de Nightreign sont recopies sous un autre numero (skilldata.markers).
 SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 102300: 9700544}
 
+SAFE = 2400          # etat (stateInfo) que le script donne au heros si l'option ultimate_invincibility est active ; libre dans les deux jeux
+
 def convert_tae(raw, version, kinds, effects, port=None):
     """Evenements lisibles par Elden Ring : ceux qu'il ne connait pas sont retires (vibrations de manette, passifs des
     reliques, projectiles et effets dont la donnee n'existe pas). `port` (skilldata.Port) apporte ces donnees."""
@@ -128,6 +130,8 @@ def convert_tae(raw, version, kinds, effects, port=None):
             # arme dont vient l'attaque : 3 et 4 (« arme du heros ») n'existent que dans Nightreign, le coup serait porte a mains nues
             elif kind in SOURCE and t.d[p + SOURCE[kind]] in (3, 4): t.d[p + SOURCE[kind]] = 0
             if kind not in kinds: continue
+            # invulnerable tant que dure le geste : le drapeau des techniques ultimes de Nightreign devient celui des esquives, sous condition
+            if kind == 0 and struct.unpack_from("<i", t.d, p)[0] == 146: struct.pack_into("<i", t.d, p, 8); struct.pack_into("<I", t.d, p + 12, SAFE << 16 | 6)
             if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] in SHARED:
                 struct.pack_into("<i", t.d, p, SHARED[struct.unpack_from("<i", t.d, p)[0]]); continue
             if port:

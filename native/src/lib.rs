@@ -7,11 +7,16 @@
 //!   - appelle les esprits de la Revenante sans stele ni limite, et leur garde leur aspect de fantome ;
 //!   - anime l'affichage de Nightreign (hud.rs) ;
 //!   - lit les touches de la competence et de la technique ultime (pad.rs) ;
+//!   - garde les talismans du reliquaire et compte ce que demandent les reliques (relics.rs) ;
 //!   - regarde ce que font les autres joueurs : releve, technique ultime offerte (allies.rs).
 //! Les adresses sont cherchees par motif : si une mise a jour du jeu en deplace une, seule l'option concernee s'eteint.
 mod allies;
+#[cfg(feature = "essai")]
+mod essai;
 mod hud;
 mod pad;
+mod relics;
+mod rest;
 use std::ffi::c_void;
 use std::fs;
 use std::path::PathBuf;
@@ -33,10 +38,11 @@ extern "system" {
 
 const VERSION: i32 = 1;
 /// Options de nightfarer.ini, dans l'ordre des numeros vus par le script : (nom, valeur par defaut).
-const OPTIONS: [(&str, i32); 8] = [
+const OPTIONS: [(&str, i32); 13] = [
     ("fall_damage", 0), ("climbing", 1), ("revive", 1), ("unlimited_spirits", 1),
-    ("infinite_arrows", 1), ("gauges", 1), ("sprint", 1), ("log", 0)];
-static VALUES: [AtomicI32; 8] = [const { AtomicI32::new(0) }; 8];
+    ("infinite_arrows", 1), ("gauges", 1), ("sprint", 1), ("log", 0),
+    ("ultimate_invincibility", 1), ("extra_talisman_slots", 3), ("relics", 1), ("armor_scaling", 1), ("quick_rest", 0)];
+static VALUES: [AtomicI32; 13] = [const { AtomicI32::new(0) }; 13];
 
 type Callback = unsafe extern "system" fn(*mut c_void) -> i32;
 type Argument = unsafe extern "system" fn(*mut c_void, i32) -> i32;
@@ -247,6 +253,9 @@ unsafe fn share(floor: i32) -> i32 {
 /// posture entamee (seuil et puissance ne sont ecrits nulle part dans les donnees de Nightreign). Une marque renouvelee garde son compte.
 /// Rend le nombre de marques brisees.
 const MARK: i32 = 9700385;
+/// Relique « Cire a cachet craquelee » : une marque dure 22 s au lieu de 17, comme dans Nightreign.
+const WAX: i32 = 9700608;
+const LASTING: f32 = 22.0;
 static WOUNDS: Mutex<Option<HashMap<usize, (i32, i32)>>> = Mutex::new(None);
 /// Milieu du torse, ou Nightreign accroche la marque : aux deux tiers de la taille.
 unsafe fn chest(c: *mut u8) -> Option<[f32; 3]> {
@@ -264,9 +273,10 @@ unsafe fn brands() -> Vec<(usize, [f32; 3], f32, f32)> {
     }).collect()
 }
 unsafe fn brand(floor: i32) -> i32 {
-    let Ok(mut all) = WOUNDS.lock() else { return 0 }; let before = all.take().unwrap_or_default(); let mut now = HashMap::new(); let mut broken = 0;
+    let Ok(mut all) = WOUNDS.lock() else { return 0 }; let before = all.take().unwrap_or_default(); let mut now = HashMap::new(); let mut broken = 0; let wax = allies::wears(WAX);
     for c in crowd() {
         let (Some((node, _)), Some(h)) = (worn(c, |id| id == MARK), vitality(c)) else { continue }; if *h <= 0 { continue }
+        if wax && !before.contains_key(&(c as usize)) { (node.add(0x44) as *mut f32).write_unaligned(LASTING) }
         let (was, sum) = *before.get(&(c as usize)).unwrap_or(&(*h, 0)); let sum = sum + (was - *h).max(0); let full = *h.add(1);
         if sum < (full / 10).max(1) { now.insert(c as usize, (*h, sum)); continue }
         *h = (*h - full * 6 / 100).max(floor); broken += 1;
@@ -314,10 +324,11 @@ static TABLES: AtomicUsize = AtomicUsize::new(0);
 struct Craft { row: usize, steps: [(i32, i32); 3], uses: i32, held: Option<i32> }
 static CRAFT: Mutex<Option<(usize, HashMap<i32, Craft>)>> = Mutex::new(None);
 /// Table des objets (la quatrieme). Seamless Co-op y ajoute les siens en cours de partie : elle peut changer de place.
-unsafe fn stock() -> Option<*const u8> {
+unsafe fn stock() -> Option<*const u8> { rows(3) }
+unsafe fn rows(table: usize) -> Option<*const u8> {
     let ptr = |a: *const u8, o: usize| { let p = *(a.add(o) as *const *const u8); (!p.is_null()).then_some(p) };
     let all = *(TABLES.load(Relaxed) as *const *const u8).as_ref()?; if all.is_null() { return None }
-    ptr(ptr(ptr(all, 0x88 + 3 * 0x48)?, 0x80)?, 0x80)
+    ptr(ptr(ptr(all, 0x88 + table * 0x48)?, 0x80)?, 0x80)
 }
 unsafe fn goods(t: *const u8) -> HashMap<i32, Craft> {
     let count = (t.add(10) as *const u16).read_unaligned() as usize;
@@ -544,13 +555,20 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9500 => VERSION,
         9501 => VALUES.get(arg(2) as usize).map_or(0, |v| v.load(Relaxed)),
         9533 => owner(state).map_or(0, |c| allies::pace(c)),
-        9503..=9599 if !mine(state) => if matches!(id, 9520 | 9521 | 9531 | 9534 | 9540 | 9541) { 0 } else { 999 },
-        9531 => { let what = arg(2); allies::ask(what, if what == 99 { arg(3) } else { 0 }) }
+        9516 => owner(state).map_or(0, |c| relics::remove(c, arg(2))),
+        9503..=9599 if !mine(state) => if matches!(id, 9514 | 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541) { 0 } else { 999 },
+        9531 => { let what = arg(2); allies::ask(what, if what == 99 || what == 9 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
         9534 => allies::hook(),
         9535 => allies::tick(arg(2)),
         9536 => allies::anchor(arg(2)),
-        9537 => allies::restage(arg(2)),
+        9537 => allies::restage(arg(2), arg(3)),
+        9514 => relics::store(arg(2)),
+        9517 => relics::stored(arg(2), arg(3)),
+        9518 => relics::specimens(),
+        9519 => relics::wound(arg(2)),
+        9525 => allies::spot(arg(2) != 0),
+        9543 => rest::quick(),
         9538 => allies::fly(arg(2), arg(3) as f32 / 10000.0),
         9540 => pad::held(arg(2)),
         9541 => pad::asked(arg(2), arg(3) != 0),
@@ -558,6 +576,10 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9597 => { let t: String = (arg(2)..arg(3)).map(|k| format!("{k} {}\n", hud::icon(k))).collect(); if let Some(d) = DIR.lock().ok().and_then(|d| d.clone()) { let _ = fs::write(d.join("touches.txt"), t); } 1 }
         #[cfg(feature = "essai")]
         9598 => pad::simulate(arg(2)),
+        #[cfg(feature = "essai")]
+        9595 => essai::gift(arg(2) | arg(3) << 28, 1),         // 2 : talisman, 4 : objet ; les nombres de Lua n'ont que 24 bits
+        #[cfg(feature = "essai")]
+        9594 => essai::trip(arg(2) * 1000 + arg(3)),
         9510 => probe(arg(2), arg(3), arg(4)),
         9511 => plumb(arg(2), arg(3), arg(4)),
         9512 => stance().map_or(0, |(p, ..)| (p.0[1] * 100.0) as i32),
@@ -588,7 +610,8 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
 }
 
 /// Journal des pannes : adresse de la faute, registres et adresses de retour probables, relatives au jeu (+) ou a la DLL (dll+).
-static DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
+static DIR: Mutex<Option<PathBuf>> = Mutex::new(None);           // seulement si le journal est demande
+static HOME: Mutex<Option<PathBuf>> = Mutex::new(None);
 static FAULTS: AtomicI32 = AtomicI32::new(0);
 static MODULE: AtomicUsize = AtomicUsize::new(0);
 unsafe extern "system" fn fault(info: *const *const u8) -> i32 {
@@ -644,6 +667,12 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = seek("appel", "48 89 74 24 10 57 48 83 EC 20 8B FA 83 CE FF 8B D6 48 8B D9 E8") { CALL.store(p as usize - 5, Relaxed) } // Seamless Co-op remplace les 5 premiers octets
     if let Some(p) = seek("tables", "48 8B 0D ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 45 33 C0 BA 8D 00 00 00 E8") { TABLES.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("vue des ennemis", "0F B6 05 ?? ?? ?? ?? 88 87 A1 00 00 00") { allies::HIDE.store(target(p.add(3)), Relaxed) }
+    if let Some(p) = seek("retrait d'effet", "48 83 EC 28 8B C2 48 8B 51 08 48 85 D2 74 ?? 90 39 42 08") { relics::REMOVE.store(p as usize, Relaxed) }
+    if let Some(p) = seek("textes", "48 8B 3D ?? ?? ?? ?? 44 0F B6 30 48 85 FF 75") { relics::WORDS.store(target(p.add(3)), Relaxed) }
+    if let Some(p) = seek("lecture des textes", "8B DA 44 8B CA 33 D2 48 8B F9 44 8D 42 6F E8 ?? ?? ?? ?? 48 85 C0 75 41 44 8B CB 44 8D 40 0A") { relics::SAY.store(target(p.add(15)), Relaxed) }
+    if let Some(p) = seek("repos", "48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 13 48 8B CB 0F B6 F8 FF 92 68 01 00 00 48 85 C0 74 11") { rest::REFILL.store(p as usize, Relaxed) }
+    if let Some(p) = seek("etats de la partie", "48 8B 3D ?? ?? ?? ?? 48 85 FF ?? ?? 32 C0 E9") { rest::FLAGS.store(target(p.add(3)), Relaxed) }
+    if let Some(p) = seek("lecture d'un etat", "48 83 EC 28 8B 12 85 D2") { rest::RAISED.store(p as usize, Relaxed) }
     let critical = seek("critiques", "0F B6 C2 C0 E8 02 40 84 C7 75 27 C0 EA 03 40 84 D7 75 1F");
     let own = seek("aspect", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // la fonction qui dit si un esprit peut etre appele : elle demande s'il y en a deja un, puis regarde l'etat du joueur
@@ -651,7 +680,7 @@ unsafe fn install(dir: PathBuf) {
         ACTIVE.store(target(p.add(1)), Relaxed); WORLD.store(target(p.add(26)), Relaxed); PLAYER.store((p.add(84) as *const u32).read_unaligned() as usize, Relaxed);
     }
     #[cfg(feature = "essai")]
-    { let ok = pad::intercept(base, |p| { let mut old = 0; VirtualProtect(p, 8, 4, &mut old); }); report += &format!("manette simulee : {ok}\n"); }
+    { report += &essai::install(&code); let ok = pad::intercept(base, |p| { let mut old = 0; VirtualProtect(p, 8, 4, &mut old); }); report += &format!("manette simulee : {ok}\n"); }
     if VALUES[5].load(Relaxed) != 0 { report += &hud::install(base, &code) }
     if let Some(p) = critical { report += &format!("critiques partages : {}\n", soften(p.add(11))) }
     if let Some(p) = own { report += &format!("tables d'aspect : {}\n", dress(base, p as usize - 5)) }
@@ -674,7 +703,7 @@ unsafe fn install(dir: PathBuf) {
 extern "system" fn DllMain(module: *mut c_void, reason: u32, _: *mut c_void) -> i32 {
     if reason == 1 {
         unsafe { DisableThreadLibraryCalls(module); }
-        let dir = folder(module); options(&dir);
+        let dir = folder(module); options(&dir); if let Ok(mut h) = HOME.lock() { *h = Some(dir.clone()) }
         if VALUES[7].load(Relaxed) != 0 {
             MODULE.store(module as usize, Relaxed); if let Ok(mut d) = DIR.lock() { *d = Some(dir.clone()) }
             unsafe { AddVectoredExceptionHandler(1, fault); }
