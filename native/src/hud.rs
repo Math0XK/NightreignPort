@@ -1,0 +1,227 @@
+//! Affichage de Nightreign : anime les elements greffes par tools/hud.py (« NF ») avec les valeurs envoyees par le script.
+//! Le jeu dessine son affichage dans FrontEndView ; on passe juste apres lui, sur le meme fil, avec ses propres fonctions.
+use super::*;
+use std::collections::HashMap;
+
+/// Valeurs envoyees par le script (env 9530) : voir NF.hud dans nightfarer.lua.
+pub static SHOWN: [AtomicI32; 20] = [const { AtomicI32::new(0) }; 20];
+static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+static OWN: AtomicUsize = AtomicUsize::new(0);
+static FIND: AtomicUsize = AtomicUsize::new(0);
+static FREE: AtomicUsize = AtomicUsize::new(0);
+static SHOW: AtomicUsize = AtomicUsize::new(0);
+static WORDS: AtomicUsize = AtomicUsize::new(0);
+static KEYS: AtomicUsize = AtomicUsize::new(0);
+static MENUS: AtomicUsize = AtomicUsize::new(0);
+static CAMERA: AtomicUsize = AtomicUsize::new(0);
+static BURSTS: Mutex<Vec<(usize, [f32; 3], Instant)>> = Mutex::new(vec![]);
+static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
+
+/// Marques affichees en meme temps (« Mark_0 » et suivantes, dans tools/hud.py).
+const BRANDS: usize = 4;
+struct Memory { root: usize, values: HashMap<String, i32>, flash: Option<Instant>, ready: bool, ring: Option<(bool, Instant)>, brands: [Option<(usize, Instant)>; BRANDS] }
+
+pub fn set(slot: i32, value: i32) -> i32 {
+    let Some(s) = SHOWN.get(slot as usize) else { return 0 }; s.store(value, Relaxed);
+    if slot == 0 { if let Ok(mut l) = LAST.lock() { *l = Some(Instant::now()) } }
+    1
+}
+fn get(slot: usize) -> i32 { SHOWN[slot].load(Relaxed) }
+
+/// Une marque vient de se briser la.
+pub fn burst(who: usize, at: [f32; 3]) { if let Ok(mut b) = BURSTS.lock() { b.push((who, at, Instant::now())) } }
+
+/// Place d'un point du monde sur l'ecran de 1920 x 1080, s'il est devant la camera. Celle-ci : trois axes et sa place a +0x10, angle de
+/// vue vertical a +0x50, largeur sur hauteur a +0x54.
+unsafe fn project(at: [f32; 3]) -> Option<(f64, f64)> {
+    let all = *(CAMERA.load(Relaxed) as *const *const u8).as_ref()?; if all.is_null() { return None }
+    let camera = *(all.add(8) as *const *const u8); if camera.is_null() { return None }
+    let m = (camera.add(0x10) as *const [[f32; 4]; 4]).read_unaligned(); let [angle, wide] = (camera.add(0x50) as *const [f32; 2]).read_unaligned();
+    let [x, y, z] = [0, 1, 2].map(|k| (0..3).map(|n| (at[n] - m[3][n]) * m[k][n]).sum::<f32>());
+    if z < 0.1 || !(0.05..3.0).contains(&angle) { return None }
+    let half = z * (angle / 2.0).tan(); let (x, y) = (x / (half * wide), y / half);
+    (x.abs() < 1.1 && y.abs() < 1.1).then(|| (960.0 + 960.0 * x as f64, 540.0 - 540.0 * y as f64))
+}
+
+/// Element de l'ecran, trouve par son chemin ; `use_it` recoit sa valeur : table d'operations a +0x18, genre a +0x20, objet a +0x28.
+unsafe fn with<R>(screen: *mut u8, path: &str, use_it: impl FnOnce(*mut u8) -> R) -> Option<R> {
+    type Find = unsafe extern "system" fn(*mut u8, *mut u8, *const u8, usize) -> *mut u8;
+    let mut place = [0u128; 8]; let name = format!("{path}\0");
+    let out = std::mem::transmute::<usize, Find>(FIND.load(Relaxed))(screen, place.as_mut_ptr() as *mut u8, name.as_ptr(), 0);
+    let value = out.add(0x28); let kind = (value.add(0x20) as *const u32).read_unaligned() & 0x8F;
+    let r = (kind == 10).then(|| use_it(value));                                        // 10 : element anime
+    std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8)>(FREE.load(Relaxed))(value); r
+}
+unsafe fn operation(value: *mut u8, k: usize) -> (usize, *mut u8, *mut u8) {
+    let table = *(value.add(0x18) as *const *mut u8); (*((*(table as *const *mut u8)).add(k) as *const usize), table, *(value.add(0x28) as *const *mut u8))
+}
+
+/// Remplace les codes de touches d'un texte par leurs images, selon l'appareil et les touches choisies par le joueur ; `f` recoit le resultat.
+unsafe fn keyed<T>(source: *const u16, f: impl FnOnce(*const u16) -> T) -> T {
+    let from = [source as usize, 0]; let mut ready = [0usize; 8]; let mut shown = source;
+    if KEYS.load(Relaxed) != 0 {
+        std::mem::transmute::<usize, unsafe extern "system" fn(*const usize, *mut usize) -> *mut usize>(KEYS.load(Relaxed))(from.as_ptr(), ready.as_mut_ptr());
+        shown = if ready[5] >= 8 { ready[2] as *const u16 } else { ready.as_ptr().add(2) as *const u16 };       // chaine : allocateur, texte ou adresse, longueur, place
+    }
+    let r = f(shown);
+    if ready[5] >= 8 { let free = *((*(ready[1] as *const usize) + 0x68) as *const usize); std::mem::transmute::<usize, unsafe extern "system" fn(usize, usize)>(free)(ready[1], ready[2]) }
+    r
+}
+/// Image de la touche numero `n` des textes du jeu.
+pub unsafe fn icon(n: i32) -> String {
+    let code: Vec<u16> = format!("<?keyicon@{n}?>\0").encode_utf16().collect();
+    keyed(code.as_ptr(), |t| { let n = (0..512).take_while(|k| *t.add(*k) != 0).count(); String::from_utf16_lossy(std::slice::from_raw_parts(t, n)) })
+}
+
+struct Pen<'a> { screen: *mut u8, memory: &'a mut Memory }
+impl Pen<'_> {
+    fn changed(&mut self, kind: char, path: &str, value: i32) -> bool { self.memory.values.insert(format!("{kind}{path}"), value) != Some(value) }
+    unsafe fn visible(&mut self, path: &str, on: bool) {
+        if self.changed('v', path, on as i32) { with(self.screen, path, |v| std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, bool) -> usize>(SHOW.load(Relaxed))(v, on)); }
+    }
+    /// Va a l'image `n` (la premiere est 1) et s'y arrete, ou repart de la.
+    unsafe fn frame(&mut self, path: &str, n: i32) { if self.changed('f', path, n) { self.go(path, n, true) } }
+    unsafe fn go(&mut self, path: &str, n: i32, stop: bool) {
+        with(self.screen, path, |v| { let (f, table, object) = operation(v, 0x148);
+            std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, u32, bool) -> bool>(f)(table, object, n as u32, stop) });
+    }
+    /// Deplace l'element : fiche d'affichage du jeu, deux reels doubles, et a +0xD4 les champs a prendre en compte.
+    unsafe fn place(&mut self, path: &str, at: (f64, f64)) {
+        #[repr(align(16))] struct Card([u8; 0x100]);
+        let mut card = Card([0; 0x100]); let d = card.0.as_mut_ptr(); *(d as *mut [f64; 2]) = [at.0, at.1]; *(d.add(0xD4) as *mut u16) = 3;
+        with(self.screen, path, |v| { let (f, table, object) = operation(v, 0xE0); std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, *const u8) -> bool>(f)(table, object, d) });
+    }
+    /// Marques d'Oeil percant : une croix rouge sur la cible, qui s'assombrit avec les degats, clignote quand elle va s'eteindre et eclate.
+    unsafe fn brands(&mut self, shown: bool) {
+        let mut seen: Vec<_> = if shown { brands().into_iter().map(|(who, at, part, left)| (who, at, part, left, None)).collect() } else { vec![] };
+        if let Ok(mut b) = BURSTS.lock() {
+            b.retain(|x| x.2.elapsed().as_secs_f32() < 1.25);
+            if shown { for x in b.iter() { seen.retain(|s| s.0 != x.0); seen.push((x.0, x.1, 1.0, 9.0, Some(x.2))) } }
+        }
+        for slot in self.memory.brands.iter_mut() { if slot.is_some_and(|b| !seen.iter().any(|s| s.0 == b.0)) { *slot = None } }
+        for s in &seen {
+            if self.memory.brands.iter().flatten().any(|b| b.0 == s.0) { continue }
+            if let Some(free) = self.memory.brands.iter_mut().find(|b| b.is_none()) { *free = Some((s.0, Instant::now())) }
+        }
+        for k in 0..BRANDS {
+            let own = format!("NF/Mark_{k}"); let slot = self.memory.brands[k];
+            let Some((s, at, born)) = slot.and_then(|b| { let s = seen.iter().find(|s| s.0 == b.0)?; Some((s, project(s.1)?, b.1)) }) else { self.visible(&own, false); continue };
+            self.place(&own, at); self.visible(&own, true); self.frame(&own, (2 + (born.elapsed().as_secs_f32() * 30.0) as i32).min(9));
+            let blink = format!("{own}/Fade"); let ending = s.3 < 4.0;
+            if ending { self.frame(&blink, 2 + (s.3 * 30.0) as i32 % 27) } else { self.frame(&blink, 1) }
+            self.frame(&format!("{own}/Fade/Blink"), 1 + (s.2 * 60.0) as i32);
+            let pieces = format!("{own}/Fade/Blink/Frame");
+            match s.4 { Some(t) => self.frame(&pieces, (2 + (t.elapsed().as_secs_f32() * 30.0) as i32).min(40)), None => self.frame(&pieces, 1) }
+        }
+    }
+    /// Texte `id` de la langue du jeu, range par classes.py avec les noms des cendres. Les codes de touches y deviennent des images.
+    unsafe fn text(&mut self, path: &str, id: i32) {
+        if WORDS.load(Relaxed) == 0 || !self.changed('t', path, id) { return }
+        let words = std::mem::transmute::<usize, unsafe extern "system" fn(*const i32) -> *const u16>(WORDS.load(Relaxed))(&id); if words.is_null() { return }
+        type Find = unsafe extern "system" fn(*mut u8, *mut u8, *const u8, usize) -> *mut u8;
+        let mut place = [0u128; 8]; let name = format!("{path}\0");
+        let out = std::mem::transmute::<usize, Find>(FIND.load(Relaxed))(self.screen, place.as_mut_ptr() as *mut u8, name.as_ptr(), 0); let v = out.add(0x28);
+        keyed(words, |shown| if (v.add(0x20) as *const u32).read_unaligned() & 0x8F >= 6 {
+            let (f, table, object) = operation(v, 0x128);
+            std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, *const u16, bool) -> bool>(f)(table, object, shown, true);
+        });
+        std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8)>(FREE.load(Relaxed))(v);
+    }
+    /// Barre de vie d'un esprit : pleine a l'image 1, vide a l'image 100. Les barres de retard suivent sans delai.
+    unsafe fn life(&mut self, path: &str, life: i32, callable: bool) {
+        let n = 1 + (1000 - life.clamp(0, 1000)) * 99 / 1000;
+        for part in ["Current", "Delay", "Loss/Bar"] { self.frame(&format!("{path}/{part}"), n) }
+        self.frame(&format!("{path}/Current/State"), if callable { 1 } else { 2 });
+    }
+}
+
+unsafe fn draw(screen: *mut u8, m: &mut Memory) {
+    let fresh = LAST.lock().ok().and_then(|l| *l).is_some_and(|t| t.elapsed().as_secs_f32() < 1.0);
+    let hero = if fresh && VALUES[5].load(Relaxed) != 0 { get(0) } else { 0 };
+    let menus = MENUS.load(Relaxed) as *const *const u8; let menus = if menus.is_null() { menus as *const u8 } else { *menus };
+    let hero = if !menus.is_null() && *menus.add(0x1C) != 0 { 0 } else { hero };              // un menu est ouvert : lui laisser l'ecran
+    if get(12) == 0 { m.values.retain(|k, _| !k.starts_with('t')) }                          // la manette a pu changer : relire les touches
+    let ready = get(1) >= 1000; let flash = hero != 0 && ready && !m.ready && !m.values.is_empty(); m.ready = ready;
+    if flash { m.flash = Some(Instant::now()) }
+    let mut p = Pen { screen, memory: m };
+    p.brands(hero != 0);
+    // technique ultime
+    p.visible("NF/Ult", hero != 0); p.visible("NF/Skill", hero != 0 && hero != 7); p.visible("NF/Mix", hero == 7);
+    p.visible("PlayerHUD/ItemPanel", hero != 6 || get(12) == 0);                            // lyre en main : les noms des esprits prennent la place des objets
+    p.visible("NF/Family", hero == 6 && get(12) == 0); p.visible("NF/Stance", hero == 6 && get(12) != 0); p.visible("NF/Rescue", hero != 0 && get(13) != 0);
+    // trace elementaire de l'ennemi verrouille : le viseur de Nightreign, joue comme dans Nightreign (30 images par seconde)
+    let (trace, ring) = (if hero == 7 { get(18) } else { 0 }, "LockOn/NF_Element");
+    match p.memory.ring { Some((on, _)) if on == (trace > 0) => {} None if trace <= 0 => {} _ => p.memory.ring = Some((trace > 0, Instant::now())) }
+    let step = p.memory.ring.map_or(0, |(_, t)| (t.elapsed().as_secs_f32() * 30.0) as i32);
+    let n = match p.memory.ring { Some((true, _)) => (2 + step).min(30), Some((false, _)) if step < 3 => 43 + step, _ => 0 };
+    p.visible(ring, n > 0); if n > 0 { p.frame(ring, n) } if trace > 0 { p.frame(&format!("{ring}/Fade"), trace) }
+    if hero == 0 { return }
+    let linked = get(15) != 0;
+    for (part, value, icon) in [("Ult", get(2), if linked { 11 } else { hero }), ("Skill", get(1), hero)] {
+        let own = format!("NF/{part}/Fade"); let gauge = format!("{own}/Grayout/_/Gauge");
+        p.frame(&own, 1); p.frame(&format!("{own}/Grayout"), 1); p.visible(&format!("{own}/Grayout/Stack"), false);
+        p.frame(&format!("{gauge}/Gauge"), 2000 - 1999 * value.clamp(0, 1000) / 1000);
+        p.frame(&format!("{gauge}/Gauge/ItemIcon/IconImage"), icon);
+    }
+    p.visible("NF/Ult/Fade/Grayout/_/Gauge/Charge", get(2) >= 1000); p.visible("NF/Ult/Fade/Grayout/_/Gauge/ResonanceCharge", linked);
+    p.visible("NF/Skill/Fade/Grayout/_/Gauge/Charge", false); p.visible("NF/Skill/Fade/Grayout/_/Gauge/Enhanced", false);
+    let burst = "NF/Skill/Fade/Grayout/_/Gauge/ChargeFinishAnim";
+    if flash { p.go(burst, 2, false) }
+    let on = p.memory.flash.is_some_and(|t| t.elapsed().as_secs_f32() < 0.75); p.visible(burst, on);
+    if hero == 7 {
+        p.frame("NF/Mix/Fade", 1); let e = [get(4), get(5), get(6)]; let full = e.iter().all(|x| *x > 0);
+        for (k, x) in e.iter().enumerate() { let at = format!("NF/Mix/Fade/_/Item_{k}"); p.visible(&at, *x > 0); if *x > 0 { p.frame(&at, *x) } }
+        p.visible("NF/Mix/Fade/_/Charge", full); p.visible("NF/Mix/Fade/_/AllDifferentElement", full && e[0] != e[1] && e[1] != e[2] && e[0] != e[2]);
+        p.frame("NF/Mix/Fade/_/Icon/ItemIcon/IconImage", 1 + get(7));
+    }
+    if hero == 6 {
+        for k in 0..3 {
+            let callable = get(16) >> k & 1 != 0; let shade = if callable { 1 } else { 2 };
+            for (at, large) in [(format!("NF/Family/Item_{k}"), false), (format!("NF/Stance/Item_{k}"), true)] {
+                if large { p.frame(&format!("{at}/Name"), shade); p.text(&format!("{at}/Name/_/Text"), 274000 + k) } else { p.frame(&at, shade) }
+                p.frame(&format!("{at}/Icon"), shade); p.frame(&format!("{at}/Icon/_/IconImage"), k + 1); p.life(&format!("{at}/HP"), get(9 + k as usize), callable);
+            }
+        }
+        p.visible("NF/Stance/Unsummon", get(8) != 0); p.text("NF/Stance/Unsummon/KeyGuide/Text", 274003);
+    }
+    if get(13) != 0 {
+        p.visible("NF/Rescue/_/State_1", false); p.frame("NF/Rescue/_/State_0/CircleGauge", 1 + 1999 * get(14).clamp(0, 1000) / 1000);
+        for k in 0..3 {                                                                // un secteur par chute, trois coups pour le vider
+            let own = "NF/Rescue/RescuePointGauge"; let left = (get(13) - 3 * k).clamp(0, 3);
+            p.visible(&format!("{own}/Base_{k}"), get(17) > k); p.visible(&format!("{own}/Item_{k}"), left > 0); p.frame(&format!("{own}/Item_{k}/Current"), 1 + 33 * left);
+        }
+    }
+}
+
+unsafe extern "system" fn update(view: *mut u8, time: f32) {
+    std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, f32)>(OWN.load(Relaxed))(view, time);
+    let screen = view.add(0xA38);
+    let Some(root) = with(screen, "NF", |v| *(v.add(0x28) as *const usize)) else { return };          // ecran d'origine : rien a animer
+    let Ok(mut memory) = MEMORY.try_lock() else { return };
+    if memory.as_ref().map_or(true, |m| m.root != root) { *memory = Some(Memory { root, values: HashMap::new(), flash: None, ready: false, ring: None, brands: [None; BRANDS] }) }
+    draw(screen, memory.as_mut().unwrap());
+}
+
+/// S'intercale dans la table d'adresses de FrontEndView ; aucune fonction du jeu n'est modifiee.
+pub unsafe fn install(base: *mut u8, code: &[(*mut u8, usize)]) -> String {
+    let own = find(code, "40 53 48 83 EC 30 0F 29 74 24 20 48 8B D9 0F 28 F1 E8 ?? ?? ?? ?? 83 CA FF 48 8D 48 10 E8 ?? ?? ?? ?? 48 8D 8B 38 0A 00 00 0F 28 CE E8");
+    let parts = find(code, "49 8B CE E8 ?? ?? ?? ?? 90 49 8D 8E C8 79 00 00 48 8B D0 E8 ?? ?? ?? ?? 90 48 8D 4D F8 E8");
+    let show = find(code, "48 89 5C 24 10 48 89 7C 24 18 55 48 8D 6C 24 F0 48 81 EC 10 01 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 00 8B 41 20 0F B6 FA 25 8F 00 00 00 48 8B D9 3C 0A");
+    let words = find(code, "48 89 5C 24 08 57 48 83 EC 20 8B DA 44 8B CA 33 D2 48 8B F9 44 8D 42 2E E8");
+    let (Some(own), Some(parts), Some(show)) = (own, parts, show) else { return format!("affichage : introuvable {own:?} {parts:?} {show:?}\n") };
+    OWN.store(own as usize, Relaxed); FIND.store(target(parts.add(4)), Relaxed); FREE.store(target(parts.add(30)), Relaxed); SHOW.store(show as usize, Relaxed);
+    // lecteur de textes : la petite fonction qui prend un numero et saute (E9) a celle-ci avec le depot de textes du jeu
+    if let Some(words) = words { for &(at, size) in code { for i in 0x30..size.saturating_sub(5) {
+        let j = at.add(i); if *j != 0xE9 || target(j.add(1)) != words as usize { continue }
+        if std::slice::from_raw_parts(j.sub(7), 7) == [0x8B, 0x13, 0x48, 0x83, 0xC4, 0x20, 0x5B] {
+            let head = (8..0x60).map(|k| j.sub(k)).find(|h| std::slice::from_raw_parts(*h, 9) == [0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9]);
+            if let Some(h) = head { WORDS.store(h as usize, Relaxed) }
+        }
+    } } }
+    if let Some(p) = find(code, "40 55 56 57 48 83 EC 70 48 C7 44 24 28 FE FF FF FF 48 89 9C 24 A0 00 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 44 24 68 48 8B F2 48 8B F9 48 89 54 24 30 33 ED 89 6C 24 20 E8") { KEYS.store(p as usize, Relaxed) }
+    if let Some(p) = find(code, "48 85 D2 0F 84 C0 00 00 00 48 8B 05 ?? ?? ?? ?? 48 85 C0 75 2E 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B C8") { MENUS.store(target(p.add(12)), Relaxed) }
+    // camera : le meme texte sert a d'autres objets du jeu, seul l'ecart du dernier appel la distingue
+    if let Some(p) = find(code, "48 8B 0D ?? ?? ?? ?? 48 8B D7 E8 ?? ?? ?? ?? 80 BB B4 00 00 00 00 74 08 48 8B CB E8 64 00 00 00") { CAMERA.store(target(p.add(3)), Relaxed) }
+    let n = swap(base, own as usize, update as *const () as usize);
+    format!("affichage : {n} table, textes {:x}, touches {:x}, menus {:x}, camera {:x}\n", WORDS.load(Relaxed).wrapping_sub(base as usize), KEYS.load(Relaxed).wrapping_sub(base as usize), MENUS.load(Relaxed).wrapping_sub(base as usize), CAMERA.load(Relaxed).wrapping_sub(base as usize))
+}
