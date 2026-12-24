@@ -192,14 +192,24 @@ As in Nightreign, the Ironeye's Bow lands critical hits at close range: behind a
 against the enemy and shoot. Only his own bow can do it.
 
 ### Revenant: calling the family
-The skill brings out the lyre, then a button chooses who comes. One spirit at a time; one that falls in battle can return after 30 seconds.
+The skill brings out the lyre, then a button chooses who comes. One spirit at a time; one that falls in battle can return after 30 seconds. Spirits heal
+slowly while they are away, and fully when you rest.
 
 | Button | Effect |
 |---|---|
 | R1 | Helen |
 | R2 | Frederick |
 | L1 | Sebastian |
-| L2 | send the current spirit home |
+| L2, or the same button again | send the current spirit home |
+
+### Scholar: Analyse
+The skill opens a view of its own. Keep a target in the circle: the longer you watch it, the stronger the effect.
+
+| Button | Effect |
+|---|---|
+| L2 | weaken the enemy in sight |
+| R2 | help the allies in sight |
+| skill again | close the view |
 
 ### Recluse: the 14 cocktails
 Elemental attacks leave residues on enemies. The skill absorbs them one by one; after three, the next use casts the cocktail. Order does not

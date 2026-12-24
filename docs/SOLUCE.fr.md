@@ -196,13 +196,23 @@ posture brisée. Se placer contre l'ennemi et tirer. Seul son arc en est capable
 
 ### Revenante : appeler la famille
 La compétence sort la lyre, puis une touche choisit qui vient. Un seul esprit à la fois ; tombé au combat, il revient après 30 secondes.
+Rangés, les esprits se soignent lentement, et entièrement à un repos.
 
 | Touche | Effet |
 |---|---|
 | R1 | Helen |
 | R2 | Frederick |
 | L1 | Sebastian |
-| L2 | renvoyer l'esprit présent |
+| L2, ou la même touche | renvoyer l'esprit présent |
+
+### Érudit : Analyse
+La compétence ouvre une vue à part. Garder une cible dans le cercle : plus on l'observe, plus l'effet est fort.
+
+| Touche | Effet |
+|---|---|
+| L2 | affaiblir l'ennemi visé |
+| R2 | aider les alliés visés |
+| compétence, encore | refermer la vue |
 
 ### Anachorète : les 14 cocktails
 Les attaques élémentaires laissent des résidus sur les ennemis. La compétence les absorbe un à un ; après trois, l'usage suivant lance le
