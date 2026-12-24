@@ -821,9 +821,11 @@ local function hoisted()
 end
 -- un repos rend le Sixieme sens
 function NF.rested() NF.saved, NF.called, NF.falls = nil, nil, nil; NF.lost = {[0] = 0, 0, 0}; NF.life = {[0] = 1000, 1000, 1000} end
-for _, id in ipairs({67000, 67010, 68010, 68110}) do
-  local k = "Event" .. id .. "_onUpdate"; local old = rawget(ER, k)
-  if old then ER[k] = function(...) NF.rested(); return old(...) end end
+-- assis a un site de grace : ces gestes n'ont pas tous leur fonction dans le script du jeu
+local REPOSE = {[67000] = true, [67010] = true, [67011] = true, [68010] = true, [68011] = true, [68110] = true, [68111] = true}
+function NF.sitting()
+  if REPOSE[env0(9531, 5)] then if not NF.seated then NF.rested() end; NF.seated = NF.clock
+  elseif NF.seated and NF.clock - NF.seated > 0.5 then NF.seated = nil end
 end
 -- affichage de Nightreign, dessine par la DLL (native/src/hud.rs) : une valeur par numero
 local function drawn() return dll and on(GAUGE) end
@@ -876,6 +878,7 @@ function Update()
     env0(9526, floor)
   end
   if dll then NF.burden(h) end
+  if NF.mine then NF.sitting() end
   -- repos rapide : la DLL soigne et remplit les fioles pres d'un site de grace decouvert, sans ennemi a cote ; s'asseoir reste le repos long
   if NF.mine and on(REST) and NF.clock > (NF.sought or 0) then NF.sought = NF.clock + 0.25; if env0(9543) == 1 then NF.rested(); give(BASE + 675) end end
   if h == 0 then return end
