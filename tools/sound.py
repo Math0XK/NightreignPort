@@ -150,17 +150,35 @@ def requested(mod, undo):
                     if 128 <= kind <= 134: out.add(struct.unpack_from("<2i", t.d, p))
     return {(k, i) for k, i in out if i > 0 and 0 <= k < len(LETTERS)}
 
-def merge(er, others, banks, streamed, wanted):
+# Voix des heros. Les deux jeux choisissent la voix d'un personnage avec le meme reglage ; Nightreign lui ajoute une valeur par heros (71 a 80).
+VOICES = ("_71_Balance", "_72_Tank", "_73_Shooter", "_74_Speed", "_75_Power", "_76_Necromancer", "_77_Magic", "_78_Technical", "_79_Buffer", "_80_Attacker")
+
+def cases(d, n):
+    """Choix d'un aiguillage : {valeur: sons}, puis la position ou ils finissent."""
+    r = Reader(d, n.kids); r.skip(4 * r.get("I")); start = r.o
+    return {r.get("I"): [r.get("I") for _ in range(r.get("I"))] for _ in range(r.get("I"))}, start, r.o
+
+def voices(er, night):
+    """Pour chaque aiguillage de voix des deux jeux : {aiguillage: {valeur: sons de Nightreign}}."""
+    out = {}; heroes = {fnv(v) for v in VOICES}
+    for i, (kind, s, e) in night.nodes.items():
+        if kind == 6 and i in er.nodes:
+            found = {v: k for v, k in cases(night.d[s:e], night.node(i))[0].items() if v in heroes and k}
+            if found: out[i] = found
+    return out
+
+def merge(er, others, banks, streamed, wanted, choices={}):
     """`er` : cs_main d'Elden Ring ; `others` : ses banques toujours chargees ; `banks` : celles de Nightreign ; `streamed(id)` : enregistrement
-    hors banque, ou None. Rend (banque, compte rendu)."""
+    hors banque, ou None. `choices` : sons a ajouter aux aiguillages de `er` (voir voices). Rend (banque, compte rendu)."""
     report = Counter(); known = set(er.nodes).union(*(b.nodes for b in others)); home = {}
     for b in banks:
         for i, (kind, _, _) in b.nodes.items():
             if kind not in (10, 11, 12, 13): home.setdefault(i, b)       # sans la musique
     for i, new in APART.items():
-        assert new not in home and new not in known; home[new] = home[i]; home[i].nodes[new] = home[i].nodes[i]
+        if new in home or i not in home: continue                        # deja fait pour l'autre banque
+        assert new not in known; home[new] = home[i]; home[i].nodes[new] = home[i].nodes[i]
     full, mixers, order, stack = set(), set(), [], [i for i in sorted(wanted) if i not in known and i in home]
-    events = list(stack); nodes, copies = {}, {}
+    events = list(stack); stack += sorted({k for c in choices.values() for l in c.values() for k in l} - known); nodes, copies = {}, {}
     declared = next(b.d[o:o + n] for b in others for tag, o, n in b.parts if tag == b"STMG")
     def get(i):
         if i not in nodes:
@@ -233,6 +251,14 @@ def merge(er, others, banks, streamed, wanted):
         if i in adopt:
             n = er.node(i); kids = list(struct.unpack_from(f"<{u32(d, n.kids)}I", d, n.kids + 4)); end = n.kids + 4 + 4 * len(kids)
             kids = sorted(adopt[i] | set(kids)); d = d[:n.kids] + struct.pack(f"<{len(kids) + 1}I", len(kids), *kids) + d[end:]
+        if i in choices:                                                # la voix de chaque heros, puis le reglage de chaque son ajoute
+            now, start, end = cases(d, n); assert not set(now) & set(choices[i]) or not any(now[v] for v in choices[i] if v in now)
+            now |= {v: [name.get(k, k) for k in l] for v, l in choices[i].items()}; source = next(b for b in banks if i in b.nodes and all(k in b.nodes for l in choices[i].values() for k in l))
+            _, s2, e2 = source.nodes[i]; other = source.d[s2:e2]; at = cases(other, source.node(i))[2]
+            set_ = lambda d, o: {u32(d, o + 4 + 14 * k): d[o + 8 + 14 * k:o + 18 + 14 * k] for k in range(u32(d, o))}
+            assert len(d) == end + 4 + 14 * u32(d, end) and len(other) == at + 4 + 14 * u32(other, at)
+            tuned = set_(d, end) | {name.get(k, k): set_(other, at)[k] for l in choices[i].values() for k in l if k in set_(other, at)}
+            d = d[:start] + struct.pack("<I", len(now)) + b"".join(struct.pack(f"<{len(l) + 2}I", v, len(l), *l) for v, l in now.items()) + struct.pack("<I", len(tuned)) + b"".join(struct.pack("<I", k) + v for k, v in sorted(tuned.items()))
         if not done and kind not in settings: out += body; done = True
         out.append(pack(i, kind, d))
     out += [pack(name[i], *new[i]) for i in last]; hirc = struct.pack("<I", len(er.nodes) + len(new)) + b"".join(out)
@@ -260,8 +286,9 @@ def main():
                 if d[:4] == b"BKHD": banks.append(Bank(d))
     def streamed(i):
         for bhd2, entries2, file2 in stores:
-            e = entries2.get(path_hash(f"/wem/{str(i)[:2]}/{i}.wem"))
-            if e: return read_file(file2, bhd2, e)
+            for folder in ("", "/enus"):
+                e = entries2.get(path_hash(f"{folder}/wem/{str(i)[:2]}/{i}.wem"))
+                if e: return read_file(file2, bhd2, e)
     # les banques des heros et la principale d'abord : le meme objet peut se trouver, allege, dans une banque de creature
     banks.sort(key=lambda b: (b.id != er.id, -len(b.nodes)))
     # le jeu coupe un son en boucle par l'evenement « stop_ » du meme nom : sans lui, le son ne s'arrete plus jamais
@@ -274,6 +301,12 @@ def main():
     dest = root / "mod/sd/enus/cs_main.bnk"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(out); check = Bank(out)
     for i, (kind, _, _) in check.nodes.items(): check.node(i)
     assert all(e in check.nodes or not any(e in b.nodes for b in banks) or any(e in b.nodes for b in others) for e in wanted)
+    talk = others[2]; night = max((b for b in banks if b.id == talk.id), key=lambda b: len(b.nodes)); picks = voices(talk, night)
+    spoken, told = merge(talk, [er, *others[:2]], [night, *(b for b in banks if b is not night)], streamed, set(), picks); (dest.parent / "vcmain.bnk").write_bytes(spoken)
+    check2 = Bank(spoken)
+    for i in check2.nodes: check2.node(i)
+    assert picks and not told["enregistrement absent"], told
+    print(f"voix : {len(picks)} aiguillages, {told['octets de son'] / 1e6:.1f} Mo ; {dict(told)}")
     endless = [n for n in sorted(copied) if fnv("play_" + n) in check.nodes and check.loops(fnv("play_" + n)) and fnv("stop_" + n) not in check.nodes]
     print("boucles sans arret :", endless)
     print(f"{len(asked)} sons demandes, {len(missing)} inconnus des deux jeux ; {dict(report)} ; {len(out) / 1e6:.1f} Mo (origine {len(er.d) / 1e6:.1f})")

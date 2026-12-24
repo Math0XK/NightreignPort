@@ -22,6 +22,8 @@ static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
 
 /// Marques affichees en meme temps (« Mark_0 » et suivantes, dans tools/hud.py).
 const BRANDS: usize = 4;
+/// Cadrans de l'Analyse (« Dial_0 » et suivants).
+const DIALS: usize = 6;
 struct Memory { root: usize, values: HashMap<String, i32>, flash: Option<Instant>, ready: bool, ring: Option<(bool, Instant)>, brands: [Option<(usize, Instant)>; BRANDS] }
 
 impl Memory { fn new(root: usize) -> Self { Memory { root, values: HashMap::new(), flash: None, ready: false, ring: None, brands: [None; BRANDS] } } }
@@ -128,6 +130,17 @@ impl Pen<'_> {
             match s.4 { Some(t) => self.frame(&pieces, (2 + (t.elapsed().as_secs_f32() * 30.0) as i32).min(40)), None => self.frame(&pieces, 1) }
         }
     }
+    /// Cadrans de l'Analyse : un par personnage observe ; il se remplit, puis brille une fois plein.
+    unsafe fn dials(&mut self, shown: bool) {
+        let mut seen = if shown { powers::dials() } else { vec![] }; seen.sort_by_key(|d| d.2); seen.sort_by(|a, b| b.1.total_cmp(&a.1)); seen.truncate(DIALS); seen.sort_by_key(|d| d.2);
+        for k in 0..DIALS {
+            let own = format!("NF/Dial_{k}"); let Some((at, full)) = seen.get(k).and_then(|d| Some((project(d.0)?, d.1))) else { self.visible(&own, false); continue };
+            self.place(&own, at); self.visible(&own, true);
+            for other in ["State_1", "State_2", "State_0/State_1"] { self.visible(&format!("{own}/{other}"), false) }
+            let gauge = format!("{own}/State_0/State_0"); self.frame(&gauge, 1); self.frame(&format!("{gauge}/Item"), 1);
+            self.frame(&format!("{gauge}/Item/Gauge"), 1 + (full * 1999.0) as i32); self.visible(&format!("{gauge}/Item/Charge"), full >= 1.0);
+        }
+    }
     /// Texte `id` de la langue du jeu, range par classes.py avec les noms des cendres. Les codes de touches y deviennent des images.
     unsafe fn text(&mut self, path: &str, id: i32) {
         if WORDS.load(Relaxed) == 0 || !self.changed('t', path, id) { return }
@@ -158,10 +171,12 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
     let ready = get(1) >= 1000; let flash = hero != 0 && ready && !m.ready && !m.values.is_empty(); m.ready = ready;
     if flash { m.flash = Some(Instant::now()) }
     let mut p = Pen { screen, memory: m };
-    p.brands(hero != 0);
+    p.brands(hero != 0); p.dials(hero == 9);
     // technique ultime
     p.visible("NF/Ult", hero != 0); p.visible("NF/Skill", hero != 0 && hero != 7); p.visible("NF/Mix", hero == 7);
     p.visible("PlayerHUD/ItemPanel", hero != 6 || get(12) == 0);                            // lyre en main : les noms des esprits prennent la place des objets
+    if hero == 6 { p.memory.values.remove("vBuddy"); }                                       // la barre sans nom d'Elden Ring, qu'il rallume lui-meme : celles de la famille la remplacent
+    p.visible("Buddy", hero != 6);
     p.visible("NF/Family", hero == 6 && get(12) == 0); p.visible("NF/Stance", hero == 6 && get(12) != 0); p.visible("NF/Rescue", hero != 0 && get(13) != 0);
     // trace elementaire de l'ennemi verrouille : le viseur de Nightreign, joue comme dans Nightreign (30 images par seconde)
     let (trace, ring) = (if hero == 7 { get(18) } else { 0 }, "LockOn/NF_Element");

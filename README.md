@@ -20,7 +20,7 @@
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
 All of them have been created and played in game, offline and solo. A first co-op session took place;
-the problems it showed are fixed since version 0.1.1. **Neither these fixes nor what 0.2.0 adds have been played in co-op yet**.
+the problems it showed are fixed since version 0.1.1. **Neither these fixes nor what later versions add have been played in co-op yet**.
 
 ## Progress
 **`██████████████████████████░░░░` 88 %**
@@ -33,7 +33,7 @@ Average of the areas below. Everything is playable solo; what is left is mostly 
 | Starting weapons and movesets | `██████████` | 10/10 |  |
 | Skills | `██████████` | 10/10 |  |
 | Ultimate arts | `██████████` | 10/10 |  |
-| Passive abilities | `█████████░` | 9/10 | Necromancy is only partly like Nightreign's |
+| Passive abilities | `██████████` | 10/10 |  |
 | Movement and rules | `██████████` | 4/4 | sprint, climbing, revive, falls |
 | Relics | `██████████` | 40/40 | four per character, and three slots of their own |
 | Interface | `██████████` | 4/4 | gauges, mark, spirit health bars, title screen |
@@ -50,8 +50,6 @@ space, [Python](https://www.python.org) 3.12+ (tick "Add Python to PATH") and [N
    never modified. At the end, the result is compared with the one other players get: in co-op, everyone must have exactly the same files.
 4. Play: double-click `2-play.bat` (or run `.\launch.ps1`). `.\launch.ps1 -CheckOnly` checks everything without starting the game.
 
-The installer and the launcher print their messages in French for now.
-
 Always start the game with `2-play.bat` or `launch.ps1`, not by double-clicking the `.me3` file: the script adds `--no-boot-boost`, without
 which me3 0.14.0 crashes at startup with Elden Ring 1.17.2. `start_online = false` must stay in `NightreignPort.me3`.
 
@@ -63,7 +61,11 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Ultimate art**: hold the action button and press the right trigger (A + RT), or **G** on the keyboard.
 - **Sprint**: click the left stick while running; click again, or stop, to end it.
 - Nightreign's round gauges show what is ready. The ultimate gauge fills as you fight.
-- **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them.
+- **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. Heavy attacks count double, an ultimate art
+  that reaches them is enough on its own, and the gauge fills up again if nobody hits them for 3 seconds.
+  Arrows, Wylder's hook and the Guardian's whirlwind count too. The Guardian's ultimate revives where he lands, Ironeye's all along the arrow;
+  the Duchess's revives nobody.
+- **Character creation**: a Nightreign class has its own body, face and voice, so the menu no longer offers to change them.
 - **Critical hits**: an enemy caught in a critical hit still takes the blows of everyone else, so no ultimate is wasted on it.
 - **Ultimate arts make you invulnerable while you perform them**, as in Nightreign.
 - **Outfits**: a hero's outfit protects better as you level up: 2 % less damage every 12 levels, up to 20 %.
@@ -72,7 +74,8 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
   that brings them back.
 - **Spells**: a staff or a seal carries two spells of its own, as in Nightreign: light attack for the first, heavy attack for the second.
   Nothing to memorize. The [guide](docs/GUIDE.md#staffs-seals-and-spells) lists them all.
-- **Climbing**: jump at a ledge to pull yourself up, or at a wall to jump off it.
+- **Climbing**: jump, then press jump again against any wall to run up it, about 5 metres. A ledge within reach is grabbed and climbed;
+  if there is none, the hero falls back.
 - **Falls**: as in Nightreign, falling is harmless on normal ground from any height; the game's bottomless pits are still deadly. With
   `fall_damage = yes`, falls hurt and kill as in Elden Ring.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
@@ -117,12 +120,17 @@ talismans. Use it with no relic on to empty it. Its content is saved per charact
 - **Wylder's hook** brings small enemies to him, and takes him to those too big to be pulled, if the way is clear.
 - **Ironeye**: unlimited arrows and fast locked-on shots. The mark is the red cross; it stores the damage dealt, then breaks. The ultimate
   hits twice.
-- **Duchess**: Restage deals again half of what enemies within 6 m lost in the last three seconds, whoever dealt it. Finale hides her and her
+- **Duchess**: Restage deals again half of what enemies within 6 m lost in the last three seconds, whoever dealt it, while a phantom of her
+  plays her last moves again. Finale hides her and her
   allies from enemies for 15 s.
 - **Raider**: the stela stays for 20 s and can be climbed.
-- **Revenant**: the ultimate makes nearby allies immortal and instantly revives those who are down (30 m).
+- **Revenant**: the skill brings out the lyre, then R1 calls Helen, R2 Frederick and L1 Sebastian; the same button again, or L2, sends the
+  spirit away. Spirits heal slowly while away, and fully at a rest. They try to revive her when she is down. An enemy she kills may
+  rise and fight for her for a while. The ultimate makes nearby allies immortal and instantly revives those who are down (30 m).
+- **Recluse**: Soulblood Song costs her health, never the last of it, and marks the enemies around her; hitting them gives back health and FP.
 - **Executor**: parrying earns points; at 50, the cursed sword is unleashed. L2 ends the stance.
-- **Scholar**: the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
+- **Scholar**: Analyse opens a view of its own: left trigger (L2) weakens the enemy in sight, right trigger (R2) helps allies, the skill again
+  closes it. During Communion, each blow on a linked enemy also heals. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
   over with each game session.
 - **Undertaker**: the trance lasts 8 s; with a full gauge, hold the skill and press the right trigger for an enhanced 15 s trance that
   dodges on its own. An ally's ultimate offers the Undertaker theirs for 4 s (45 m), without emptying the gauge.
@@ -137,9 +145,10 @@ talismans. Use it with no relic on to empty it. Its content is saved per charact
 
 ## Known differences from Nightreign
 - Relics are bought and worn as talismans; where to find them and what they cost were chosen for balance.
-- The 0.1.1 fixes and what 0.2.0 adds have not been played in co-op yet (see above for what to look at).
+- The 0.1.1 fixes and what later versions add have not been played in co-op yet (see above for what to look at).
 - An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does: these limits were chosen.
-- Necromancy: the defeated enemy is replaced by a spectre instead of rising again for a minute.
+- In co-op, two effects are simplified, because an extra character cannot be shown on every computer: Necromancy calls a spectre instead of
+  raising the enemy itself, and Restage has no phantom (its damage is the same).
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's
   could not be found in its data.
 - The beast form lasts 25 s (a chosen value; Nightreign's could not be found). Using the ultimate again, or L2, ends it.

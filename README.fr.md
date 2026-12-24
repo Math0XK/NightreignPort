@@ -20,7 +20,7 @@
 Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
 Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
 compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo. Une première session de coop a
-eu lieu ; les problèmes relevés sont corrigés depuis la version 0.1.1. **Ni ces corrections ni les ajouts de la 0.2.0 n'ont encore été
+eu lieu ; les problèmes relevés sont corrigés depuis la version 0.1.1. **Ni ces corrections ni les ajouts suivants n'ont encore été
 joués en coop**.
 
 ## Progression
@@ -34,7 +34,7 @@ Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des
 | Armes de départ et enchaînements | `██████████` | 10/10 |  |
 | Compétences | `██████████` | 10/10 |  |
 | Techniques ultimes | `██████████` | 10/10 |  |
-| Passifs | `█████████░` | 9/10 | la Nécromancie ne suit qu'en partie Nightreign |
+| Passifs | `██████████` | 10/10 |  |
 | Déplacements et règles | `██████████` | 4/4 | sprint, escalade, relève, chutes |
 | Reliques | `██████████` | 40/40 | quatre par personnage, et trois emplacements rien que pour elles |
 | Interface | `██████████` | 4/4 | jauges, marque, barres des esprits, écran titre |
@@ -62,7 +62,11 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
 - **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
 - Les jauges rondes de Nightreign montrent ce qui est prêt. Celle de l'ultime se remplit en combattant.
-- **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant.
+- **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant. Une attaque lourde compte double, un ultime qui
+  l'atteint suffit, et la jauge remonte si personne ne le frappe pendant 3 secondes.
+  Les flèches, le grappin du Rôdeur et le tourbillon du Gardien comptent aussi. L'ultime du Gardien relève là où il retombe, celui
+  d'Œil perçant tout le long de sa flèche ; celui de la Duchesse ne relève personne.
+- **Création du personnage** : une classe de Nightreign a son corps, son visage et sa voix ; le menu ne propose donc plus de les changer.
 - **Coups critiques** : un ennemi pris dans un coup critique encaisse aussi les coups des autres ; aucun ultime n'est perdu sur lui.
 - **Lancer un ultime rend invulnérable le temps du geste**, comme dans Nightreign.
 - **Tenues** : celle d'un héros protège mieux à mesure qu'il monte de niveau : 2 % de dégâts en moins tous les 12 niveaux, 20 % au plus.
@@ -71,7 +75,8 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
   long, qui les ramène.
 - **Sorts** : un bâton ou un sceau porte ses deux sorts, comme dans Nightreign : attaque légère pour le premier, lourde pour le second. Rien à
   mémoriser. La [soluce](docs/SOLUCE.fr.md#bâtons-sceaux-et-sorts) les donne tous.
-- **Escalade** : sauter contre un rebord pour s'y hisser, contre un mur pour y rebondir.
+- **Escalade** : sauter, puis presser encore saut contre n'importe quel mur pour y courir, sur 5 mètres environ. Un rebord à portée est
+  agrippé et franchi ; sinon, le héros retombe.
 - **Chutes** : comme dans Nightreign, aucune ne fait mal sur un sol normal, à toute hauteur ; les gouffres du jeu restent mortels. Avec
   `fall_damage = yes`, elles blessent et tuent comme dans Elden Ring.
 - Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
@@ -118,11 +123,15 @@ talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est
 - **Œil perçant** : flèches illimitées, tirs rapides en visée verrouillée. Sa marque est la croix rouge ; elle retient les dégâts reçus, puis
   se brise. Son ultime frappe deux fois.
 - **Duchesse** : Répétition inflige de nouveau la moitié de ce que les ennemis à moins de 6 m ont perdu depuis trois secondes, quel qu'en
-  soit l'auteur. Le Grand final la cache aux ennemis, elle et ses alliés, pendant 15 s.
+  soit l'auteur, pendant qu'un fantôme rejoue ses derniers gestes. Le Grand final la cache aux ennemis, elle et ses alliés, pendant 15 s.
 - **Forban** : la stèle reste 20 s, on peut monter dessus.
-- **Revenante** : son ultime rend ses alliés proches immortels et relève d'un coup ceux qui sont à terre (30 m).
+- **Revenante** : la compétence sort la lyre, puis R1 appelle Helen, R2 Frederick et L1 Sebastian ; la même touche, ou L2, renvoie l'esprit. Rangés, ils se soignent lentement, et entièrement à un repos. Ils essaient de la relever quand elle est
+  à terre. Un ennemi qu'elle tue peut se relever et se battre pour elle un moment. Son ultime rend ses alliés proches immortels et relève
+  d'un coup ceux qui sont à terre (30 m).
+- **Anachorète** : l'Aria sanglante lui coûte de la vie, jamais toute, et marque les ennemis autour d'elle ; les frapper rend vie et PC.
 - **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture.
-- **Érudit** : plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
+- **Érudit** : Analyse ouvre une vue à part : la gâchette gauche (L2) affaiblit l'ennemi visé, la droite (R2) aide les alliés, la compétence
+  la referme. Pendant la Communion, chaque coup sur un ennemi lié soigne aussi. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
   zéro à chaque lancement du jeu.
 - **Fossoyeuse** : transe de 8 s ; avec la jauge pleine, tenir la compétence puis presser la gâchette droite donne une transe améliorée de
   15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 4 s (45 m), sans vider sa jauge.
@@ -138,9 +147,10 @@ talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est
 
 ## Écarts connus avec Nightreign
 - Les reliques s'achètent et se portent comme des talismans ; leurs marchands et leurs prix sont choisis pour l'équilibre.
-- Les corrections de la 0.1.1 et les ajouts de la 0.2.0 n'ont pas encore été joués en coop (voir plus haut ce qu'il faut regarder).
+- Les corrections de la 0.1.1 et les ajouts suivants n'ont pas encore été joués en coop (voir plus haut ce qu'il faut regarder).
 - Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont : limites choisies.
-- Nécromancie : l'ennemi vaincu est remplacé par un spectre, au lieu de se relever lui-même pendant une minute.
+- En coop, deux effets sont simplifiés, faute de pouvoir montrer un personnage de plus sur chaque ordinateur : la Nécromancie appelle un
+  spectre au lieu de relever l'ennemi lui-même, et Répétition n'a pas de fantôme (ses dégâts sont les mêmes).
 - La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,
   celles de Nightreign n'ont pas été trouvées dans ses données.
 - La forme de bête dure 25 s (durée choisie, celle de Nightreign n'a pas été trouvée). Un nouvel ultime, ou L2, y met fin.

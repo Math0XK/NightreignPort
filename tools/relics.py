@@ -39,19 +39,21 @@ assert len(RELICS) == len(ICONS) == len(set(ICONS)) == len({r[0] for r in RELICS
 
 ROOM = 260                            # place gardee dans la description du reliquaire pour la liste que la DLL y ecrit
 VESSEL_TEXT = {
-    "engus": ("Keeps the effects of relics you no longer wear", "Use it while wearing relics: their effects remain once you take them off.\nUse it with no relic worn to empty it."),
-    "frafr": ("Garde les effets de reliques que vous ne portez plus", "À utiliser en portant des reliques : leurs effets demeurent une fois retirées.\nL'utiliser sans relique portée le vide."),
-    "deude": ("Bewahrt die Wirkung abgelegter Relikte", "Beim Tragen von Relikten benutzen: Ihre Wirkung bleibt nach dem Ablegen bestehen.\nOhne angelegtes Relikt benutzen, um es zu leeren."),
-    "itait": ("Conserva gli effetti delle reliquie non più indossate", "Usalo indossando delle reliquie: i loro effetti restano anche dopo averle tolte.\nUsalo senza reliquie per svuotarlo."),
-    "spaes": ("Conserva los efectos de reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nÚsalo sin ninguna equipada para vaciarlo."),
-    "spaar": ("Conserva los efectos de reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nÚsalo sin ninguna equipada para vaciarlo."),
-    "porbr": ("Mantém os efeitos de relíquias que você não usa mais", "Use-o com relíquias equipadas: os efeitos continuam após removê-las.\nUse-o sem nenhuma equipada para esvaziá-lo."),
-    "polpl": ("Zachowuje działanie zdjętych relikwii", "Użyj, nosząc relikwie: ich działanie pozostanie po zdjęciu.\nUżyj bez relikwii, aby opróżnić."),
-    "rusru": ("Сохраняет эффекты снятых реликвий", "Используйте с надетыми реликвиями: их эффекты останутся после снятия.\nИспользуйте без реликвий, чтобы опустошить."),
-    "jpnjp": ("外した遺物の効果を留める", "遺物を装備して使うと、外した後も効果が残る\n遺物を装備せずに使うと、空になる"),
-    "korkr": ("벗은 유물의 효과를 간직한다", "유물을 장착한 채 사용하면 벗은 뒤에도 효과가 남는다.\n유물을 장착하지 않고 사용하면 비워진다."),
-    "zhocn": ("保留已卸下遗物的效果", "装备遗物时使用，卸下后效果依然存在。\n未装备遗物时使用则会清空。"),
-    "zhotw": ("保留已卸下遺物的效果", "裝備遺物時使用，卸下後效果依然存在。\n未裝備遺物時使用則會清空。")}
+    "engus": ("Keeps up to three relics working once you take them off", "Use it while wearing relics: their effects remain once you take them off.\nIt holds three; a new one takes the place of the oldest. The relics must stay in your possession.\nUse it with no relic worn to empty it."),
+    "frafr": ("Garde actives jusqu'à trois reliques que vous ne portez plus", "À utiliser en portant des reliques : leurs effets demeurent une fois retirées.\nIl en garde trois ; une nouvelle prend la place de la plus ancienne. Les reliques doivent rester en votre possession.\nL'utiliser sans relique portée le vide."),
+    "deude": ("Hält bis zu drei abgelegte Relikte wirksam", "Beim Tragen von Relikten benutzen: Ihre Wirkung bleibt nach dem Ablegen bestehen.\nEr fasst drei; ein neues ersetzt das älteste. Die Relikte müssen in Eurem Besitz bleiben.\nOhne angelegtes Relikt benutzen, um ihn zu leeren."),
+    "itait": ("Mantiene attive fino a tre reliquie non più indossate", "Usalo indossando delle reliquie: i loro effetti restano anche dopo averle tolte.\nNe conserva tre; una nuova prende il posto della più vecchia. Le reliquie devono restare in tuo possesso.\nUsalo senza reliquie per svuotarlo."),
+    "spaes": ("Mantiene activas hasta tres reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nGuarda tres; una nueva ocupa el lugar de la más antigua. Debes conservar las reliquias.\nÚsalo sin ninguna equipada para vaciarlo."),
+    "porbr": ("Mantém ativas até três relíquias que você não usa mais", "Use-o com relíquias equipadas: os efeitos continuam após removê-las.\nEle guarda três; uma nova toma o lugar da mais antiga. Você precisa manter as relíquias consigo.\nUse-o sem nenhuma equipada para esvaziá-lo."),
+    "polpl": ("Podtrzymuje działanie do trzech zdjętych relikwii", "Użyj, nosząc relikwie: ich działanie pozostanie po zdjęciu.\nMieści trzy; nowa zajmuje miejsce najstarszej. Relikwie muszą pozostać w twoim posiadaniu.\nUżyj bez relikwii, aby opróżnić."),
+    "rusru": ("Сохраняет действие до трёх снятых реликвий", "Используйте с надетыми реликвиями: их эффекты останутся после снятия.\nВмещает три; новая занимает место самой старой. Реликвии должны оставаться у вас.\nИспользуйте без реликвий, чтобы опустошить."),
+    "jpnjp": ("外した遺物の効果を、三つまで留める", "遺物を装備して使うと、外した後も効果が残る\n留められるのは三つまでで、新しい遺物は最も古いものと入れ替わる\n遺物を手放すと、その効果は失われる\n遺物を装備せずに使うと、空になる"),
+    "korkr": ("벗은 유물의 효과를 세 개까지 간직한다", "유물을 장착한 채 사용하면 벗은 뒤에도 효과가 남는다.\n세 개까지 간직하며, 새 유물은 가장 오래된 것을 대신한다. 유물은 계속 소지하고 있어야 한다.\n유물을 장착하지 않고 사용하면 비워진다."),
+    "zhocn": ("最多保留三件已卸下遗物的效果", "装备遗物时使用，卸下后效果依然存在。\n最多保留三件，新的遗物会取代最早的一件。遗物必须仍在持有之中。\n未装备遗物时使用则会清空。"),
+    "zhotw": ("最多保留三件已卸下遺物的效果", "裝備遺物時使用，卸下後效果依然存在。\n最多保留三件，新的遺物會取代最早的一件。遺物必須仍在持有之中。\n未裝備遺物時使用則會清空。"),
+    "araae": ("يُبقي تأثير ما يصل إلى ثلاثة آثار بعد نزعها", "استخدمه وأنت ترتدي الآثار: يبقى تأثيرها بعد نزعها.\nيحفظ ثلاثة، ويحل الأثر الجديد محل الأقدم. يجب أن تظل الآثار بحوزتك.\nاستخدمه دون ارتداء أي أثر لإفراغه."),
+    "thath": ("คงผลของวัตถุโบราณที่ถอดออกแล้วไว้ได้สูงสุดสามชิ้น", "ใช้ขณะสวมวัตถุโบราณ: ผลจะยังคงอยู่แม้ถอดออกแล้ว\nเก็บได้สามชิ้น ชิ้นใหม่จะแทนที่ชิ้นเก่าที่สุด ต้องมีวัตถุโบราณนั้นอยู่ในครอบครอง\nใช้โดยไม่สวมวัตถุโบราณเพื่อล้างให้ว่าง"),
+    "spaar": ("Mantiene activas hasta tres reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nGuarda tres; una nueva ocupa el lugar de la más antigua. Debes conservar las reliquias.\nÚsalo sin ninguna equipada para vaciarlo.")}
 
 def rows(files):
     """Talismans, reliquaire et etalages. Chaque marchand possede une plage de 25 lignes dont une partie est libre : les notres s'y ajoutent, et
@@ -88,7 +90,7 @@ def texts(root, undo, dcx):
             says = [line(i) for i in (effect, *curse)]
             names[ITEM(k)], infos[ITEM(k)] = src[47][name].strip(), "\n".join(says)
             captions[ITEM(k)] = "\n".join(says) + ("\n\n" + src[49][name].strip() if name in src[49] else "")
-        info, use = VESSEL_TEXT.get(lang, VESSEL_TEXT["engus"])
+        info, use = VESSEL_TEXT[lang]
         want = {13: names, 23: infos, 27: captions, 10: {VESSEL: src[10][VESSEL_NAME]}, 20: {VESSEL: info}, 24: {VESSEL: use + "\n\n" + " " * ROOM}}
         path = folder / "item_dlc02.msgbnd.dcx"; raw = path.read_bytes(); head, files = read_bnd(a.undcx(undo, raw))
         for f in files:

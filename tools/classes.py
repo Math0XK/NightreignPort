@@ -170,8 +170,8 @@ def chara(row, n, h):
 def params(er, nr, out, heroes):
     dcx, head, files = reg.read(er / "regulation.bin", "er")
     find = lambda fs, k: next(f for f in fs if f[1].replace("\\", "/").rsplit("/", 1)[-1] == k + ".param")
-    names = ("CharaInitParam", "EquipParamProtector", "BaseChrSelectMenuParam", "CharMakeMenuListItemParam")
-    init, prot, base, items = tables = [reg.Param(find(files, k)[2]) for k in names]
+    names = ("CharaInitParam", "EquipParamProtector", "BaseChrSelectMenuParam", "CharMakeMenuListItemParam", "CharMakeMenuTopParam")
+    init, prot, base, items, top = tables = [reg.Param(find(files, k)[2]) for k in names]
     source = reg.read(nr / "regulation.bin", "nr")[2]
     nr_prot = reg.Param(find(source, "EquipParamProtector")[2])
     arms = ("EquipParamWeapon", "SwordArtsParam", "WepAbsorpPosParam", "AttackElementCorrectParam")
@@ -186,6 +186,13 @@ def params(er, nr, out, heroes):
         weapon(new, old, er_arms, nr_arms)
         assert (out / f"parts/wp_a_{struct.unpack_from('<H', er_arms[0].rows[new], 188)[0]}.partsbnd.dcx").exists(), f"arme {new} non convertie"
     pictures = (out / "menu/04_200_chrmake_basechrselect.gfx").exists()
+    chara(init.add(97000, 3000), 4, heroes[4])                                  # double de la Duchesse : la DLL y ecrit son equipement
+    # liste « Origine » : le jeu y cache deux classes d'Elden Ring (lignes 100210 et 100211) mais les compte pour placer le curseur : tout ce qui
+    # les suit est decale de deux, et la derniere classe le fait planter. La liste a donc sa propre serie de lignes, sans ces deux-la ; celle du jeu,
+    # qui lui sert aussi a ecrire le nom de la classe choisie, est seulement completee.
+    assert not [k for k in items.rows if 100600 <= k < 100700]
+    for k in range(10): items.add(100600 + k, 100200 + k)
+    assert struct.unpack_from("<i", top.rows[6], 12)[0] == 100200; struct.pack_into("<i", top.rows[6], 12, 100600)
     for n, h in heroes.items():
         s = h["slot"]
         outfit(prot, nr_prot, n, h)
@@ -193,7 +200,7 @@ def params(er, nr, out, heroes):
         for new, old in ((3000 + s, 3000), (3100 + 2 * s, 3100), (3101 + 2 * s, 3101)): chara(init.add(new, old), n, h)
         struct.pack_into("<4i", base.add(2000 + s, 2000), 4, 3100 + 2 * s, 3000 + s,
                          IMAGE + n if pictures else DEFAULT_IMAGE, MENU_NAME + s)
-        struct.pack_into("<2i", items.add(100200 + s, 100200), 0, s, TEXT + s)
+        for k in (100200 + s, 100609 + n): struct.pack_into("<2i", items.add(k, 100200), 0, s, TEXT + s)
     for k, t in zip(names + arms + hits, tables + er_arms + er_hits): find(files, k)[2] = t.pack()
     reg.write(out / "regulation.bin", dcx, head, files)
     assert reg.read(out / "regulation.bin", "er")[2] == files, "regulation.bin relu different"
@@ -230,14 +237,14 @@ def texts(er, root, heroes, story):
         spirits |= {274000 + k: spell(src[n], 22 + k) for k, n in enumerate((332002, 332001, 332003, 332004))}       # affiches par la DLL
         full = {n: src[story[n]] for n in heroes}
         for file, want in (("menu_dlc02", {200: [(MENU_NAME, name), (TEXT, name)], 201: [(TEXT, {n: short(t, lang) for n, t in full.items()})]}),
-                           ("item_dlc02", {12: name, 22: name, 26: full, 46: spirits, **arms})):
+                           ("item_dlc02", {12: name, 18: {904027000 + k: v for k, v in enumerate(family)}, 22: name, 26: full, 46: spirits, **arms})):
             raw = (folder / f"{file}.msgbnd.dcx").read_bytes()
             head, files = read_bnd(a.undcx(undo, raw))
             for f in files:
                 if f[0] not in want: continue
                 t = reg.fmg_read(f[2])
                 add = ({b + heroes[n]["slot"]: v for b, d in want[f[0]] for n, v in d.items()} if file[0] == "m"
-                       else want[f[0]] if f[0] in arms or f[0] == 46 else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()})
+                       else want[f[0]] if f[0] in arms or f[0] in (18, 46) else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()})
                 assert not any(t.get(k) for k in add), f"{lang} {file} : texte deja utilise"
                 f[2] = reg.fmg_write(f[2], t | add)
                 assert reg.fmg_read(f[2]) == t | add
