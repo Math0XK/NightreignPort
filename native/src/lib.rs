@@ -17,6 +17,7 @@ mod hud;
 mod pad;
 mod relics;
 mod rest;
+mod spells;
 use std::ffi::c_void;
 use std::fs;
 use std::path::PathBuf;
@@ -38,11 +39,12 @@ extern "system" {
 
 const VERSION: i32 = 1;
 /// Options de nightfarer.ini, dans l'ordre des numeros vus par le script : (nom, valeur par defaut).
-const OPTIONS: [(&str, i32); 13] = [
+const OPTIONS: [(&str, i32); 14] = [
     ("fall_damage", 0), ("climbing", 1), ("revive", 1), ("unlimited_spirits", 1),
     ("infinite_arrows", 1), ("gauges", 1), ("sprint", 1), ("log", 0),
-    ("ultimate_invincibility", 1), ("extra_talisman_slots", 3), ("relics", 1), ("armor_scaling", 1), ("quick_rest", 0)];
-static VALUES: [AtomicI32; 13] = [const { AtomicI32::new(0) }; 13];
+    ("ultimate_invincibility", 1), ("extra_talisman_slots", 3), ("relics", 1), ("armor_scaling", 1), ("quick_rest", 0),
+    ("carried_spells", 1)];
+static VALUES: [AtomicI32; 14] = [const { AtomicI32::new(0) }; 14];
 
 type Callback = unsafe extern "system" fn(*mut c_void) -> i32;
 type Argument = unsafe extern "system" fn(*mut c_void, i32) -> i32;
@@ -569,6 +571,8 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9519 => relics::wound(arg(2)),
         9525 => allies::spot(arg(2) != 0),
         9543 => rest::quick(),
+        9544 => spells::carry(arg(2)),
+        9545 => spells::ready(arg(2), arg(3) != 0, arg(4)),
         9538 => allies::fly(arg(2), arg(3) as f32 / 10000.0),
         9540 => pad::held(arg(2)),
         9541 => pad::asked(arg(2), arg(3) != 0),

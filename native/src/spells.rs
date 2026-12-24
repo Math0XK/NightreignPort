@@ -1,0 +1,85 @@
+//! Sorts portes par les catalyseurs. Dans Nightreign, un baton ou un sceau contient ses deux sorts : rien a apprendre ni a memoriser.
+//!
+//! Tant qu'un heros en tient un, ses deux sorts sont ajoutes a la fin de sa liste de sorts, sans prendre d'emplacement de memoire : le jeu sait
+//! ensuite les afficher, les faire defiler et les lancer. LOAN retient ceux qui sont pretes. La sauvegarde garde la liste : au chargement, un sort
+//! que l'inventaire ne contient pas est un sort prete la fois precedente.
+use super::*;
+
+const LIST: usize = 0x530;                                    // sorts equipes, dans la fiche du joueur : (numero, usages) x 14, puis le rang choisi
+const ROOM: usize = 14;
+const MAGIC: usize = 14;                                      // rang de la table des sorts
+const NEEDS: [usize; 3] = [34, 35, 14];                       // intelligence, foi, esoterisme demandes
+const COST: usize = 33;                                       // emplacements de memoire occupes
+const KIND: usize = 40;                                       // 3 : sorcellerie (baton), 4 : incantation (sceau)
+
+/// Sorts de chaque catalyseur, repris de Nightreign (EquipParamWeapon puis MagicTableParam). Les cinq derniers de l'extension d'Elden Ring,
+/// absents de Nightreign, ont recu un sort de la meme origine qu'eux.
+const ARC: i32 = 4070; const FLAME: i32 = 6000;
+const CARRIED: [(i32, i32, i32); 33] = [
+    (3300, 4000, ARC), (3304, 4500, ARC), (3305, 4800, ARC), (3306, 4000, ARC), (3309, 4360, ARC), (3312, 4100, ARC), (3313, 4000, ARC),
+    (3317, 4390, ARC), (3318, 5000, ARC), (3319, 4000, ARC), (3320, 4000, ARC), (3321, 4440, ARC), (3323, 4200, ARC), (3324, 4220, ARC),
+    (3325, 4720, ARC), (3326, 4910, ARC), (3327, 4510, ARC), (3328, 4620, ARC), (3375, 4000, ARC),
+    (3400, 6400, FLAME), (3401, 6210, FLAME), (3402, 6100, FLAME), (3403, 6900, FLAME), (3404, 6800, FLAME), (3406, 6700, FLAME),
+    (3407, 6410, FLAME), (3408, 7000, FLAME), (3409, 7310, FLAME),
+    (3351, 2007410, ARC), (3352, 2004500, ARC), (3450, 2006710, FLAME), (3451, 2007800, FLAME), (3452, 2007700, FLAME)];
+const REVENANT: (i32, i32) = (6, 6421);                       // son sceau de depart porte Soin plutot que le sort commun, comme dans Nightreign
+
+static LOAN: Mutex<(String, Vec<i32>)> = Mutex::new((String::new(), vec![]));   // sorts pretes a ce personnage
+static LAST: AtomicI32 = AtomicI32::new(0);                   // dernier catalyseur tenu
+static EASED: Mutex<Vec<(usize, u8)>> = Mutex::new(vec![]);   // exigences levees : (adresse, valeur d'origine)
+
+unsafe fn sheet() -> Option<*mut u8> { let d = *(player()?.add(0x580) as *const *mut u8); (!d.is_null()).then_some(d) }
+unsafe fn list() -> Option<*mut u8> { let m = *(sheet()?.add(LIST) as *const *mut u8); (!m.is_null()).then_some(m) }
+unsafe fn at(m: *mut u8, k: usize) -> *mut i32 { m.add(0x10 + 8 * k) as *mut i32 }
+unsafe fn chosen(m: *mut u8) -> *mut i32 { m.add(0x80) as *mut i32 }
+/// Arme en main ; 0 : la gauche, 1 : la droite.
+unsafe fn arm(hand: usize) -> Option<i32> {
+    let d = sheet()?; let slot = (d.add(0x328 + 4 * hand) as *const i32).read_unaligned(); if !(0..3).contains(&slot) { return None }
+    Some((d.add(0x398 + 8 * slot as usize + 4 * hand) as *const i32).read_unaligned())
+}
+fn lent(weapon: i32, hero: i32) -> Option<(i32, i32)> {
+    CARRIED.iter().find(|c| c.0 == weapon / 10000).map(|c| (c.1, if (hero, c.0) == (REVENANT.0, 3400) { REVENANT.1 } else { c.2 }))
+}
+unsafe fn row(spell: i32) -> Option<*const u8> {
+    let t = rows(MAGIC)?; let count = (t.add(10) as *const u16).read_unaligned() as usize;
+    (0..count).map(|k| t.add(0x40 + 24 * k)).find(|e| (*e as *const i32).read_unaligned() == spell).map(|e| t.add((e.add(8) as *const usize).read_unaligned()))
+}
+
+/// Ajoute les sorts des catalyseurs tenus (`hero` > 0), ou retire ceux qui l'avaient ete (0 : option coupee, ou au repos pour memoriser).
+pub unsafe fn carry(hero: i32) -> i32 {
+    let (Some(m), Some(bag)) = (list(), relics::bag()) else { return 0 }; let was: Vec<i32> = (0..ROOM).map(|k| *at(m, k)).collect();
+    let arms: Vec<i32> = if hero > 0 { [1, 0].into_iter().filter_map(|h| arm(h)).filter(|a| lent(*a, hero).is_some()).collect() } else { vec![] };
+    let wanted: Vec<i32> = arms.iter().filter_map(|a| lent(*a, hero)).flat_map(|(a, b)| [a, b]).collect();
+    let known = |s: i32| s == REVENANT.1 || CARRIED.iter().any(|c| c.1 == s || c.2 == s);
+    let (Some(who), Ok(mut loan)) = (relics::who(), LOAN.lock()) else { return 0 }; if loan.0 != who { *loan = (who, vec![]) }
+    let mut now: Vec<i32> = was.iter().copied().filter(|s| *s > 0 && !loan.1.contains(s) && (!known(*s) || bag.contains(&(*s | 0x4000_0000)))).collect();
+    loan.1.clear(); for s in &wanted { if !now.contains(s) && now.len() < ROOM && row(*s).is_some() { now.push(*s); loan.1.push(*s) } }
+    let pick = was.get(*chosen(m) as usize).copied().unwrap_or(-1); let mut pick = if now.contains(&pick) { pick } else { *wanted.first().or(now.first()).unwrap_or(&-1) };
+    if let Some(a) = arms.first() { let a = a / 10000; let old = LAST.swap(a, Relaxed); if old != 0 && old != a { pick = wanted[0] } }
+    let mut full = now.clone(); full.resize(ROOM, -1);
+    if full != was { for (k, s) in full.iter().enumerate() { *at(m, k) = *s; *at(m, k).add(1) = if *s > 0 { -1 } else { 0 } } }
+    let place = now.iter().position(|s| *s == pick).map_or(-1, |k| k as i32); if *chosen(m) != place { *chosen(m) = place }
+    ease(&wanted, &loan.1); (now.len() * 100 + wanted.len()) as i32
+}
+
+/// Un sort porte par le catalyseur n'exige aucun attribut, comme dans Nightreign ; un sort prete n'occupe en plus aucun emplacement, sans quoi le
+/// jeu previendrait a chaque changement d'arme que des sorts vont etre retires. Rien ne reste change une fois le catalyseur range.
+unsafe fn ease(held: &[i32], loan: &[i32]) {
+    let of = |spells: &[i32], at: &[usize]| -> Vec<usize> { spells.iter().filter_map(|s| row(*s)).flat_map(|r| at.iter().map(move |o| r as usize + o).collect::<Vec<_>>()).collect() };
+    let mut free = of(held, &NEEDS); free.extend(of(loan, &[COST])); free.sort(); free.dedup();
+    let Ok(mut e) = EASED.lock() else { return }; if e.iter().map(|x| x.0).eq(free.iter().copied()) { return }
+    for (p, v) in e.drain(..) { *(p as *mut u8) = v }
+    for p in free { let p = p as *mut u8; e.push((p as usize, *p)); *p = 0 }
+}
+
+/// Designe le sort que cette main va lancer : le sort choisi dans la liste, ou `second`, l'autre sort du catalyseur.
+/// Le jeu le note quand l'attaque legere est demandee ; la lourde ne note rien, et la liste peut etre sur un sort que cette main ne lance pas.
+pub unsafe fn ready(hand: i32, second: bool, hero: i32) -> i32 {
+    carry(hero); let (Some(m), Some(w), Some(p)) = (list(), arm(hand as usize & 1), player()) else { return 0 }; let Some((a, b)) = lent(w, hero) else { return 0 };
+    let kind = |s: i32| row(s).map_or(0, |r| *r.add(KIND)); let now = (0..ROOM).find(|k| *k as i32 == *chosen(m)).map_or(-1, |k| *at(m, k));
+    let spell = if second { if now == b { a } else { b } } else if now > 0 && kind(now) == kind(a) { now } else { a };
+    let parts = *(p.add(0x190) as *const *mut u8); if parts.is_null() { return 0 }
+    let cast = *(parts.add(0x60) as *const *mut u8); if cast.is_null() || *(cast.add(8) as *const usize) != p as usize { return 0 }
+    *(cast.add(0x10) as *mut i32) = spell; *(cast.add(0x18) as *mut i32) = spell;
+    1
+}

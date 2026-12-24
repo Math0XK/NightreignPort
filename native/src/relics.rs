@@ -20,9 +20,11 @@ unsafe fn sheet() -> Option<*mut u8> { let d = *(player()?.add(0x580) as *const 
 unsafe fn worn_charms() -> Vec<i32> { sheet().map_or(vec![], |d| (0..4).map(|k| (d.add(WORN + 4 * k) as *const i32).read_unaligned()).filter(|i| *i > 0).collect()) }
 unsafe fn owned(id: i32) -> bool { carried(id | 0x2000_0000) }
 /// L'inventaire contient l'objet ; son numero porte son genre : 0x2 pour un talisman, 0x4 pour un objet.
-unsafe fn carried(id: i32) -> bool {
-    let Some(d) = sheet() else { return false }; let (list, room) = (*(d.add(0x418) as *const *mut u8), (d.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return false }
-    (0..room as usize).any(|k| { let e = list.add(0x18 * k); (e as *const u32).read_unaligned() != 0 && (e.add(4) as *const i32).read_unaligned() == id })
+unsafe fn carried(id: i32) -> bool { bag().is_some_and(|b| b.contains(&id)) }
+/// Numeros de tous les objets de l'inventaire ; rien s'il ne peut pas etre lu.
+pub unsafe fn bag() -> Option<Vec<i32>> {
+    let d = sheet()?; let (list, room) = (*(d.add(0x418) as *const *mut u8), (d.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return None }
+    Some((0..room as usize).map(|k| list.add(0x18 * k)).filter(|e| (*e as *const u32).read_unaligned() != 0).map(|e| (e.add(4) as *const i32).read_unaligned()).collect())
 }
 /// Ligne d'un talisman dans la table du jeu : ses effets, et le groupe dont on ne porte qu'un membre a la fois.
 unsafe fn charm(id: i32) -> Option<([i32; 5], i16)> {
@@ -31,7 +33,7 @@ unsafe fn charm(id: i32) -> Option<([i32; 5], i16)> {
     let read = |o: usize| (row.add(o) as *const i32).read_unaligned();
     Some(([read(4), read(76), read(80), read(84), read(88)], (row.add(72) as *const i16).read_unaligned()))
 }
-unsafe fn who() -> Option<String> {
+pub unsafe fn who() -> Option<String> {
     let at = sheet()?.add(NAME) as *const u16; let name: Vec<u16> = (0..16).map(|k| at.add(k).read_unaligned()).take_while(|c| *c != 0).collect();
     (!name.is_empty()).then(|| String::from_utf16_lossy(&name).replace(['=', '\n', '\r'], " "))
 }
