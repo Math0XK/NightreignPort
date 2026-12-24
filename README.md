@@ -1,6 +1,6 @@
 # Nightreign Port
 
-*[Version française](README.fr.md)*
+*[Version française](README.fr.md)* · **[Guide: where to find everything](docs/GUIDE.md)**
 
 > ## Read this first
 > - **You must own your own copy of both games**, installed on your computer: *Elden Ring* (with *Shadow of the Erdtree*) **and**
@@ -101,20 +101,9 @@ further its merchant; the strongest ones of most characters also have a drawback
 | 1 | Nomadic merchant on the west coast of Limgrave, near the Coastal Cave | 2,000 runes |
 | 2 | Nomadic merchant near the Liurnia Lake Shore site of grace | 6,000 runes |
 | 3 | Nomadic merchant by the Forest-Spanning Greatbridge, Altus Plateau | 12,000 runes |
-| 4 | Merchant in the east of the Mountaintops of the Giants, near the Ancient Snow Valley Ruins | 25,000 runes |
+| 4 | Hermit merchant in the east of the Mountaintops of the Giants, south of Stargazers' Ruins | 25,000 runes |
 
-| Character | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
-|---|---|---|---|---|
-| Wylder | **Slate Whetstone**: Standard attacks enhanced with fiery follow-ups when using Character Skill (greatsword only) | **Silver Tear**: Art gauge greatly filled when ability is activated | **Grand Burning Scene**: Art activation spreads fire in area | **The Wylder's Earring**: +1 additional Character Skill use. *Drawback: Ultimate Art Charging Impaired* |
-| Guardian | **Witch's Brooch**: Slowly restores nearby allies' HP while Art is active | **Stone Stake**: Increased duration for Character Skill | **Polished Tranquil Scene**: Character Skill Boosts Damage Negation of Nearby Allies | **Third Volume**: Creates whirlwind when charging halberd attacks. *Drawback: Reduced Maximum Stamina* |
-| Ironeye | **Cracked Sealing Wax**: Extends duration of weak point | **Edge of Order**: Boosts thrusting counterattacks after executing Art | **Grand Tranquil Scene**: Art Charge Activation Adds Poison Effect | **Deep Grand Tranquil Scene**: +1 additional Character Skill use. *Drawback: Reduced Flask HP Restoration* |
-| Duchess | **Blessed Iron Coin**: Defeating enemies while Art is active ups attack power | **Crown Medal**: Reprise events upon nearby enemies by landing the final blow of a chain attack with dagger | **Golden Dew**: Improved Character Skill Attack Power | **Deep Grand Luminous Scene**: Use Character Skill for Brief Invulnerability. *Drawback: Reduced Maximum HP* |
-| Raider | **Torn Braided Cord**: Damage taken while using Character Skill improves attack power and stamina | **Black Claw Necklace**: Defeating enemies near Totem Stela restores HP | **Grand Drizzly Scene**: Hit With Character Skill to Reduce Enemy Attack Power | **Deep Grand Burning Scene**: Duration of Ultimate Art extended. *Drawback: Impaired Affinity Damage Negation* |
-| Revenant | **Small Makeup Brush**: Power up while fighting alongside family | **Old Portrait**: Trigger ghostflame explosion during Ultimate Art activation | **Grand Luminous Scene**: Expend own HP to fully heal nearby allies when activating Art | **Deep Grand Drizzly Scene**: Strengthens family and allies when Ultimate Art is activated. *Drawback: Impaired Damage Negation* |
-| Recluse | **Polished Drizzly Scene**: Collect Affinity Residues to Negate Affinity | **Vestige of Night**: Collecting affinity residue activates Terra Magica | **Bone-Like Stone**: Activating Ultimate Art raises Max HP | **Deep Polished Burning Scene**: Suffer blood loss and increase attack power upon Art activation |
-| Executor | **Blessed Flowers**: While Character Skill is active, unlocking use of cursed sword restores HP | **Golden Sprout**: Roaring restores HP while Art is active | **Polished Luminous Scene**: Slowly Restore HP upon Ability Activation | **Deep Polished Drizzly Scene**: Character Skill Boosts Attack but Lowers Damage Negation While Attacking |
-| Scholar | **Note "My Dear Successor"**: Allies targeted by Character Skill gain boosted attack | **Delicate Luminous Scene**: Earn runes for each additional specimen acquired with Character Skill | **Cleansing Tear**: Continuous damage inflicted on targets threaded by Ultimate Art | **Deep Polished Luminous Scene**: Reduced FP consumption when using Character Skill on self. *Drawback: Lower Attack When Below Max HP* |
-| Undertaker | **Leather Monocle Case**: Attack power increased by landing the final blow of a chain attack | **Glass Necklace**: Activating Ultimate Art increases attack power | **Polished Burning Scene**: Contact with allies restores their HP while Ultimate Art is activated | **Deep Polished Tranquil Scene**: Executing Art readies Character Skill. *Drawback: Ultimate Art Charging Impaired* |
+**The 40 relics, the way to each merchant and how to use the Grail are in the [guide](docs/GUIDE.md).**
 
 **Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three more talisman slots. Elden Ring's equipment screen only has
 room for four, so the extra ones work differently: put on the talismans you want to keep, use the Grail, then put on others. The Grail
