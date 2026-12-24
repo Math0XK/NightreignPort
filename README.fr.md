@@ -21,6 +21,23 @@ Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue
 compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo ; **la coop n'a pas encore été
 testée**.
 
+## Progression
+**`██████████████████████████░░░░` 88 %**
+
+Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des essais.
+
+| Domaine | Progression | Fait | Remarques |
+|---|---|---|---|
+| Personnages et tenues | `██████████` | 10/10 |  |
+| Armes de départ et enchaînements | `██████████` | 10/10 |  |
+| Compétences | `██████████` | 10/10 |  |
+| Techniques ultimes | `██████████` | 10/10 |  |
+| Passifs | `█████████░` | 9/10 | la Nécromancie ne suit qu'en partie Nightreign |
+| Déplacements et règles | `██████████` | 4/4 | sprint, escalade, relève, chutes |
+| Interface | `██████████` | 4/4 | jauges, marque, barres des esprits, écran titre |
+| Installateur et documentation | `██████████` | 2/2 |  |
+| Essais en coop et à la manette | `░░░░░░░░░░` | 0/8 | les 7 points de coop listés plus bas, et une manette ; première session en préparation |
+
 ## Installation
 Il faut vos propres copies d'Elden Ring (avec Shadow of the Erdtree) et d'Elden Ring Nightreign, installées et à jour, 16 Go libres,
 [Python](https://www.python.org) 3.12+ (cocher « Add Python to PATH ») et [Node.js](https://nodejs.org) 22.15+.
