@@ -236,7 +236,7 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 | Réglage | Effet |
 |---|---|
 | `quick_rest = yes` | s'approcher d'un site de grâce découvert soigne et remplit les fioles (désactivé d'origine) |
-| `fall_damage = no` | les chutes ne blessent plus |
+| `fall_damage = yes` | les chutes blessent et tuent, comme dans Elden Ring (sans danger d'origine, comme dans Nightreign) |
 | `grail_relic_slots` | nombre de reliques que garde le Graal, de 0 à 3 |
 | `carried_spells = no` | les bâtons et sceaux n'apportent plus leurs deux sorts : ils s'achètent et se mémorisent, comme dans Elden Ring |
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |

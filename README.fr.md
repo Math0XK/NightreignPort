@@ -72,8 +72,8 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Sorts** : un bâton ou un sceau porte ses deux sorts, comme dans Nightreign : attaque légère pour le premier, lourde pour le second. Rien à
   mémoriser. La [soluce](docs/SOLUCE.fr.md#bâtons-sceaux-et-sorts) les donne tous.
 - **Escalade** : sauter contre un rebord pour s'y hisser, contre un mur pour y rebondir.
-- **Chutes** : elles blessent et tuent comme dans Elden Ring. Avec `fall_damage = no`, aucune ne fait mal sur un sol normal, à toute
-  hauteur, comme dans Nightreign ; les gouffres du jeu restent mortels.
+- **Chutes** : comme dans Nightreign, aucune ne fait mal sur un sol normal, à toute hauteur ; les gouffres du jeu restent mortels. Avec
+  `fall_damage = yes`, elles blessent et tuent comme dans Elden Ring.
 - Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
 
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,

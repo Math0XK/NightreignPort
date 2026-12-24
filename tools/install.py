@@ -110,7 +110,7 @@ def main():
                     stop(f"{job[0]} s'est arrete. Details : {home / 'erreur.txt'}\n" + r.stderr[-600:])
 
     common = [ACTORS, BRAINS, SCRIPTS, TEXTS, SHARED]
-    run("Lecture des fichiers des deux jeux", *(("extract.py", g, str(games[g]), str(home / "_work" / g), "^/(?!.*devpatch)(" + "|".join(FILES[g] + common) + ")") for g in NAMES))
+    run("Lecture des fichiers des deux jeux", *(("extract.py", g, str(games[g]), str(home / "_work" / g), "^/(?!.*devpatch)(" + "|".join(FILES[g] + common) + ")", "--short") for g in NAMES))       # comme chez les joueurs, meme si l'auteur a les listes completes
     run("Forme de bete", ("beast.py", er, here))
     run("Tenues", ("convert.py", er, here, *(f"50{k}0" for k in range(10)), "5971", "lg_f_0000", "lg_m_0000"))
     run("Armes", ("convert.py", er, here, *("wp" + w for w in WEAPONS)))
