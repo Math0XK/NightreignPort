@@ -652,23 +652,33 @@ unsafe extern "system" fn fault(info: *const *const u8) -> i32 {
     0
 }
 
-/// Dans la fonction du jeu qui dit si un personnage encaisse un coup, remplace la question « est-il la victime d'un critique ? » par la notre
-/// (allies::shielded). Huit octets : lire le drapeau, le comparer, sauter. `p` : ces octets.
+/// Quand un coup arrive sur la victime d'un critique, le jeu n'accepte que les degats du critique lui-meme (coup de type 2) et jette le reste.
+/// `p` : « victime d'un critique ? coup de type 2 ? ». On y demande a allies::lands s'il faut appliquer les autres coups comme d'habitude.
 unsafe fn soften(p: *mut u8) -> bool {
     let mut room = std::ptr::null_mut();
     for k in 1..2000usize { room = VirtualAlloc((p as usize & !0xFFFF).wrapping_sub(k << 20) as *mut c_void, 0x1000, 0x3000, 0x04); if !room.is_null() { break } }
     if room.is_null() || (p as isize - room as isize).abs() > 0x7FF0_0000 { return false }
     let jump = |from: *mut u8, to: *mut u8| ((to as isize - from as isize - 5) as i32).to_le_bytes();
-    let (through, safe) = (p.add(8), p.add(8 + *p.add(7) as usize)); let mut c: Vec<u8> = vec![];
-    c.extend([0xF6, 0xC2, 0x08, 0x74, 0x18]);                                                       // test dl,8 ; je passe (+24)
-    c.extend([0x48, 0x8B, 0xCB, 0x48, 0xB8]); c.extend((allies::shielded as *const () as usize).to_le_bytes());        // mov rcx,rbx ; mov rax,shielded
-    c.extend([0xFF, 0xD0, 0x84, 0xC0, 0x74, 0x05]);                                                 // call rax ; test al,al ; je passe
-    c.push(0xE9); let at = room.add(c.len() - 1); c.extend(jump(at, safe));
-    c.push(0xE9); let at = room.add(c.len() - 1); c.extend(jump(at, through)); 
+    let (own, usual, none) = (p.add(17), p.add(0x56), p.add(17 + *p.add(16) as usize)); let mut c: Vec<u8> = vec![];
+    c.extend([0x80, 0xBB, 0xD9, 0, 0, 0, 2, 0x75, 0x05]);                                           // cmp byte [rbx+0xD9],2 ; jne +5
+    c.push(0xE9); let at = room.add(c.len() - 1); c.extend(jump(at, own));
+    c.extend([0x48, 0x8B, 0xCF, 0x48, 0x8B, 0xD3, 0x48, 0xB8]); c.extend((allies::lands as *const () as usize).to_le_bytes());          // mov rcx,rdi ; mov rdx,rbx ; mov rax,lands
+    c.extend([0xFF, 0xD0, 0x84, 0xC0, 0x75, 0x05]);                                                 // call rax ; test al,al ; jne +5
+    c.push(0xE9); let at = room.add(c.len() - 1); c.extend(jump(at, none));
+    c.push(0xE9); let at = room.add(c.len() - 1); c.extend(jump(at, usual));
     std::ptr::copy_nonoverlapping(c.as_ptr(), room, c.len());
-    let mut old = 0; if VirtualProtect(room as *mut c_void, 0x1000, 0x20, &mut old) == 0 || VirtualProtect(p as *mut c_void, 8, 0x40, &mut old) == 0 { return false }
+    let (p, mut old) = (p.add(8), 0); if VirtualProtect(room as *mut c_void, 0x1000, 0x20, &mut old) == 0 || VirtualProtect(p as *mut c_void, 8, 0x40, &mut old) == 0 { return false }
     let mut new = [0x90u8; 8]; new[0] = 0xE9; new[1..5].copy_from_slice(&jump(p, room));
     (p as *mut [u8; 8]).write_unaligned(new); VirtualProtect(p as *mut c_void, 8, old, &mut old); FlushInstructionCache(-1, p as *const c_void, 8); true
+}
+
+/// Le corps d'une victime de coup critique reste parmi ce que les armes touchent (allies::exposed). `p` : le choix de son groupe de collisions.
+// Le jeu reecrit lui-meme des morceaux de cette page : elle doit retrouver sa protection d'origine, sinon il s'arrete.
+unsafe fn expose(p: *mut u8) -> bool {
+    let mut c: Vec<u8> = vec![0x48, 0x8B, 0xCE, 0x48, 0xB8]; c.extend((allies::exposed as *const () as usize).to_le_bytes());                 // mov rcx,rsi ; mov rax,exposed
+    c.extend([0xFF, 0xD0, 0x84, 0xC0, 0x48, 0xB8]); c.extend((p as usize + 15).to_le_bytes()); c.extend([0x74, 0x02, 0xFF, 0xE0]);           // call rax ; test al,al ; mov rax,groupe habituel ; je +2 ; jmp rax
+    c.extend([0x48, 0xB9]); c.extend((p as usize + 8).to_le_bytes()); c.extend([0xB8, 0x2E, 0, 0, 0, 0x40, 0x84, 0xFB, 0xFF, 0xE1]);          // mov rcx,suite ; mov eax,2Eh ; test bl,dil ; jmp rcx
+    let mut old = 0; let done = divert(p.add(3), &c); if done { VirtualProtect(p.add(3) as *mut c_void, 5, 0x40, &mut old); *p.add(3) = 0xE9; FlushInstructionCache(-1, p.add(3) as *const c_void, 5); let was = old; VirtualProtect(p.add(3) as *mut c_void, 5, was, &mut old); } done
 }
 
 /// Le jeu n'applique un coup qu'a un seul endroit : `call` est cet appel (degats de la victime, attaquant, coup). On y passe d'abord par
@@ -717,7 +727,8 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = seek("repos", "48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 13 48 8B CB 0F B6 F8 FF 92 68 01 00 00 48 85 C0 74 11") { rest::REFILL.store(p as usize, Relaxed) }
     if let Some(p) = seek("etats de la partie", "48 8B 3D ?? ?? ?? ?? 48 85 FF ?? ?? 32 C0 E9") { rest::FLAGS.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("lecture d'un etat", "48 83 EC 28 8B 12 85 D2") { rest::RAISED.store(p as usize, Relaxed) }
-    let critical = seek("critiques", "0F B6 C2 C0 E8 02 40 84 C7 75 27 C0 EA 03 40 84 D7 75 1F");
+    let critical = seek("critiques", "C0 E9 03 F6 C1 01 74 10 80 BB D9 00 00 00 02 75 5C C6 44 24 20 01 EB 43");
+    let group = seek("collisions des victimes", "40 84 FB B8 2E 00 00 00 0F 44 D8 85 DB 79");
     let blows = seek("coups", "44 0F B6 8C 24 A8 00 00 00 4D 8B C6 49 8B D4 44 88 6C 24 20 48 8B CD E8 ?? ?? ?? ?? 44 0F B6 A4 24");
     let tongue = seek("voix", "48 83 EC 28 48 8B 01 FF 90 68 01 00 00 48 85 C0 74 0C 0F B6 80 C2 00 00 00 48 83 C4 28 C3");
     if let Some(p) = seek("donnees de la partie", "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 05 48 8B 40 58 C3 C3") { creation::SHEET.store(target(p.add(3)), Relaxed) }
@@ -730,7 +741,8 @@ unsafe fn install(dir: PathBuf) {
     #[cfg(feature = "essai")]
     { report += &essai::install(&code); let ok = pad::intercept(base, |p| { let mut old = 0; VirtualProtect(p, 8, 4, &mut old); }); report += &format!("manette simulee : {ok}\n"); }
     if VALUES[5].load(Relaxed) != 0 { report += &hud::install(base, &code) }
-    if let Some(p) = critical { report += &format!("critiques partages : {}\n", soften(p.add(11))) }
+    if let Some(p) = critical { report += &format!("critiques partages : {}\n", soften(p)) }
+    if let Some(p) = group { report += &format!("victimes a portee : {}\n", expose(p)) }
     if let Some(p) = blows { report += &format!("coups suivis : {}\n", witness(p.add(23))) }
     if let Some(p) = tongue { VOICE.store(p as usize, Relaxed); report += &format!("tables de voix : {}\n", swap(base, p as usize, voice as *const () as usize)) }
     report += &creation::install(base, body.map(|p| p.add(13)));

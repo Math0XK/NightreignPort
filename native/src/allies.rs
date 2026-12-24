@@ -360,9 +360,17 @@ pub unsafe fn anchor(state: i32) -> i32 {
 }
 
 // ---- coups critiques -----------------------------------------------------------------------------------------------------
-/// Pendant un coup critique, Elden Ring rend la victime insensible a tous les autres coups : une technique ultime lancee au meme moment est
-/// perdue. Vrai : elle reste protegee (un joueur saisi par un ennemi) ; faux : un ennemi, frappe par un critique, encaisse le reste aussi.
-pub unsafe extern "system" fn shielded(c: *mut u8) -> bool {
-    if (c.add(0x60) as *const i32).read_unaligned() <= 0 || !foe(c) { return true }
-    !moves(c).iter().take(4).any(|(n, ..)| (11000..12000).contains(n))
+/// Ennemi pris dans un coup critique : son geste est l'un des 11xxx.
+unsafe fn pinned(c: *mut u8) -> bool { !c.is_null() && (c.add(0x60) as *const i32).read_unaligned() > 0 && foe(c) && moves(c).iter().take(4).any(|(n, ..)| (11000..12000).contains(n)) }
+/// Pendant un coup critique, Elden Ring jette tous les autres coups que recoit la victime : une technique ultime lancee au meme moment est
+/// perdue. Vrai : le coup `hit` s'applique comme d'habitude, sans faire sursauter la victime, ce qui romprait le coup critique. `part` : les
+/// degats de la victime. Un joueur saisi par un ennemi reste protege.
+pub unsafe extern "system" fn lands(part: *mut u8, hit: *mut u8) -> bool {
+    let yes = pinned(*(part.add(8) as *const *mut u8));
+    if yes { *hit.add(0xD9) = 0; *hit.add(0x24) = 0 }       // un coup ordinaire : il ne doit pas tenter une deuxieme saisie
+    yes
+}
+/// Le jeu met aussi la victime hors d'atteinte des armes. Vrai : son corps garde sa place parmi ce qu'on peut toucher. `body` : ses collisions.
+pub unsafe extern "system" fn exposed(body: *mut u8) -> bool {
+    *body.add(0xF0) & 1 == 0 && pinned(*(body.add(0x10) as *const *mut u8))
 }
