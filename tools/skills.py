@@ -12,6 +12,7 @@ import analyze as a
 import family
 import flver
 import regulation as reg
+import relics
 import skilldata as sd
 import skillgraph as sg
 from convert import read_bnd, write_bnd, compressor
@@ -21,6 +22,7 @@ from tagfile import Tagfile
 
 CATS = dict(sg.SHIFT)          # 900-909 -> 290-299
 CLAWS = 275                    # coups de la Revenante (voir moveset.py)
+HALBERD = 271                  # coups du Gardien
 COMMON = 289                   # animations communes propres a Nightreign
 
 def move(n):
@@ -104,6 +106,15 @@ def main():
             fxr, poly = struct.unpack_from("<2i", t.d, p)
             if kind == 96 and port.effect_file(fxr): struct.pack_into("<i", t.d, p + 4, port.point(poly))
     claws[2] = bytes(t.d)
+    # Troisieme volume (relique du Gardien) : ses coups charges a la hallebarde levent une tornade, sous condition d'un etat
+    port.hero = 2; hall = known[f"a{HALBERD}.tae"]; t, src_t, storms = Tae(hall[2]), Tae(nr[f"a{HALBERD}.tae"][2]), 0
+    for anim in src_t.anims:
+        for at, kind, p in src_t.events(anim):
+            if kind != 2 or struct.unpack_from("<H", src_t.d, p + 14)[0] != 2036: continue
+            w = list(struct.unpack_from("<8i", src_t.d, p)); w[2] = port.behaviour(w[2]); assert w[2]
+            start, end = (struct.unpack_from("<f", src_t.d, q)[0] for q in struct.unpack_from("<2q", src_t.d, at))
+            t.add(anim, start, end, 2, struct.pack("<8i", *w)); storms += 1
+    hall[2] = bytes(t.d); assert storms == 8, storms
     files.sort(key=lambda f: f[0]); assert len({f[0] for f in files}) == len(files)
 
     # animations
@@ -153,12 +164,12 @@ def main():
         packed = dcx(like.read_bytes(), plain); assert a.undcx(undo, packed) == plain; dest.write_bytes(packed)
     family.build(load, store, port, src, root / "mod")
     body(load, dcx, src, mod)
-    port.markers(); port.arrows(); port.shots(); port.family(); port.bagcraft(); port.traces()          # tout ce qui demande un visuel passe avant l'archive
+    port.markers(); port.relics(); port.arrows(); port.shots(); port.family(); port.bagcraft(); port.traces()          # tout ce qui demande un visuel passe avant l'archive
     effects = sd.effect_archive(port, [fs for _, fs in sfx["er"]], {leaf(f[1]).lower(): f for _, fs in sfx["nr"] for f in fs}, root / "_work/sfx")
     empty = src / "er/sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx"          # vide dans Elden Ring : rien a y remplacer
     plain = write_bnd(load(empty)[0], effects); dest = root / "mod/sfx" / empty.name; dest.parent.mkdir(exist_ok=True)
     dest.write_bytes(dcx(empty.read_bytes(), plain)); assert a.undcx(undo, dest.read_bytes()) == plain
-    port.pack(); reg.write(root / "mod/regulation.bin", head_dcx, head_bnd, params)
+    port.pack(); relics.rows(params); relics.texts(root, undo, dcx); reg.write(root / "mod/regulation.bin", head_dcx, head_bnd, params)
     assert reg.read(root / "mod/regulation.bin", "er")[2] == params
     print(f"{len(effects)} fichiers d'effets visuels ({dest.stat().st_size / 1e6:.1f} Mo) ; lignes ajoutees : {port.added} ; absents de Nightreign : {sorted(port.lost)}")
     print("\n".join(report)); print(f"{added} animations ajoutees ; {dropped} evenements retires ; introuvables : {lost}")

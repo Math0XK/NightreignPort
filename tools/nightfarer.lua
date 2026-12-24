@@ -66,17 +66,21 @@ local function held(a)          -- duree d'appui ; la touche d'action n'a plus a
   return (latch[a] or 0 < d or 0 < env0(1108, ACTION_ARM_ACTION)) and t or 0
 end
 local function asked(a) return direct(9541, a) > 0 or env0(1106, button[a]) == TRUE and 0 < env0(1108, ACTION_ARM_ACTION) end
-function NF.skill_ready() return NF.hero > 0 and not has(BASE + 100 + NF.hero) end
+function NF.skill_ready()
+  if NF.spare then return NF.hero > 0 and (NF.full_at or 0) - NF.time <= COOLDOWN[NF.hero] end      -- relique : deux usages en reserve
+  return NF.hero > 0 and not has(BASE + 100 + NF.hero)
+end
 function NF.ult_ready() return NF.hero > 0 and NF.gauge >= 100 and not NF.due end
 
 -- options de nightfarer.ini, lues par la DLL (native/src/lib.rs) ; sans elle, ce qui en depend est coupe
 local FALL, CLIMB, RESCUE, SPIRITS, ARROWS, GAUGE, SPRINT = 0, 1, 2, 3, 4, 5, 6
+local SAFE, SLOTS, RELICS, ARMOR, REST = 8, 9, 10, 11, 12
 local dll = env0(9500) == 1
 function direct(id, a, used) return dll and env0(id, a == SKILL and 0 or 1, used or 0) or 0 end
 for _, k in ipairs({"ResetRequest", "SetAIActionState"}) do      -- une action part, ou les demandes sont effacees : l'appui a servi
   local ours = ER[k]; ER[k] = function(...) direct(9541, SKILL, 1); direct(9541, ULTRA, 1); return ours(...) end
 end
-local options = {[FALL] = 0, [CLIMB] = 0, [RESCUE] = 1, [SPIRITS] = 0, [ARROWS] = 1, [GAUGE] = 1, [SPRINT] = 1}
+local options = {[FALL] = 0, [CLIMB] = 0, [RESCUE] = 1, [SPIRITS] = 0, [ARROWS] = 1, [GAUGE] = 1, [SPRINT] = 1, [SAFE] = 0, [SLOTS] = 0, [RELICS] = 0, [ARMOR] = 0, [REST] = 0}
 local function choose() if env0(9500) == 1 then dll = true; for k in pairs(options) do options[k] = env0(9501, k) end end end
 local function on(k) return options[k] ~= 0 end
 NF.options, NF.on = options, on
@@ -167,16 +171,19 @@ local COST = {[600000] = {1.87, 100}, [600100] = {1.87, 100}, [600200] = {1.87, 
 local function charge()
   if not NF.due then return end
   local n = env0(9531, 5); local cost = COST[n]
-  if cost and env0(9531, 6) >= cost[1] * 1000 then NF.gauge = math.max(0, NF.gauge - cost[2]); NF.due = nil
+  if cost and env0(9531, 6) >= cost[1] * 1000 then NF.gauge = math.max(0, NF.gauge - cost[2]); NF.due = nil; NF.boon("ult")
   elseif n < 600000 or n >= 700000 then if NF.time - NF.due > 0.5 then NF.due = nil end end
 end
 local function spend(a)
   latch[a] = true; NF.last = NF.time
   if a == ULTRA then
     NF.bonus = NF.free()                                                                       -- celle qu'offre un allie ne coute rien
-    if NF.bonus then NF.freed = NF.time elseif dll then NF.due = NF.time else NF.gauge = 0 end
+    if NF.bonus then NF.freed = NF.time; NF.boon("ult") elseif dll then NF.due = NF.time else NF.gauge = 0 end
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
-  elseif COOLDOWN[NF.hero] > 0 then NF.cooling = NF.time; act0(2002, BASE + 100 + NF.hero) end
+  elseif COOLDOWN[NF.hero] > 0 then
+    NF.cooling = NF.time; NF.full_at = math.max(NF.full_at or 0, NF.time) + COOLDOWN[NF.hero]
+    if not NF.spare then NF.full_at = NF.time + COOLDOWN[NF.hero]; act0(2002, BASE + 100 + NF.hero) end
+  end
 end
 function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 4.5 end
 NF.spend = spend
@@ -372,6 +379,7 @@ function ExecDamage(...)
     if env0(256) == TRUE or level ~= DAMAGE_LEVEL_NONE then
       NF.power = NF.power + (WEIGHT[level] or 30)
       if NF.power >= 100 and not has(704011) then give(704011) end
+      NF.boon("struck")
       SetVariable("AddDamageSmashAttackStance_Blend", 1); ExecEventNoReset("W_AddDamageSmashAttackStance")
       return FALSE
     end
@@ -390,7 +398,7 @@ function env(id, a, ...)
 end
 local parry = SetJustGuardSucceedEffect
 function SetJustGuardSucceedEffect(...)
-  if NF.hero == 8 and has(707060) then NF.gauge = NF.gauge + 2 end
+  if NF.hero == 8 and has(707060) then NF.gauge = NF.gauge + 2 * (NF.rate or 1) end
   return parry(...)
 end
 function NF.sword()
@@ -410,7 +418,7 @@ local function edge()
     local on = has(id)
     if on and not met[id] and not has(707051) then
       NF.parries = NF.parries + points
-      if NF.parries >= 50 then NF.parries = 0; give(707051) end
+      if NF.parries >= 50 then NF.parries = 0; give(707051); NF.boon("reveal") end
     end
     met[id] = on
   end
@@ -419,7 +427,7 @@ local AILMENTS = {2, 5, 6, 116, 260, 436, 437}      -- poison, putrefaction, sai
 local function tenacity()
   local sick = false
   for _, k in ipairs(AILMENTS) do if env0(305, k) == TRUE then sick = true end end
-  if NF.sick and not sick then give(BASE + 380) end
+  if NF.sick and not sick then give(BASE + 380); NF.boon("ability") end
   NF.sick = sick
 end
 
@@ -438,7 +446,7 @@ local finish = ElementalAbsorptionFinish_Upper_onActivate
 function ElementalAbsorptionFinish_Upper_onActivate(...)
   if NF.absorb and #NF.elements < 3 then
     NF.absorb = false; local e = dll and env0(9508, 1) or math.random(1, 4)          -- la trace laissee sur l'ennemi par le dernier degat elementaire
-    if e > 0 then NF.elements[#NF.elements + 1] = e; give(ABSORB[e]) end
+    if e > 0 then NF.elements[#NF.elements + 1] = e; give(ABSORB[e]); NF.boon("absorb", e) end
   end
   if finish then return finish(...) end
 end
@@ -472,7 +480,7 @@ local ready = NF.ult_ready
 function NF.ult_ready() return ready() or NF.free() end
 
 local function landed()                              -- un coup vient de porter
-  NF.gauge = NF.gauge + 3; table.insert(NF.hits, 1, NF.time); NF.hits[7] = nil
+  NF.gauge = NF.gauge + 3 * (NF.rate or 1); table.insert(NF.hits, 1, NF.time); NF.hits[7] = nil; NF.boon("hit")
   if NF.trance then NF.chain = NF.chain + 1; if NF.chain == 4 then give(BASE + 393) end end
 end
 
@@ -551,15 +559,84 @@ local function rescue(dt, blessed)
   end
 end
 -- Ce que la technique d'un allie apporte au heros de cet ordinateur
+local PACT, HEIR = BASE + 623, BASE + 632            -- reliques de la Revenante et de l'Erudit
 local function gifts()
   local h, march = NF.hero, env0(9531, 3) > 0
   if march and not NF.down then give(705000); give(BASE + 331) end                                  -- Marche immortelle
   if h == 10 and env0(9531, 2) > 0 then give(BASE + 362) end                                        -- Confluence
+  if on(RELICS) then
+    if env0(9531, 9, PACT) > 0 then give(7031202) end                                               -- reliques des allies
+    if env0(9531, 9, HEIR) > 0 then give(7036301) end
+  end
   if env0(9531, 4) > 0 then give(708031); give(708041) end                                          -- Analyse, mode soutien
   return march
 end
 local LYING = {"NearDeathIdle_CMSG", "NearDeathMove_CMSG", "NearDeathStart_CMSG", "NearDeathRevival_CMSG", "NearDeathEnd_CMSG"}
 local function lying() for _, n in ipairs(LYING) do if IsNodeActive(n) == TRUE then return true end end end
+
+---- 4 bis. reliques, reliquaire, armures (tools/relics.py) ---------------------------------------------------------
+-- Un effet tenu est permanent : pose quand il manque, retire par la DLL quand plus rien ne le demande.
+local HELD, WISH = {}, {}
+local function want(id) if id > 0 then WISH[id] = true end end
+local function drop(id) return env0(9516, id) end
+local function renew(id) drop(id); give(id) end
+-- effets tenus tant que la relique est portee : 10 x heros + palier. Ceux de BASE + 65x sont des etats dont dependent des attaques deja presentes
+-- dans les animations ; elles remplacent l'attaque ordinaire, dont l'etat (INSTEAD) est alors retire a mesure que le geste le pose.
+local HOLD = {[13] = BASE + 651, [21] = BASE + 652, [22] = BASE + 653, [23] = BASE + 654, [24] = BASE + 655, [33] = BASE + 656, [41] = BASE + 671, [44] = BASE + 657,
+              [52] = BASE + 671, [53] = BASE + 658, [54] = BASE + 659, [62] = BASE + 660, [93] = BASE + 662, [103] = BASE + 663}
+local INSTEAD = {[22] = 7010001, [33] = 7010601, [54] = 7310002}
+local MALUS = {[24] = 8760200, [34] = 6840100, [44] = BASE + 673, [54] = 8761100, [64] = BASE + 674, [94] = 6851200}
+local worn = {}
+function NF.relic(tier) return worn[tier] end
+function NF.burden(h)
+  if not on(RELICS) then for k = 1, 4 do worn[k] = false end
+  elseif NF.clock >= (NF.weighed or 0) then for k = 1, 4 do worn[k] = h > 0 and has(BASE + 595 + 4 * h + k) end end
+  for k = 1, 4 do local i = INSTEAD[10 * h + k]; if worn[k] and i and has(i) then drop(i) end end
+  if NF.mine and has(BASE + 640) then if not NF.poured then NF.poured = true; env0(9514, options[SLOTS]); NF.weighed = 0 end else NF.poured = nil end
+  if NF.clock < (NF.weighed or 0) then return end
+  NF.weighed = NF.clock + 0.25; WISH = {}
+  if NF.mine then for slot = 0, options[SLOTS] - 1 do for j = 0, 4 do want(env0(9517, slot, j)) end end end
+  NF.spare = worn[4] and (h == 1 or h == 3)
+  NF.rate = worn[4] and (h == 1 or h == 10) and 0.85 or 1                                  -- « Chargement de la jauge de technique ultime reduit »
+  if h > 0 then
+    for k = 1, 4 do if worn[k] then want(HOLD[10 * h + k] or 0); want(MALUS[10 * h + k] or 0) end end
+    if h == 6 then
+      if worn[1] and NF.spirit then want(7220001); want(7220002) end
+      if worn[3] and (NF.spirit or (NF.allies or 0) > 0) then want(BASE + 661) end          -- seule, la Revenante y perdrait sa vie pour rien
+    elseif h == 8 and worn[4] and has(707060) then want(7034402) end
+  end
+  for id in pairs(WISH) do HELD[id] = true; keep(id) end
+  for id in pairs(HELD) do if not WISH[id] then HELD[id] = nil; drop(id) end end
+end
+local LAST = {[30030] = true, [30040] = true, [30050] = true, [32030] = true, [32040] = true, [32050] = true, [35030] = true, [35040] = true, [35050] = true}
+local boons = {
+  {hook = function() if worn[1] then renew(BASE + 670) end; if worn[2] then NF.gauge = math.min(100, NF.gauge + 18 * NF.rate) end end},
+  {},
+  {ult = function() if worn[2] then renew(7034702) end end},
+  {ult = function() if worn[1] then NF.coin = NF.time + 12.5 end end,
+   kill = function() if worn[1] and NF.time < (NF.coin or 0) then renew(7032704) end end,
+   hit = function()                                  -- le dernier coup d'un enchainement a la dague
+     if not worn[2] or NF.time - (NF.reprised or -9) < 1 then return end
+     local n, cat = env0(9531, 5), env0(9531, 8)
+     if (n == 30050 or n == 32050 or n == 35050) and (cat == 20 or cat == 273) then NF.reprised = NF.time; env0(9537, NF.floor or 0, 40) end
+   end},
+  {struck = function() if worn[1] then keep(7031302) end end, raise = function() env0(9525, 1); NF.stela = NF.time + 45 end,
+   kill = function() if worn[2] and NF.time < (NF.stela or 0) and env0(9525, 0) < 1500 then give(7090306) end end},
+  {ult = function()
+     if worn[3] and (NF.spirit or (NF.allies or 0) > 0) then env0(9519, 50) end
+     if worn[4] then give(BASE + 525) end
+   end},
+  {absorb = function(e) if worn[1] then renew(7500600 + e) end; if worn[2] then give(BASE + 526) end end,
+   ult = function() if worn[3] then renew(7034102) end; if worn[4] then env0(9519, 20); renew(7032903) end end},
+  {reveal = function() if worn[1] then give(7034502) end end, roar = function() if worn[2] then give(7011701) end end, ability = function() if worn[3] then renew(7500702) end end},
+  {study = function(buff) if buff == 1 then if worn[1] then give(BASE + 527) end; if worn[4] then renew(7500801) end end end},
+  {ult = function() if worn[2] then renew(7036801) end; if worn[4] then drop(BASE + 110); NF.full_at = NF.time end end,
+   hit = function() if worn[1] and LAST[env0(9531, 5)] then renew(7036901) end end}}
+function NF.boon(what, ...) local f = NF.mine and boons[NF.hero] and boons[NF.hero][what]; if f then f(...) end end
+local function deeds()                                -- ennemi tue ; ennemi analyse pour la premiere fois
+  if has(BASE + 361) then if not NF.slain then NF.slain = true; NF.boon("kill") end else NF.slain = nil end
+  if NF.hero == 9 and worn[2] and NF.clock > (NF.counted or 0) then NF.counted = NF.clock + 0.5; for _ = 1, env0(9518) do give(BASE + 672) end end
+end
 
 ---- 5. a chaque image -------------------------------------------------------------------------------------------------
 local each = {
@@ -580,6 +657,8 @@ local each = {
       local prey = NF.mine and (NF.hit or has(BASE + 310) or since > 0.35) and env0(9534) or 0
       NF.hook = prey > 0 and prey or NF.hit and 21 or has(BASE + 310) and 1 or 0
     end
+    -- une seule fois par lancer
+    if NF.thrown and (NF.hook or 0) ~= 0 and NF.thrown - (NF.caught or -9) > 1 then NF.caught = NF.thrown; NF.boon("hook") end
     if dll and NF.hook == 20 and NF.mine then
       local n = env0(9531, 5); if n == 500010 or n == 505010 then NF.landed = env0(9538, env0(9531, 6), dt * 10000) == 1 or NF.landed
       elseif n == 500015 or n == 505015 then env0(9538, env0(9531, 6), 0) end
@@ -594,7 +673,7 @@ local each = {
     N.ExecChangeDejavuBlend()
     if N.ExecDejavu() == TRUE then
       spend(SKILL); local n = 0
-      if NF.mine then env0(9537, NF.floor or 0)
+      if NF.mine then env0(9537, NF.floor or 0, NF.relic(3) and 60 or 0)
       else for _, t in ipairs(NF.hits) do if NF.time - t < 3 then n = n + 1 end end end
       give(BASE + 320 + n); NF.hits = {}
     end
@@ -632,7 +711,7 @@ local each = {
   end,
   function()                                         -- Erudit : analyser longtemps apporte davantage
     if IsNodeActive("PhotoShootAct_Upper Selector") == TRUE then
-      if not NF.studied then NF.studied = true; give(BASE + 520 + GetVariable("IsBuffMode")) end
+      if not NF.studied then NF.studied = true; give(BASE + 520 + GetVariable("IsBuffMode")); NF.boon("study", GetVariable("IsBuffMode")) end
     else NF.studied = nil end
   end,
   trance}
@@ -640,7 +719,7 @@ NF.each = each
 -- Aspects du Creuset : la bete. Nightreign cache le joueur et lui donne les commandes d'une creature (script c9997.hks) ; ici le joueur
 -- prend son corps, et ces commandes sont reproduites : R1 enchaine quatre coups, R2 frappe fort, L1 rugit, L2 lance le coup final.
 local BEAST = BASE + 370
-local function play(n) NF.pose, NF.pose_at = n, NF.time; act0(154, HAND_RIGHT); ExecEventAllBody("W_NfBeast" .. n) end
+local function play(n) if n == 20000 or n == 3030 then NF.boon("roar") end; NF.pose, NF.pose_at = n, NF.time; act0(154, HAND_RIGHT); ExecEventAllBody("W_NfBeast" .. n) end
 local function beast_over() NF.beast = nil; give(BASE + 204); ExecEventAllBody("W_Idle") end
 local FOLLOW = {[0] = {3000, 3005}, [2000] = {3000, 3005}, [2100] = {3000, 3005}, [3000] = {3001, 3005}, [3001] = {3002, 3005}, [3002] = {3003, 3005}, [3003] = {3000, 3005},
                 [3005] = {3001, 3007}, [3007] = {3000, 3005}, [3010] = {3001, 3007}, [3015] = {3001, 3005}, [3016] = {3001, 3005}, [3017] = {3001, 3005}, [6000] = {3010, 3005}}
@@ -723,6 +802,7 @@ end
 -- la stele du Forban porte a son sommet celui qui la dresse, et les allies qui se trouvaient la (elle leur donne l'effet 704100)
 local raising = RockWallAttackStart_onUpdate
 function RockWallAttackStart_onUpdate(...)
+  if dll and NF.mine and NF.time - (NF.raised or -9) > 1 then NF.boon("raise") end
   if dll then NF.raised = NF.time; if env0(9524, 0) == 1 then NF.lofty = NF.time + 0.2 end end
   return raising(...)
 end
@@ -737,10 +817,11 @@ local function hoisted()
   NF.blessed = blessed
   if NF.lifted and NF.time - (NF.raised or -9) > 0.3 and (NF.time - NF.lifted > 0.8 or env0(9524, 1) == 1) then NF.lifted = nil end
 end
--- s'asseoir a un site de grace rend le Sixieme sens
+-- un repos rend le Sixieme sens
+function NF.rested() NF.saved, NF.called, NF.falls = nil, nil, nil; NF.lost = {[0] = 0, 0, 0}; NF.life = {[0] = 1000, 1000, 1000} end
 for _, id in ipairs({67000, 67010, 68010, 68110}) do
   local k = "Event" .. id .. "_onUpdate"; local old = rawget(ER, k)
-  if old then ER[k] = function(...) NF.saved, NF.called, NF.falls = nil, nil, nil; NF.lost = {[0] = 0, 0, 0}; NF.life = {[0] = 1000, 1000, 1000}; return old(...) end end
+  if old then ER[k] = function(...) NF.rested(); return old(...) end end
 end
 -- affichage de Nightreign, dessine par la DLL (native/src/hud.rs) : une valeur par numero
 local function drawn() return dll and on(GAUGE) end
@@ -752,7 +833,7 @@ function NF.hud(h)
   local function put(k, v) env0(9530, k, math.floor(v)) end
   local skill = 1000
   if NF.trance and not NF.better then skill = 1000 * NF.trance / 8
-  elseif not NF.skill_ready() then skill = math.min(999, 1000 * (NF.time - (NF.cooling or NF.time)) / COOLDOWN[h]) end
+  elseif not NF.skill_ready() then skill = math.max(0, math.min(999, 1000 * (1 - ((NF.full_at or NF.time) - NF.time - (NF.spare and COOLDOWN[h] or 0)) / COOLDOWN[h]))) end
   put(1, skill); put(2, NF.ult_ready() and 1000 or math.min(999, NF.gauge * 10)); put(15, NF.free() and 1 or 0)
   if h == 7 then
     for k = 1, 3 do put(3 + k, NF.elements[k] or 0) end
@@ -792,6 +873,7 @@ function Update()
     if NF.clock > (NF.shared or 0) + 0.1 then NF.shared = NF.clock; lost = env0(9509, floor) end
     env0(9526, floor)
   end
+  if dll then NF.burden(h) end
   if h == 0 then return end
   SetVariable("IndexHero", h)
   local dt = math.min(GetDeltaTime(), 0.25); NF.time = NF.time + dt
@@ -800,12 +882,12 @@ function Update()
     local hit = has(BASE + 301)
     if hit and not NF.hit then landed() end
     NF.hit = hit
-    if not NF.better or not NF.trance then NF.gauge = math.min(100, NF.gauge + dt * 0.4) end
+    if not NF.better or not NF.trance then NF.gauge = math.min(100, NF.gauge + dt * 0.4 * (NF.rate or 1)) end
   end
   if ISENABLE_WALLJUMP ~= TRUE and env0(201) == TRUE then ISENABLE_WALLJUMP = TRUE end
   if NF.mine then
     if NF.kept ~= h then NF.kept = h; local g = env0(9532, h, -1); if g > NF.gauge * 10 then NF.gauge = g / 10 end; env0(9536, 9) end      -- jauge d'avant le repos ou le voyage
-    charge(); env0(9532, h, math.floor(NF.gauge * 10))
+    charge(); deeds(); env0(9532, h, math.floor(NF.gauge * 10))
     local march = gifts(); if on(RESCUE) then rescue(dt, march) end
     local n = env0(9531, 5)
     env0(9536, (n >= 202400 and n < 202500 or NF.down) and 0 or env0(201) == TRUE and 1 or env0(200) == TRUE and 2 or 0)

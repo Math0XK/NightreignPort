@@ -10,7 +10,7 @@ import analyze as a
 import fxr
 import regulation as reg
 from convert import SFX_MODELS, read_bnd, write_bnd
-from moveset import SHARED
+from moveset import SAFE, SHARED
 
 leaf = lambda p: p.replace("\\", "/").rsplit("/", 1)[-1]
 judge = lambda j: j + 2000 if 6000 <= j < 8000 else j           # numero vu par les animations
@@ -84,6 +84,10 @@ GROUPS = (180, 166, 167, 168, 172, 173)    # spCategory ou un effet remplace l'a
 SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003, 706010, 706011, 603060, 603061, 707051, 707060, 709000, 709001, 709002,
                   709010, 709011, 709020, 709021, 709055, 709071, 709100, 709300, 705000, 705010, 705050, 708110)
 
+# Etats que Nightreign donne au porteur d'une relique : ses animations ont deja l'attaque ou le projectile qui en depend. Effet BASE + 650 + rang
+RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)
+RELIC_EFFECTS = (7034702, 7032704, 7031302, 7090306, 7032903, 7034102, 7500601, 7500602, 7500603, 7500604, 7034502, 7011701, 7500702, 7034402, 7034403,
+                 7500801, 7036901, 7036801, 7220001, 7220002, 6840100, 8760200, 8761100, 6851200)
 GHOST = 1000                                                     # ligne de PhantomParam, apres toutes les autres (table non triee)
 # NpcParam : vie, serie de gestes, et ce qui decrit le corps (taille, morceaux visibles, robustesse, objet porte)
 NPC_HP, NPC_EFFECT0, SPIRIT_BODY = 36, 76, ((20, 8), (236, 4), (330, 2), (334, 2), (340, 8), (610, 2), (632, 4), (680, 4))
@@ -330,16 +334,17 @@ class Port:
         if i not in self.nr_sfx: self.lost.add(("fxr", i)); return False
         self.sfx.add(i); return True
 
+    def mark(self, k, seconds=-1.0, source=None, **fields):
+        """Effet BASE + k, sans aucune action s'il n'est pas copie de `source`. Champs : f<position>=reel, i<position>=entier."""
+        rows = self.er["SpEffectParam"].rows; assert BASE + k not in rows
+        r = rows[BASE + k] = bytearray(source or rows[700500]); struct.pack_into("<f", r, 8, seconds)
+        for name, v in fields.items(): struct.pack_into("<" + name[0], r, int(name[1:]), v)
+        return r
+
     def markers(self):
         """Effets muets qui disent au script qui est le personnage, si la competence recharge et si un coup a porte."""
         rows = self.er["SpEffectParam"].rows; assert not any(BASE <= i < BASE + 353 or BASE + 358 <= i < BASE + 1000 for i in rows)
-        self.effect(700500); model = rows[700500]                      # un effet permanent sans aucune action
-        def add(k, seconds=-1.0, source=model, **fields):
-            """Champs : f<position>=reel, i<position>=entier."""
-            assert BASE + k not in rows
-            r = rows[BASE + k] = bytearray(source); struct.pack_into("<f", r, 8, seconds)
-            for name, v in fields.items(): struct.pack_into("<" + name[0], r, int(name[1:]), v)
-            return r
+        self.effect(700500); add = self.mark
         assert not any(struct.unpack_from("<H", r, 318)[0] in GROUPS for r in rows.values())
         group = lambda r, k: struct.pack_into("<H", r, 318, GROUPS[k])
         power = lambda x: {f"f{o}": float(x) for o in ATTACK}
@@ -413,6 +418,24 @@ class Port:
         for n in range(1, 11): struct.pack_into("<3i", armor.rows[ARMOR + 10000 * (n - 1)], 40, BASE + n, BASE + 300, passive[n] or -1)
         struct.pack_into("<3i", armor.rows[BEAST + 100], 40, BASE + 8, BASE + 300, -1)
         file[2] = armor.pack()
+
+    def relics(self):
+        """Effets des reliques (relics.py) : le script les pose, et la DLL les retire. Les armures qui suivent le niveau sont ici aussi."""
+        rows, bodies = self.er["SpEffectParam"].rows, (*range(28, 56, 4), 464)
+        for k in range(40): self.mark(600 + k)
+        self.mark(640, 0.5)                                                                        # le reliquaire vient de servir
+        for k, state in enumerate(RELIC_STATES): self.mark(650 + k, H342=state)
+        for i in RELIC_EFFECTS:
+            assert self.effect(i), i; r = rows[i]; r[696:700] = bytes(4); r[364] |= 4              # Nightreign les reserve a qui porte un etat ; ici le script choisit
+            if struct.unpack_from("<H", r, 342)[0] > 2000: r[342:344] = bytes(2)
+        self.mark(670, 20.0, source=rows[3161])                                                    # arme de feu : la graisse d'Elden Ring
+        self.mark(671, source=rows[350300], i0=-1, i780=BASE + 361)                                # un ennemi tue
+        self.mark(672, 0.0, i236=500)                                                              # Erudit : runes par specimen
+        self.mark(673, f16=0.94); self.mark(674, **{f"f{o}": 1.05 for o in bodies})                # malus de Nightreign dont Elden Ring emploie le numero
+        assert not any(97006 + k in self.er["BehaviorParam_PC"].rows for k in range(3))
+        self.shot(5, 97000060, 10660000, [7031202], i0=-1); self.shot(7, 97000070, 10660000, [7036301], i0=-1)      # la famille ; les allies analyses
+        for i in (7031202, 7036301): rows[i][696:700] = bytes(4); rows[i][364] = 6
+        self.bullet(12413000); self.shot(6, 12413000)                                              # Domaine magique
 
     def traces(self):
         """Chaque attaque ou arme a element laisse une trace. Multiplicateurs tous egaux : l'element est celui de l'arme."""

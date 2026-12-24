@@ -116,6 +116,8 @@ BOW, ARROW = 58, 600       # tir a l'arc ; les tirs 0..199 de Nightreign prennen
 # donne 300 s de parades parfaites dans Elden Ring. Ceux de Nightreign sont recopies sous un autre numero (skilldata.markers).
 SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 102300: 9700544}
 
+SAFE = 2400          # etat (stateInfo) que le script donne au heros si l'option ultimate_invincibility est active ; libre dans les deux jeux
+
 def convert_tae(raw, version, kinds, effects, port=None):
     """Evenements lisibles par Elden Ring : ceux qu'il ne connait pas sont retires (vibrations de manette, passifs des
     reliques, projectiles et effets dont la donnee n'existe pas). `port` (skilldata.Port) apporte ces donnees."""

@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image
 import analyze as a
 from convert import read_bnd, write_bnd, tpf_read, tpf_write, compressor
+import relics
 from skilldata import SKILL_ICON, WAIT_ICON, ULT_ICON, ELEMENT_ICONS
 
 GFX = "menu/04_200_chrmake_basechrselect.gfx"
@@ -21,10 +22,11 @@ CELL = 1024, 1312
 ICONS = "SB_Icon_NR"
 STATUS = "SB_Status_NR"
 WEAPON_ICONS = (10102, 12021, 10697, 12109, 11048, 10017, 10896, 10813, 11220, 10329, 10167, 10415)
+ITEM_ICONS = (*WEAPON_ICONS, *relics.ICONS, relics.VESSEL_ICON)
 
 def icons(nr, undo, kind="ItemIcon", wanted=None):
-    """Icones des armes de base (ou autres), decoupees dans les planches de Nightreign."""
-    out, wanted = {}, wanted or WEAPON_ICONS
+    """Icones des armes de base et des reliques (ou autres), decoupees dans les planches de Nightreign."""
+    out, wanted = {}, wanted or ITEM_ICONS
     for name in ("01_common_h", "21_common_dlc01_h"):
         sheets = {t[0]: t[-1] for t in tpf_read(a.undcx(undo, (nr / f"menu/{name}.tpf.dcx").read_bytes()))[1]}
         for _, path, d in read_bnd(a.undcx(undo, (nr / f"menu/{name}.sblytbnd.dcx").read_bytes()))[1]:
@@ -67,7 +69,7 @@ def index(head, files):
     return bytes(out)
 
 def pictures(src, nr, mod, undo, dcx, folder, letter):
-    """Grandes images des armes, ajoutees a la fin de l'archive 00_solo d'Elden Ring."""
+    """Grandes images des armes et des reliques, ajoutees a la fin de l'archive 00_solo d'Elden Ring."""
     head, files = archive(src / f"menu/{folder}/00_solo.tpfbhd")
     rebuilt = index(head[:0x40], files)
     assert rebuilt.rstrip(b"\0") == head.rstrip(b"\0"), "index 00_solo non reproduit a l'identique"
@@ -77,8 +79,8 @@ def pictures(src, nr, mod, undo, dcx, folder, letter):
         with open(nr / f"menu/{name}.tpfbdt", "rb") as data:
             for path, size, off in entries:
                 m = re.fullmatch(r"MENU_Knowledge_(\d+)\.tpf\.dcx", path)
-                if m and int(m[1]) in WEAPON_ICONS: data.seek(off); new["00_Solo\\" + path] = data.read(size)
-    assert len(new) == len(WEAPON_ICONS) and not set(new) & {f[0] for f in files}
+                if m and int(m[1]) in ITEM_ICONS: data.seek(off); new["00_Solo\\" + path] = data.read(size)
+    assert len(new) == len(ITEM_ICONS) and not set(new) & {f[0] for f in files}
     dest = mod / f"menu/{folder}/00_solo.tpfbdt"
     shutil.copyfile(src / f"menu/{folder}/00_solo.tpfbdt", dest)
     with open(dest, "r+b") as out:
@@ -198,8 +200,8 @@ def main():
         eol = "\r\n" if "\r\n" in text else "\n"
         new = text[:first].replace("SB_Preset_2", SHEET) + "".join(lines).replace("\r\n", eol) + text[last:]
         files.append([max(f[0] for f in files) + 1, model[1].replace("SB_Preset_2", SHEET), new.encode("utf-8")])
-        # icones des armes : deux rangees de six, de meme taille dans hi et low comme celles d'origine
-        page2, rows = Image.new("RGBA", (1024, 512)), []
+        # icones des armes et des reliques : rangees de six, de meme taille dans hi et low comme celles d'origine
+        page2, rows = Image.new("RGBA", (1024, 2048)), []
         for k, (n, image) in enumerate(sorted(small.items())):
             x, y = k % 6 * 164, k // 6 * 164
             page2.paste(image, (x, y))
@@ -229,7 +231,7 @@ def main():
     page.save(root / "_work/portraits.png")
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(lambda j: pictures(src, root / "_work/nr", mod, undo, dcx, *j), (("hi", "h"), ("low", "l"))))
-    print(f"{COUNT} portraits ajoutes, images {18} a {17 + COUNT} ; {len(small)} icones et grandes images d'armes")
+    print(f"{COUNT} portraits ajoutes, images {18} a {17 + COUNT} ; {len(small)} icones et grandes images d'objets")
 
 if __name__ == "__main__":
     main()
