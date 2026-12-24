@@ -45,7 +45,8 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - Nightreign's round gauges show what is ready. The ultimate gauge fills as you fight.
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them.
 - **Climbing**: jump at a ledge to pull yourself up, or at a wall to jump off it.
-- **Falls**: falling never hurts or kills on normal ground, from any height. The game's bottomless pits are still deadly.
+- **Falls**: they hurt and kill as in Elden Ring. With `fall_damage = no`, falling is harmless on normal ground from any height, as in
+  Nightreign; the game's bottomless pits are still deadly.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
 
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
