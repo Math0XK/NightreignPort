@@ -7,7 +7,7 @@
 //!   - appelle les esprits de la Revenante sans stele ni limite, et leur garde leur aspect de fantome ;
 //!   - anime l'affichage de Nightreign (hud.rs) ;
 //!   - lit les touches de la competence et de la technique ultime (pad.rs) ;
-//!   - garde les talismans du reliquaire et compte ce que demandent les reliques (relics.rs) ;
+//!   - garde les reliques du reliquaire et compte ce que demandent les reliques (relics.rs) ;
 //!   - regarde ce que font les autres joueurs : releve, technique ultime offerte (allies.rs).
 //! Les adresses sont cherchees par motif : si une mise a jour du jeu en deplace une, seule l'option concernee s'eteint.
 mod allies;
@@ -42,7 +42,7 @@ const VERSION: i32 = 1;
 const OPTIONS: [(&str, i32); 14] = [
     ("fall_damage", 0), ("climbing", 1), ("revive", 1), ("unlimited_spirits", 1),
     ("infinite_arrows", 1), ("gauges", 1), ("sprint", 1), ("log", 0),
-    ("ultimate_invincibility", 1), ("extra_talisman_slots", 3), ("relics", 1), ("armor_scaling", 1), ("quick_rest", 0),
+    ("ultimate_invincibility", 1), ("grail_relic_slots", 3), ("relics", 1), ("armor_scaling", 1), ("quick_rest", 0),
     ("carried_spells", 1)];
 static VALUES: [AtomicI32; 14] = [const { AtomicI32::new(0) }; 14];
 

@@ -216,7 +216,7 @@ unsafe extern "system" fn update(view: *mut u8, time: f32) {
     draw(screen, memory.as_mut().unwrap());
 }
 
-/// Ecran d'equipement : une rangee de plus pour les talismans du reliquaire (tools/charms.py), entre les talismans portes et les objets.
+/// Ecran d'equipement : une rangee de plus pour les reliques du reliquaire (tools/charms.py), entre les talismans portes et les objets.
 /// La grille se resserre pour lui faire de la place. Sans reliquaire, rien ne bouge.
 const TIGHT: f64 = 0.875;
 const STEP: f64 = 126.1;

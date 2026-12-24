@@ -1,4 +1,4 @@
-"""Ajoute a l'ecran d'equipement d'Elden Ring une rangee de trois talismans : ceux que garde le reliquaire.
+"""Ajoute a l'ecran d'equipement d'Elden Ring une rangee de trois reliques : celles que garde le reliquaire.
 
   python tools/charms.py "<Game d'Elden Ring>" <racine du projet>
 
@@ -30,7 +30,7 @@ def screen(d, names):
         extra.extend(tag(1009, struct.pack("<IHHH", i, 13, 160, 160) + bytes([len(name)]) + name + bytes([len(name) + 4]) + name + b".tga")); return i
     sprite = lambda states: add(SPRITE, show(states)[2:])
     def content(states):
-        """Contenu des cases : le reliquaire lui-meme, puis trois talismans dont l'image 2 + rang est celle a montrer."""
+        """Contenu des cases : le reliquaire lui-meme, puis trois reliques dont l'image 2 + rang est celle a montrer."""
         at = lambda x: matrix(SIZE, SIZE, x - 82 * SIZE, ROW + 3.5 - 80 * SIZE); draw = lambda i: {1: place(1, i, matrix(1, 1, 0, 0), image=True)}
         slot = sprite([{}, *(draw(image(n)) for n in names)]); vessel = sprite([draw(image(VESSEL_ICON))])
         row = {1: place(1, vessel, at(COLUMNS[0])), **{k + 2: place(k + 2, slot, at(COLUMNS[k + 1]), f"Slot_{k}") for k in range(3)}}
