@@ -11,12 +11,16 @@
 //!   - regarde ce que font les autres joueurs : releve, technique ultime offerte (allies.rs).
 //! Les adresses sont cherchees par motif : si une mise a jour du jeu en deplace une, seule l'option concernee s'eteint.
 mod allies;
+mod creation;
 #[cfg(feature = "essai")]
 mod essai;
 mod hud;
 mod pad;
+mod phantom;
+mod powers;
 mod relics;
 mod rest;
+mod risen;
 mod spells;
 use std::ffi::c_void;
 use std::fs;
@@ -132,7 +136,7 @@ const FAMILY: [i32; 3] = [137090000, 143490000, 149610000];
 const GHOST: i32 = 1000;
 /// Aspect d'un personnage. Seamless Co-op donne aux esprits celui de leur maitre : on repond avant lui, pour la famille seulement.
 unsafe extern "system" fn look(chr: *mut u8, b: usize, c: usize, d: usize) -> i32 {
-    if FAMILY.contains(&(chr.add(0x60) as *const i32).read_unaligned()) { return GHOST }
+    if FAMILY.contains(&(chr.add(0x60) as *const i32).read_unaligned()) || risen::is(chr) || phantom::is(chr) { return GHOST }
     std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, usize, usize, usize) -> i32>(LOOK.load(Relaxed))(chr, b, c, d)
 }
 /// Remplace l'adresse `own` par `new` dans les tables d'adresses du jeu ; la fonction elle-meme n'est pas modifiee.
@@ -147,29 +151,35 @@ unsafe fn swap(base: *mut u8, own: usize, new: usize) -> usize {
     }
     n
 }
+/// Voix d'un heros : celle de Nightreign (71 a 80, voir skilldata.py), d'apres sa tenue. La voix choisie a la creation reste dans la sauvegarde.
+/// Chaque ordinateur repond pour tous les joueurs qu'il voit.
+static VOICE: AtomicUsize = AtomicUsize::new(0);
+static ASKED: AtomicUsize = AtomicUsize::new(0);
+unsafe extern "system" fn voice(chr: *mut u8) -> u8 {
+    let own = std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8) -> u8>(VOICE.load(Relaxed))(chr); ASKED.fetch_add(1, Relaxed);
+    let sheet = std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8) -> *mut u8>(*(*(chr as *const *const usize)).add(0x168 / 8))(chr);
+    if sheet.is_null() { own } else { relics::outfit(sheet).map_or(own, |hero| 70 + hero as u8) }
+}
 unsafe fn dress(base: *mut u8, own: usize) -> usize { LOOK.store(own, Relaxed); swap(base, own, look as *const () as usize) }
 
+/// L'esprit que le heros a appele, une fois son corps la.
+unsafe fn ghost() -> Option<*mut u8> {
+    if ACTIVE.load(Relaxed) == 0 || player().is_none() { return None }
+    let ptr = |a: *mut u8| { let p = *(a as *const *mut u8); (!p.is_null()).then_some(p) };
+    let m = ptr((*(WORLD.load(Relaxed) as *const *mut u8)).add(PLAYER.load(Relaxed) + 0x30))?; let head = ptr(m.add(0x78))?; let group = ptr(head.add(8))?; if group == head { return None }
+    let list = ptr(group.add(0x30))?; let mut x = ptr(list)?;
+    for _ in 0..16 {
+        if x == list { break }
+        if let Some(c) = ptr(x.add(0x10)) { if FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) { ptr(ptr(c.add(0x190))?)?; return Some(c) } }
+        x = ptr(x)?;
+    }
+    None
+}
 /// Vie de l'esprit present, en milliemes ; `new` >= 0 la change (il revient avec celle qu'il avait). -1 : pas d'esprit.
 unsafe fn life(new: i32) -> i32 {
-    if ACTIVE.load(Relaxed) == 0 || player().is_none() { return -1 }
-    let m = *((*(WORLD.load(Relaxed) as *const *mut u8)).add(PLAYER.load(Relaxed) + 0x30) as *const *mut u8); if m.is_null() { return -1 }
-    let ptr = |a: *mut u8| *(a as *const *mut u8);
-    let head = ptr(m.add(0x78)); if head.is_null() { return -1 }
-    let group = ptr(head.add(8)); if group.is_null() || group == head { return -1 }
-    let list = ptr(group.add(0x30)); if list.is_null() { return -1 }
-    let mut x = ptr(list); let mut guard = 0;
-    while !x.is_null() && x != list && guard < 16 {
-        let c = ptr(x.add(0x10));
-        if !c.is_null() && FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) {
-            let modules = ptr(c.add(0x190)); if modules.is_null() { return -1 }
-            let data = ptr(modules); if data.is_null() { return -1 }
-            let (now, most) = (data.add(0x138) as *mut i32, (data.add(0x13C) as *const i32).read_unaligned()); if most <= 0 { return -1 }
-            if new >= 0 { now.write_unaligned((most as i64 * new.clamp(1, 1000) as i64 / 1000).max(1) as i32) }
-            return ((now.read_unaligned() as i64 * 1000 + most as i64 - 1) / most as i64) as i32;
-        }
-        x = ptr(x); guard += 1;
-    }
-    -1
+    let Some(h) = ghost().and_then(|c| vitality(c)) else { return -1 }; let most = *h.add(1) as i64;
+    if new >= 0 { *h = (most * new.clamp(1, 1000) as i64 / 1000).max(1) as i32 }
+    ((*h as i64 * 1000 + most - 1) / most) as i32
 }
 
 /// Appelle l'esprit `id`, ou renvoie celui qui est la : ce que fait l'effet d'une cendre, mais sans stele et autant de fois qu'on veut.
@@ -445,7 +455,7 @@ unsafe fn ledge() -> i32 {
     let Some((V4([x, y, z, _]), dx, dz)) = stance() else { return 0 };
     let front = [dx, 0.0, dz];
     // le mur : premier contact parmi quatre hauteurs
-    let Some(near) = [0.3, 0.75, 1.2, 1.65].iter().filter_map(|h| reach([x, y + h, z], front, 0.05, 1.0)).reduce(f32::min) else { return 0 };
+    let Some(near) = [0.3, 0.75, 1.2, 1.65].iter().filter_map(|h| reach([x, y + h, z], front, 0.05, 0.75)).reduce(f32::min) else { return 0 };
     if hit([x, y + 1.0, z], [0.0, REACH + 0.4, 0.0]) { return 0 }                           // un plafond
     let over = near + 0.25; let above = [x + dx * over, y + REACH, z + dz * over];
     if hit([x, y + REACH, z], [dx * over, 0.0, dz * over]) { return 0 }                     // le mur continue
@@ -558,7 +568,8 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9501 => VALUES.get(arg(2) as usize).map_or(0, |v| v.load(Relaxed)),
         9533 => owner(state).map_or(0, |c| allies::pace(c)),
         9516 => owner(state).map_or(0, |c| relics::remove(c, arg(2))),
-        9503..=9599 if !mine(state) => if matches!(id, 9514 | 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541) { 0 } else { 999 },
+        9551 => phantom::order(owner(state)),
+        9503..=9599 if !mine(state) => if matches!(id, 9514 | 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550) { 0 } else { 999 },
         9531 => { let what = arg(2); allies::ask(what, if what == 99 || what == 9 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
         9534 => allies::hook(),
@@ -573,6 +584,10 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9543 => rest::quick(),
         9544 => spells::carry(arg(2)),
         9545 => spells::ready(arg(2), arg(3) != 0, arg(4)),
+        9546 => allies::earned(),
+        9547 => allies::duty(arg(2) & 1 != 0, arg(2) & 2 != 0),
+        9548 => allies::join(),
+        9550 => risen::necromancy(arg(2)),
         9538 => allies::fly(arg(2), arg(3) as f32 / 10000.0),
         9540 => pad::held(arg(2)),
         9541 => pad::asked(arg(2), arg(3) != 0),
@@ -598,6 +613,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         #[cfg(feature = "essai")]
         9599 => { if let Some(b) = body() { (b.add(0x70) as *mut [f32; 3]).write_unaligned([arg(2) as f32 / 100.0, arg(3) as f32 / 100.0, arg(4) as f32 / 100.0]); 1 } else { 0 } }
         9530 => hud::set(arg(2), arg(3)),
+        9549 => ASKED.load(Relaxed) as i32,
         9515 => player().map_or(1, |p| { let g = *(p.add(0x580) as *const *mut u8); if g.is_null() { 1 } else { (g.add(0x68) as *const i32).read_unaligned() } }),
         9520 => ledge(),
         9521 => climb(),
@@ -655,6 +671,29 @@ unsafe fn soften(p: *mut u8) -> bool {
     (p as *mut [u8; 8]).write_unaligned(new); VirtualProtect(p as *mut c_void, 8, old, &mut old); FlushInstructionCache(-1, p as *const c_void, 8); true
 }
 
+/// Le jeu n'applique un coup qu'a un seul endroit : `call` est cet appel (degats de la victime, attaquant, coup). On y passe d'abord par
+/// allies::blow, qui ne fait que noter, puis la fonction du jeu continue avec tout ce qu'elle attendait.
+unsafe fn witness(call: *mut u8) -> bool { through(call, allies::blow as *const () as usize) }
+/// L'appel `call` passe d'abord par `first`, avec les memes arguments, puis continue comme prevu.
+unsafe fn through(call: *mut u8, first: usize) -> bool {
+    let own = target(call.add(1));
+    let mut c: Vec<u8> = vec![0x51, 0x52, 0x41, 0x50, 0x41, 0x51, 0x48, 0x83, 0xEC, 0x28, 0x48, 0xB8];      // garde rcx, rdx, r8, r9 ; sub rsp,40 ; mov rax,blow
+    c.extend(first.to_le_bytes());
+    c.extend([0xFF, 0xD0, 0x48, 0x83, 0xC4, 0x28, 0x41, 0x59, 0x41, 0x58, 0x5A, 0x59, 0x48, 0xB8]);        // call rax ; add rsp,40 ; rend les quatre ; mov rax,own
+    c.extend(own.to_le_bytes()); c.extend([0xFF, 0xE0]);                                                   // jmp rax
+    divert(call, &c)
+}
+/// L'instruction `call` appelle desormais le code `c`, pose a portee.
+unsafe fn divert(call: *mut u8, c: &[u8]) -> bool {
+    let mut room = std::ptr::null_mut();
+    for k in 1..2000usize { room = VirtualAlloc((call as usize & !0xFFFF).wrapping_sub(k << 20) as *mut c_void, 0x1000, 0x3000, 0x04); if !room.is_null() { break } }
+    if room.is_null() || (call as isize - room as isize).abs() > 0x7FF0_0000 { return false }
+    std::ptr::copy_nonoverlapping(c.as_ptr(), room as *mut u8, c.len());
+    let mut old = 0; if VirtualProtect(room as *mut c_void, 0x1000, 0x20, &mut old) == 0 || VirtualProtect(call as *mut c_void, 5, 0x40, &mut old) == 0 { return false }
+    (call.add(1) as *mut i32).write_unaligned((room as isize - call as isize - 5) as i32);
+    VirtualProtect(call as *mut c_void, 5, old, &mut old); FlushInstructionCache(-1, call as *const c_void, 5); true
+}
+
 unsafe fn install(dir: PathBuf) {
     let base = GetModuleHandleW(std::ptr::null()); let code = code(base); let mut report = String::new();
     let mut seek = |name: &str, pattern: &str| {
@@ -672,12 +711,17 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = seek("tables", "48 8B 0D ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 45 33 C0 BA 8D 00 00 00 E8") { TABLES.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("vue des ennemis", "0F B6 05 ?? ?? ?? ?? 88 87 A1 00 00 00") { allies::HIDE.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("retrait d'effet", "48 83 EC 28 8B C2 48 8B 51 08 48 85 D2 74 ?? 90 39 42 08") { relics::REMOVE.store(p as usize, Relaxed) }
+    if let Some(p) = seek("don d'effet", "48 8B C4 48 89 58 08 48 89 70 10 57 48 81 EC C0 00 00 00 0F 28 05 ?? ?? ?? ?? 48 8B F1 0F 28 0D ?? ?? ?? ?? 48 8D 48 88 0F 29 40 A8 41 0F B6 D8") { powers::GIVE.store(p as usize, Relaxed) }
     if let Some(p) = seek("textes", "48 8B 3D ?? ?? ?? ?? 44 0F B6 30 48 85 FF 75") { relics::WORDS.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("lecture des textes", "8B DA 44 8B CA 33 D2 48 8B F9 44 8D 42 6F E8 ?? ?? ?? ?? 48 85 C0 75 41 44 8B CB 44 8D 40 0A") { relics::SAY.store(target(p.add(15)), Relaxed) }
     if let Some(p) = seek("repos", "48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 13 48 8B CB 0F B6 F8 FF 92 68 01 00 00 48 85 C0 74 11") { rest::REFILL.store(p as usize, Relaxed) }
     if let Some(p) = seek("etats de la partie", "48 8B 3D ?? ?? ?? ?? 48 85 FF ?? ?? 32 C0 E9") { rest::FLAGS.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("lecture d'un etat", "48 83 EC 28 8B 12 85 D2") { rest::RAISED.store(p as usize, Relaxed) }
     let critical = seek("critiques", "0F B6 C2 C0 E8 02 40 84 C7 75 27 C0 EA 03 40 84 D7 75 1F");
+    let blows = seek("coups", "44 0F B6 8C 24 A8 00 00 00 4D 8B C6 49 8B D4 44 88 6C 24 20 48 8B CD E8 ?? ?? ?? ?? 44 0F B6 A4 24");
+    let tongue = seek("voix", "48 83 EC 28 48 8B 01 FF 90 68 01 00 00 48 85 C0 74 0C 0F B6 80 C2 00 00 00 48 83 C4 28 C3");
+    if let Some(p) = seek("donnees de la partie", "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 05 48 8B 40 58 C3 C3") { creation::SHEET.store(target(p.add(3)), Relaxed) }
+    let body = seek("type de corps", "4D 8B C5 48 8D 54 24 60 48 8D 4C 24 40 E8 ?? ?? ?? ?? 90 4D 8B C4 49 8B D6 48 8B C8 E8");
     let own = seek("aspect", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // la fonction qui dit si un esprit peut etre appele : elle demande s'il y en a deja un, puis regarde l'etat du joueur
     if let Some(p) = seek("joueur", "E8 ?? ?? ?? ?? 84 C0 75 0B 83 7B 20 00 7D 05 40 32 FF EB 03 40 B7 01 48 8B 05 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 80") {
@@ -687,6 +731,9 @@ unsafe fn install(dir: PathBuf) {
     { report += &essai::install(&code); let ok = pad::intercept(base, |p| { let mut old = 0; VirtualProtect(p, 8, 4, &mut old); }); report += &format!("manette simulee : {ok}\n"); }
     if VALUES[5].load(Relaxed) != 0 { report += &hud::install(base, &code) }
     if let Some(p) = critical { report += &format!("critiques partages : {}\n", soften(p.add(11))) }
+    if let Some(p) = blows { report += &format!("coups suivis : {}\n", witness(p.add(23))) }
+    if let Some(p) = tongue { VOICE.store(p as usize, Relaxed); report += &format!("tables de voix : {}\n", swap(base, p as usize, voice as *const () as usize)) }
+    report += &creation::install(base, body.map(|p| p.add(13)));
     if let Some(p) = own { report += &format!("tables d'aspect : {}\n", dress(base, p as usize - 5)) }
     if let (Some(setup), Some(argument)) = (setup, argument) {
         ARGUMENT.store(target(argument.add(21)), Relaxed); let first = target(setup.add(3)); let second = target(setup.add(17));
@@ -707,7 +754,9 @@ unsafe fn install(dir: PathBuf) {
 extern "system" fn DllMain(module: *mut c_void, reason: u32, _: *mut c_void) -> i32 {
     if reason == 1 {
         unsafe { DisableThreadLibraryCalls(module); }
-        let dir = folder(module); options(&dir); if let Ok(mut h) = HOME.lock() { *h = Some(dir.clone()) }
+        let dir = folder(module); options(&dir);
+        #[cfg(feature = "essai")] VALUES[7].store(1, Relaxed);
+        if let Ok(mut h) = HOME.lock() { *h = Some(dir.clone()) }
         if VALUES[7].load(Relaxed) != 0 {
             MODULE.store(module as usize, Relaxed); if let Ok(mut d) = DIR.lock() { *d = Some(dir.clone()) }
             unsafe { AddVectoredExceptionHandler(1, fault); }
