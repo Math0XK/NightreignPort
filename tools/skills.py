@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import analyze as a
 import family
+from family import quoted
 import flver
 import regulation as reg
 import relics
@@ -74,7 +75,9 @@ def main():
     for cat in (0, 2, 3, 10, 12, 13, 14, 15, 16):  # sprint, saut mural, escalade, heros a terre : ajoutes aux tables d'Elden Ring
         name = f"a{cat:02}.tae"; t, own = Tae(nr[name][2]), Tae(known[name][2]); port.hero = 0; want = sg.NATIVE & set(t.anims) - set(own.anims)
         t.only(want); t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n
-        family.merge(own, t, sorted(want)); known[name][2] = bytes(own.d); natives[cat] = t
+        if cat == 0:                               # saut mural : sans ce drapeau (pesanteur suspendue, comme au saut), l'elan de 3,6 m de l'animation est perdu
+            for anim in (202410, 202411, 202420): t.add(anim, 0.0, 1.0, 0, struct.pack("<iiiI", 27, 0, -1, 6))
+        family.merge(own, t, {a: a for a in sorted(want)}); known[name][2] = bytes(own.d); natives[cat] = t
     spells = reg.table(next(f[2] for f in night_params if leaf(f[1]) == "Magic.param"))
     port.hero = 7
     for k, (cat, new) in enumerate(sg.CASTS.items()):
@@ -164,7 +167,7 @@ def main():
         packed = dcx(like.read_bytes(), plain); assert a.undcx(undo, packed) == plain; dest.write_bytes(packed)
     family.build(load, store, port, src, root / "mod")
     body(load, dcx, src, mod)
-    port.markers(); port.relics(); port.arrows(); port.shots(); port.family(); port.bagcraft(); port.traces()          # tout ce qui demande un visuel passe avant l'archive
+    port.markers(); port.relics(); port.arrows(); port.shots(); port.family(); port.voices(); port.bagcraft(); port.traces()          # tout ce qui demande un visuel passe avant l'archive
     effects = sd.effect_archive(port, [fs for _, fs in sfx["er"]], {leaf(f[1]).lower(): f for _, fs in sfx["nr"] for f in fs}, root / "_work/sfx")
     empty = src / "er/sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx"          # vide dans Elden Ring : rien a y remplacer
     plain = write_bnd(load(empty)[0], effects); dest = root / "mod/sfx" / empty.name; dest.parent.mkdir(exist_ok=True)
@@ -173,11 +176,6 @@ def main():
     assert reg.read(root / "mod/regulation.bin", "er")[2] == params
     print(f"{len(effects)} fichiers d'effets visuels ({dest.stat().st_size / 1e6:.1f} Mo) ; lignes ajoutees : {port.added} ; absents de Nightreign : {sorted(port.lost)}")
     print("\n".join(report)); print(f"{added} animations ajoutees ; {dropped} evenements retires ; introuvables : {lost}")
-
-def quoted(raw):
-    """Chaine Lua contenant exactement ces octets."""
-    escape = {10: "\\n", 13: "\\r", 34: '\\"', 92: "\\\\", 0: "\\000", 26: "\\026"}
-    return '"' + "".join(escape.get(c) or chr(c) for c in raw) + '"'
 
 def script(root):
     """Script du joueur : celui d'Elden Ring, inchange, puis nightfarer.lua, qui puise dans les fonctions de celui de Nightreign.

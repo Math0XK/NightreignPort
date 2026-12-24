@@ -82,7 +82,8 @@ SKILL_ICON, WAIT_ICON, ULT_ICON, ELEMENT_ICONS = 20800, 20810, 20820, (20831, 20
 GROUPS = (180, 166, 167, 168, 172, 173)    # spCategory ou un effet remplace l'autre (seuls 100 a 174 et 180 le font), libres : competence, ultime, elements, epee maudite
 # effets de Nightreign que le script applique lui-meme
 SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003, 706010, 706011, 603060, 603061, 707051, 707060, 709000, 709001, 709002,
-                  709010, 709011, 709020, 709021, 709055, 709071, 709100, 709300, 705000, 705010, 705050, 708110)
+                  709010, 709011, 709020, 709021, 709055, 709071, 709100, 709300, 705000, 705010, 705050, 708110,
+                  706110, 706120, 708010, 708050)                                           # donnes par la DLL (native/src/powers.rs)
 
 # Etats que Nightreign donne au porteur d'une relique : ses animations ont deja l'attaque ou le projectile qui en depend. Effet BASE + 650 + rang
 RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)
@@ -180,6 +181,21 @@ class Port:
             else: self.effect(ref)
         return judge(j)
 
+    def assault(self, variant, j):
+        """Attaque d'une creature que seul Nightreign connait : le laser de Sebastian. Faux si elle n'y existe pas non plus."""
+        find = lambda fs, k: next(f for f in fs if leaf(f[1]) == k + ".param"); i = 200000000 + variant * 1000 + j
+        src = reg.table(find(self.nr_files, "BehaviorParam")[2]).get(i)
+        if src is None or src[9] != 1: return False
+        shot = get(src, 12); blow = get(self.nr["Bullet"].rows[shot], 0)
+        for k, n, row in (("BehaviorParam", i, src), ("AtkParam_Npc", blow, reg.table(find(self.nr_files, "AtkParam_Npc")[2])[blow])):
+            f = find(self.all, k); t = reg.Param(f[2]); assert n not in t.rows
+            t.rows[n] = bytearray(row[:t.size])
+            if k == "AtkParam_Npc":
+                r, model = t.rows[n], t.rows[variant * 100 + 530]
+                r[79] = model[79]; r[129] &= 0x7F; r[394] &= 0xEF; r[438:446] = model[438:446]; r[454:456] = model[454:456]
+            f[2] = t.pack()
+        self.bullet(shot); struct.pack_into("<i", self.er["Bullet"].rows[shot], 0, blow); return True
+
     def hook(self, t):
         """Grappin : Nightreign demande au moteur ce que la chaine a touche. Ici un projectile invisible la suit et se change, contre un
         decor, en celui qui previent le script (40000019, voir markers)."""
@@ -250,7 +266,10 @@ class Port:
         self.shot(0, 97000010, 40000018, [708000, 708020], i104=-1)              # Analyse : l'ennemi attaque moins et subit plus
         self.shot(1, 97000020, 10660000, [708031, 708041], i0=-1)                # Analyse, mode soutien (portee du Serment dore)
         # (ces ondes n'atteignent que l'ordinateur qui les tire : entre joueurs, c'est la DLL qui regarde, native/src/allies.rs)
-        self.shot(3, 97000040, 10660000, [705000, BASE + 331], i0=-1, f68=30.0)            # Marche immortelle : la famille ne peut plus mourir
+        self.shot(3, 97000040, 10660000, [705000, BASE + 331, 705100], i0=-1, f68=30.0)    # Marche immortelle : la famille ne peut plus mourir ; l'esprit present joue son attaque speciale
+        self.mark(680, 0.1); self.er["SpEffectParam"].rows[BASE + 680][364] = 6
+        looks = self.er["SpEffectVfxParam"].rows; r = looks[BASE + 681] = bytearray(self.nr["SpEffectVfxParam"].rows[503803])     # coup rejoue par la Duchesse
+        self.effect_file(get(r, 0)); r[150:156] = looks[0][150:156]; self.mark(681, 0.5, i368=BASE + 681)
         self.shot(4, 20000951)                                                   # spectres de Rosus, a defaut d'un second esprit
 
     def family(self):
@@ -258,24 +277,28 @@ class Port:
         find = lambda k: next(f for f in self.all if leaf(f[1]) == k + ".param")
         names = ("NpcParam", "NpcThinkParam", "BuddyParam", "BuddyStoneParam", "EquipParamGoods", "ChrModelParam")
         npc, think, buddy, stone, goods, models = (reg.Param(find(k)[2]) for k in names)
-        night = {k: reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == k + ".param")) for k in ("NpcParam", "ChrModelParam")}
-        effects = self.er["SpEffectParam"].rows; spirit, mind = npc.rows[137030000], think.rows[137030000]      # Helen existe comme cendre dans Elden Ring
+        night = {k: reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == k + ".param")) for k in ("NpcParam", "NpcThinkParam", "ChrModelParam")}
+        effects = self.er["SpEffectParam"].rows; spirit = npc.rows[137030000]      # Helen existe comme cendre dans Elden Ring
         # aspect d'esprit : celui de Nightreign, pale et lumineux ; celui d'Elden Ring se voit a peine
         ghost, looks = reg.Param(find("PhantomParam")[2]), self.er["SpEffectVfxParam"].rows; assert GHOST not in ghost.rows
         ghost.rows[GHOST] = bytearray(reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == "PhantomParam.param"))[200])
         # Elden Ring eclaire bien plus fort avec les memes valeurs : teintes de Nightreign, intensites reglees a l'oeil sur son rendu
         struct.pack_into("<3f", ghost.rows[GHOST], 0, 0.4, 0.02, 0.9); struct.pack_into("<f", ghost.rows[GHOST], 52, 0.02); find("PhantomParam")[2] = ghost.pack()
+        assert self.effect(297004)
         r = effects[BASE + 353] = bytearray(effects[295000]); look = get(r, 368); struct.pack_into("<i", r, 368, BASE + 353)
         looks[BASE + 353] = bytearray(looks[look]); struct.pack_into("<i", looks[BASE + 353], 128, GHOST)
-        for k, (body, twin, model, goal, dx, dz) in enumerate(((137030000, 37030000, 3709, 370300, 2.0, 1.0), (143400000, 43400000, 4349, 434010, -3.0, 2.0), (149610000, 49600000, 4961, 496000, -3.0, 0.1))):
-            new, src = 100000000 + model * 10000, night["NpcParam"][body]; r = npc.rows[new] = bytearray(npc.rows[twin])
+        for k, (body, twin, model, goal, dx, dz) in enumerate(((137030000, 37030000, 3709, 370390, 2.0, 1.0), (143400000, 43400000, 4349, 434090, -3.0, 2.0), (149610000, 49600000, 4961, 496090, -3.0, 0.1))):
+            new, src = 100000000 + model * 10000, night["NpcParam"][body + 10]; r = npc.rows[new] = bytearray(npc.rows[twin])
             for o in range(npc.size):                     # ce qui fait d'un ennemi une cendre d'esprit : Helen comparee a l'ennemi dont elle vient
                 if spirit[o] != npc.rows[37030000][o]: r[o] = spirit[o]
             for o, n in SPIRIT_BODY: r[o:o + n] = src[o:o + n]
             assert get(r, 528) == 295000; struct.pack_into("<i", r, 528, BASE + 353)
+            struct.pack_into("<h", r, 608, struct.unpack_from("<h", src, 610)[0])             # gestes herites : sans ce parent, Elden Ring n'en charge aucun
+            struct.pack_into("<i", r, 8, 904027000 + k)                                       # nom affiche au-dessus de sa vie (voir classes.py)
             struct.pack_into("<I", r, NPC_HP, round(get(src, NPC_HP) * 2.1))
             struct.pack_into("<i", r, NPC_EFFECT0, get(src, NPC_EFFECT0)); assert get(src, NPC_EFFECT0) in effects     # serie de gestes
-            m = think.rows[new] = bytearray(mind); struct.pack_into("<i", m, 8, goal)
+            free = next(o for o in range(NPC_EFFECT0 + 4, NPC_EFFECT0 + 56, 4) if get(r, o) <= 0); struct.pack_into("<i", r, free, 297004)   # « esprit de la Revenante » : leurs intelligences attaquent bien plus avec
+            m = think.rows[new] = bytearray(night["NpcThinkParam"][body + 10]); assert len(m) == think.size; struct.pack_into("<i", m, 8, goal)      # voir family.MINDS
             if model not in models.rows: models.rows[model] = bytearray(models.rows[twin // 10000])
             row = buddy.rows[27000000 + 100000 * k] = bytearray(buddy.rows[22000000])
             n = 270000 + 1000 * k                         # l'objet, l'effet et l'esprit doivent porter le meme numero
@@ -288,6 +311,14 @@ class Port:
         for i, r in stone.rows.items():
             if i: struct.pack_into("<i", r, 0, 1); struct.pack_into("<i", r, 8, 0); struct.pack_into("<h", r, 28, 999); struct.pack_into("<i", r, 32, 0)
         for k, t in zip(names, (npc, think, buddy, stone, goods, models)): find(k)[2] = t.pack()
+
+    def voices(self):
+        """Voix des heros : les valeurs 71 a 80 du reglage de voix, que Nightreign ajoute (sons : voir sound.py ; choix : la DLL). Elden Ring
+        compte dix de plus pour un corps masculin : les memes voix y repondent aussi de 81 a 90."""
+        name = "WwiseValueToStrParam_Switch_PlayerVoiceType.param"; file = next(f for f in self.all if leaf(f[1]) == name); words = reg.Param(file[2])
+        night = reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == name))
+        for i in range(71, 91): assert i not in words.rows; words.rows[i] = bytearray(night[71 + (i - 71) % 10]); words.rows[i][:4] = bytes(4)
+        file[2] = words.pack()
 
     def bagcraft(self):
         """Artisanat de l'Erudit : un objet souvent utilise devient plus fort. Pour chaque objet et chaque niveau, une ligne LEVELS + 10 x objet

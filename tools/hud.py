@@ -16,6 +16,7 @@ from convert import read_bnd, write_bnd, tpf_read, tpf_write, compressor
 from portraits import tag, tags
 from skilldata import COCKTAILS
 
+WIDE = 4096                                                        # largeur de la planche
 GFX, SHEET, FIRST = "menu/01_000_fe.gfx", "SB_FE_NR", 2000        # ecran, planche, premier identifiant libre
 SPRITE, SUBIMAGE, TEXT, SHAPES, PLACES = 39, 1009, 37, (2, 22, 32, 83), (26, 70)
 ICON = 76                                                          # image choisie par le code de Nightreign, 160 x 160
@@ -23,13 +24,15 @@ SKILLS = [f"MenuIcon_{41150 + k}" for k in range(10)]
 ULTS = [f"MenuIcon_{41200 + k}" for k in range(11)]
 SPIRITS = ["MenuIcon_41401", "MenuIcon_41400", "MenuIcon_41402"]    # Helen, Frederick, Sebastian
 MIXES = [f"ItemIcon_{k - 1200:05}" for k in COCKTAILS]
-KEEP = {518, 529, 356, 349, 350, 436, 284, 259, 264, 269, 635, 354, 389, 390, 213, 214, 215, 216}       # jauges et choix d'images : toutes les images
-LOOPS = {510, 513, 528, 533, 629}                                  # effets : tournent d'eux-memes
+KEEP = {518, 529, 356, 349, 350, 436, 284, 259, 264, 269, 635, 354, 389, 390, 213, 214, 215, 216, 30, 32, 33, 34, 39, 45, 49}       # jauges et choix d'images : toutes les images
+LOOPS = {510, 513, 528, 533, 629, 36, 37, 42, 43, 47}                                  # effets : tournent d'eux-memes
 # (nom, sprite de Nightreign, position a l'ecran, images de l'icone)
 PARTS = (("Ult", 527, (960, 994), ULTS), ("Skill", 538, (834, 996.65), SKILLS), ("Mix", 638, (835, 997.4), [None, *MIXES]),
          ("Family", 359, (564, 926), SPIRITS), ("Stance", 369, (56, 766), SPIRITS), ("Rescue", 439, (904, 240), []))
 
 MARK, MARKS = 391, 4                                               # ScratchedPartsList, la croix d'Oeil percant sur ses cibles : un exemplaire par cible
+
+DIAL, DIALS = 51, 6                                                  # AnalyzeTarget, le cadran de l'Analyse sur chaque personnage observe
 
 def rect(d, o): return o + (5 + 4 * (d[o] >> 3) + 7) // 8
 def _bits(d, o, n): return int.from_bytes(d[o // 8:o // 8 + 9].ljust(9, b"\0"), "big") >> 72 - o % 8 - n & (1 << n) - 1
@@ -149,6 +152,8 @@ def screen(er, nr, sizes):
         parts[10 * k + 1] = place(10 * k + 1, g.copy(root, done), matrix(1, 1, *at), name)
     (mark,), done = frames(g.defs[MARK][1])[0][0].values(), {}         # avec son halo
     for k in range(MARKS): parts[100 + k] = {**mark, "depth": struct.pack("<H", 100 + k), "id": struct.pack("<H", g.copy(struct.unpack("<H", mark["id"])[0], done)), "name": b"Mark_%d\0" % k}
+    dial = g.copy(DIAL, {})
+    for k in range(DIALS): parts[110 + k] = place(110 + k, dial, matrix(1, 1, 0, 0), f"Dial_{k}")
     root = g.sprite([parts]); start = rect(er, 8) + 4; out, done = bytearray(er[:start]), False
     used = [struct.unpack_from("<H", d)[0] for _, c, d, _ in tags(er, start) if c in (SPRITE, SUBIMAGE, TEXT, *SHAPES)]
     assert max(used) < FIRST
@@ -171,15 +176,15 @@ def atlas(nr, undo):
 
 def pack(names, where, pages):
     """Range les images sur une planche, par hauteur : (planche, [(nom, x, y, largeur, hauteur)])."""
-    opened, page, rows = {}, Image.new("RGBA", (2048, 2048)), []; x = y = line = 0
+    opened, page, rows = {}, Image.new("RGBA", (WIDE, 2048)), []; x = y = line = 0
     for n in sorted(names, key=lambda n: (-where[n][4], n)):
         sheet, sx, sy, w, h = where[n]
         if sheet not in opened: opened[sheet] = Image.open(io.BytesIO(pages[sheet])).convert("RGBA")
         assert w <= 2048
-        if x + w > 2048: x, y, line = 0, y + line, 0
+        if x + w > WIDE: x, y, line = 0, y + line, 0
         page.paste(opened[sheet].crop((sx, sy, sx + w, sy + h)), (x, y)); rows.append((n, x, y, w, h)); x += w + 4 + -w % 4; line = max(line, h + 4 + -h % 4)
     used = y + line; assert used <= 2048
-    return page.crop((0, 0, 2048, 512 * -(-used // 512))), rows
+    return page.crop((0, 0, WIDE, 512 * -(-used // 512))), rows
 
 def main():
     er, root = Path(sys.argv[1]), Path(sys.argv[2]); mod, undo, dcx = root / "mod", a.oodle(er), compressor(er); work = root / "_work"
