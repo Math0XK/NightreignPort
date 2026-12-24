@@ -67,7 +67,7 @@ local function held(a)          -- duree d'appui ; la touche d'action n'a plus a
 end
 local function asked(a) return direct(9541, a) > 0 or env0(1106, button[a]) == TRUE and 0 < env0(1108, ACTION_ARM_ACTION) end
 function NF.skill_ready() return NF.hero > 0 and not has(BASE + 100 + NF.hero) end
-function NF.ult_ready() return NF.hero > 0 and NF.gauge >= 100 end
+function NF.ult_ready() return NF.hero > 0 and NF.gauge >= 100 and not NF.due end
 
 -- options de nightfarer.ini, lues par la DLL (native/src/lib.rs) ; sans elle, ce qui en depend est coupe
 local FALL, CLIMB, RESCUE, SPIRITS, ARROWS, GAUGE, SPRINT = 0, 1, 2, 3, 4, 5, 6
@@ -86,20 +86,21 @@ NF.query = Q
 Q[369] = function() return bool(NF.skill_ready()) end
 Q[370] = function() return bool(NF.ult_ready()) end
 Q[371] = function() return NF.hero end
-Q[411] = function() return FALSE end
+Q[411] = function() return bool(NF.landed) end       -- grappin : le heros est arrive contre l'ennemi, son elan s'arrete la
 -- reliques, et « il fait nuit » : sprinter use alors l'endurance, et l'epuiser arrete le sprint. C'est toujours le cas ici, comme la course d'Elden Ring
 Q[305] = function(k) return k == 627 and TRUE or FALSE end
-Q[372], Q[373] = function() return NF.need or 0 end, function() return NF.left or 0 end      -- heros a terre : coups a recevoir, temps restant
+-- heros a terre : coups a recevoir, temps restant. Seul l'ordinateur du joueur tient ce compte ; chez les autres, son corps suit ses gestes
+Q[372], Q[373] = function() return NF.mine and (NF.need or 0) or 1 end, function() return NF.mine and (NF.left or 0) or 45 end
 Q[1011] = function() return 1 end
 Q[2012] = function() local a = dll and env0(9522) or 999; if a == 999 then return FALSE end; NF.wall = a; return TRUE end      -- contact avec un mur
 Q[710], Q[711] = function() return dll and env0(9520) or 0 end, function() return dll and env0(9521) or 1 end      -- rebord a portee ; arrivee en haut
-Q[412] = function() return NF.hook or 0 end        -- grappin : 0 rien, 1 decor (le heros s'y tire), 21 ennemi (il est tire)
+Q[412] = function() return NF.hook or 0 end        -- grappin : 0 rien, 1 decor (le heros s'y tire), 20 ennemi trop lourd (de meme), 21 ennemi (il est tire)
 Q[413] = function() return 300 end
 Q[375] = function() return math.max(0, (NF.wings or 0) - NF.time) end     -- ailes deployees tant que la touche est tenue
 Q[383] = function() return #NF.elements end
 Q[389] = function() return 1 end
 Q[423], Q[424] = function() return 0 end, function() return 1000 end
-Q[425] = Q[411]
+Q[425] = function() return FALSE end
 Q[380], Q[381], Q[376] = function(k) return bool(on(SPIRITS) and NF.spirit == k or not on(SPIRITS) and NF.called) end, function() return TRUE end,
   function(k) return math.max(0, NF.lost[k] - NF.time) end       -- un esprit tombe au combat met un moment a revenir
 NF.lost = {[0] = 0, 0, 0}
@@ -116,15 +117,20 @@ function N.env(id, ...)
     return FALSE
   end
   if id == 1116 and SHARED[a] then return env0(id, SHARED[a]) end
+  if id == 1116 and (a == 4100 or a == 4101) then return FALSE end          -- marais et eau : Nightreign y laisse sprinter
   return env0(id, ...)
 end
+rawset(N, "SetSlowFeet", function()
+  for _, k in ipairs({503520, 5520, 425, 426, 42312, 46328, 46329}) do if has(k) then return TRUE end end
+  return FALSE
+end)
 
 ---- 3. lancement : action + attaque gauche forte / droite forte, comme dans Nightreign ------------------------------
 local all = function(e) SetAttackHand(HAND_RIGHT); ExecEventAllBody(e) end
 local half = function(e, b) SetAttackHand(HAND_RIGHT); ExecEventHalfBlend(N[e], b) end
 local start = {
   [SKILL] = {
-    function() NF.hook = 0; SetVariable("AddFookShotBlend", 1); ResetRequest() end,
+    function() NF.hook = 0; NF.landed = nil; SetVariable("AddFookShotBlend", 1); ResetRequest() end,
     function() all("W_WindAttackStart") end,
     function() SetVariable("HurtDaggerIndex", 0); SetVariable("HurtDaggerIndex00", 0); all("W_HurtDaggerAttack") end,
     false,
@@ -154,11 +160,21 @@ local start = {
     function() all("W_JointChainStart") end,
     function() SetVariable("IsBonusUlt", bool(NF.bonus)); all("W_BlinkStakeStart") end}}
 NF.start = start
+-- La jauge n'est videe qu'a cet instant du geste, et de cette part (evenement 1000 de Nightreign) : interrompu avant, il ne coute rien
+local COST = {[600000] = {1.87, 100}, [600100] = {1.87, 100}, [600200] = {1.87, 100}, [600005] = {0.6, 70}, [605000] = {0.63, 70}, [610000] = {1, 70}, [615000] = {0.27, 70},
+              [620000] = {2.87, 100}, [620005] = {0.03, 100}, [630000] = {1.37, 100}, [635000] = {1.37, 100}, [640000] = {1.9, 100}, [650000] = {1.4, 100},
+              [660000] = {2.67, 100}, [670000] = {0.6, 100}, [680000] = {2.5, 100}, [690000] = {0, 70}, [695000] = {0, 70}}
+local function charge()
+  if not NF.due then return end
+  local n = env0(9531, 5); local cost = COST[n]
+  if cost and env0(9531, 6) >= cost[1] * 1000 then NF.gauge = math.max(0, NF.gauge - cost[2]); NF.due = nil
+  elseif n < 600000 or n >= 700000 then if NF.time - NF.due > 0.5 then NF.due = nil end end
+end
 local function spend(a)
   latch[a] = true; NF.last = NF.time
   if a == ULTRA then
-    NF.bonus = NF.free(); if NF.bonus then NF.freed = NF.time else NF.gauge = 0 end          -- celle qu'offre un allie ne coute rien
-    if NF.hero ~= 10 then act0(2002, BASE + 522) end
+    NF.bonus = NF.free()                                                                       -- celle qu'offre un allie ne coute rien
+    if NF.bonus then NF.freed = NF.time elseif dll then NF.due = NF.time else NF.gauge = 0 end
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
   elseif COOLDOWN[NF.hero] > 0 then NF.cooling = NF.time; act0(2002, BASE + 100 + NF.hero) end
 end
@@ -225,7 +241,6 @@ function ExecAttack(r1, r2, l1, l2, b1, b2, is_guard, blend, ...)
     if GetVariable("AddFookShotBlend") == 1 then return FALSE end
     local r = launch(blend); if r then return r end
     if direct(9540, ULTRA) > 0 and not latch[ULTRA] or direct(9540, SKILL) > 0 and not latch[SKILL] then return FALSE end      -- pas prete : ni attaque ni garde
-    if env0(1106, ACTION_ARM_R1) == TRUE then NF.swing = NF.time end
     if NF.hero == 3 and is_guard ~= TRUE then r = shoot(r1, r2, blend); if r then return r end end
     if NF.hero == 8 and has(707060) and env0(1106, ACTION_ARM_L2) == TRUE and env0(1108, ACTION_ARM_ACTION) <= 0 and held(SKILL) <= 0 then return NF.sword() end
   end
@@ -274,6 +289,13 @@ local function pacing()
   if still then SetVariable("MoveSpeedIndex", 0) end
 end
 ISENABLE_WALLJUMP = TRUE
+-- marais et eau : la foulee reste celle de la terre ferme
+local weigh, sinking = SetWeightIndex, env
+local function dry(id, a, ...) if id == 1116 and (a == 4100 or a == 4101) then return FALSE end; return sinking(id, a, ...) end
+function SetWeightIndex(...)
+  if not runs() then return weigh(...) end
+  sinking = env; env = dry; weigh(...); env = sinking
+end
 -- la charge lourde n'existe pas dans Nightreign : seuls la surcharge et les ralentissements empechent de grimper
 rawset(N, "SetWeightIndex", function()     -- N.x = ... ecrirait dans le script d'Elden Ring
   SetWeightIndex()
@@ -290,6 +312,13 @@ local function climb()          -- en l'air : s'agripper a un rebord, ou rebondi
   if k > 0 then hkbFireEvent(GRIP[k]); ISENABLE_WALLJUMP = FALSE; return true end
 end
 NF.climb = climb
+-- Un autre joueur : son allure n'arrive pas par le reseau, seule sa place change. Sans quoi il court a cette vitesse-la en glissant.
+local FAST, SLOW = 7.6, 6.9                       -- m/s : au-dela il sprinte, en deca il court
+local function follow()
+  local pace = read("MoveSpeedIndex"); if not runs() then return end
+  local v = env0(9533) / 100
+  if (pace == 1 or pace == 2) and v > FAST then SetVariable("MoveSpeedIndex", 3) elseif pace == 3 and v < SLOW then SetVariable("MoveSpeedIndex", 2) end
+end
 local jumping, looping = JumpCommonFunction, Jump_Loop_onUpdate
 function JumpCommonFunction(...) if climb() then return TRUE end; return jumping(...) end
 function Jump_Loop_onUpdate(...) if climb() then return end; return looping(...) end
@@ -483,9 +512,9 @@ function NF.family()
   elseif NF.spirit and NF.time - NF.came > 4 and env0(9503) == 0 then NF.lost[NF.spirit] = NF.time + RETURN; NF.life[NF.spirit] = 0; NF.spirit = nil; NF.calling = nil end
 end
 
--- Heros a terre. Chacun signale aux autres qu'il est debout (effet 350) ; tant que l'un d'eux l'est, un heros sans vie rampe au lieu de mourir,
--- et ses allies le relevent en le frappant. Seul, ou si tous sont a terre, on meurt comme dans Elden Ring.
-local STANDING, NEAR, STRUCK = BASE + 350, BASE + 351, BASE + 352
+-- Heros a terre. Tant qu'un allie est debout, un heros sans vie rampe au lieu de mourir, et ses allies le relevent en le frappant. Seul, ou
+-- si tous sont a terre, on meurt comme dans Elden Ring. Un effet donne aux autres joueurs n'arrive jamais chez eux : chaque ordinateur ne
+-- s'occupe que de son heros, et la DLL regarde ce que font les autres (native/src/allies.rs).
 -- La chute depend du coup recu, comme dans Nightreign. DamageState ne vaut que 0, ou 4 pour le feu : 1 a 3 sont ses vraies morts,
 -- dont l'animation vide la vie et affiche « Vous avez peri ».
 local BLOWS = {[4] = 2, [7] = 2, [6] = 4, [9] = 7}      -- tres fort ou petit souffle, projection, vers le haut
@@ -498,38 +527,43 @@ local function collapse()
   elseif element == DAMAGE_ELEMENT_FIRE then state = 4 end
   SetVariable("IndexNearDeath", kind); SetVariable("DamageState", state); SetVariable("DamageDirection", env0(222)); ExecEventAllBody("W_NearDeathStart")
 end
-local function rescue(dt)
+local function rescue(dt, blessed)
   if NF.dying then
     if env0(1000) <= 0 or NF.time > NF.dying then NF.dying = nil else give(BASE + 332) end
     return
   end
   if NF.down then
-    undying(); NF.left = has(STANDING) and NF.left - dt or 0
-    if NF.time > NF.beat then NF.beat = NF.time + 0.5; give(BASE + 526); give(BASE + 358) end
-    local struck = has(STRUCK); if struck and not NF.struck then NF.need = NF.need - 1 end; NF.struck = struck
-    if has(705000) then NF.need = 0 end                                        -- Marche immortelle : la Revenante releve d'un coup ses allies
+    undying(); NF.left = NF.allies > 0 and NF.left - dt or 0
+    NF.need = NF.need - env0(9531, 1)
+    if blessed then NF.need = 0 end                                            -- Marche immortelle : la Revenante releve d'un coup ses allies
     if IsNodeActive("NearDeathEnd_CMSG") == TRUE then NF.down = nil; NF.dying = NF.time + 4
-    elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; NF.beat = 0; give(BASE + 331) end
+    elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; give(BASE + 331) end
     return
   end
-  if NF.time > (NF.beat or 0) then NF.beat = NF.time + 3; give(BASE + 525) end
   local immortal = has(705000) or has(705010)
   if immortal and env0(1000) <= 1 then env0(9527, 2) end                         -- sauf : le prochain coup, une fois l'effet fini, le mettra a terre
-  if has(STANDING) then
+  if NF.allies > 0 then
     if env0(1000) <= 1 and not immortal and not NF.beast then
-      NF.falls = math.min(3, (NF.falls or 0) + 1); NF.down, NF.need, NF.left, NF.beat = true, 3 * NF.falls, 45, 0
+      NF.falls = math.min(3, (NF.falls or 0) + 1); NF.down, NF.need, NF.left = true, 3 * NF.falls, 45; env0(9531, 1)
       collapse(); return
     end
     undying()
   end
-  if NF.swing and NF.time - NF.swing > 0.35 then NF.swing = nil      -- seul un coup dirige vers le corps compte : pas ceux portes aux ennemis qui l'entourent
-    if has(NEAR) and not (dll and env0(9514) == 0) then give(BASE + 527) end
-  end
 end
+-- Ce que la technique d'un allie apporte au heros de cet ordinateur
+local function gifts()
+  local h, march = NF.hero, env0(9531, 3) > 0
+  if march and not NF.down then give(705000); give(BASE + 331) end                                  -- Marche immortelle
+  if h == 10 and env0(9531, 2) > 0 then give(BASE + 362) end                                        -- Confluence
+  if env0(9531, 4) > 0 then give(708031); give(708041) end                                          -- Analyse, mode soutien
+  return march
+end
+local LYING = {"NearDeathIdle_CMSG", "NearDeathMove_CMSG", "NearDeathStart_CMSG", "NearDeathRevival_CMSG", "NearDeathEnd_CMSG"}
+local function lying() for _, n in ipairs(LYING) do if IsNodeActive(n) == TRUE then return true end end end
 
 ---- 5. a chaque image -------------------------------------------------------------------------------------------------
 local each = {
-  function()                                         -- Rodeur : grappin et sixieme sens
+  function(dt)                                       -- Rodeur : grappin et sixieme sens
     if not NF.saved then
       if env0(1000) > 1 then NF.fatal = nil; undying()
       else                                           -- l'esquive part d'ExecDamage ; prise, chute ou poison ne passent pas par la
@@ -541,18 +575,27 @@ local each = {
     local fire = IsNodeActive("FookShotFire_CMSG00") == TRUE or IsNodeActive("AirFookShotFire_CMSG") == TRUE
     if not fire then NF.thrown = nil elseif not NF.thrown then NF.thrown = NF.time end
     local since = fire and NF.time - NF.thrown or 0  -- la chaine se deploie de 0,17 a 0,47 s
-    if since > 0.17 and since < 0.65 and NF.hook == 0 then NF.hook = NF.hit and 21 or has(BASE + 310) and 1 or 0 end
+    if since > 0.17 and since < 0.65 and NF.hook == 0 then
+      -- l'ennemi vise passe avant le decor derriere lui ; 20 et 21 viennent de la DLL, selon sa taille
+      local prey = NF.mine and (NF.hit or has(BASE + 310) or since > 0.35) and env0(9534) or 0
+      NF.hook = prey > 0 and prey or NF.hit and 21 or has(BASE + 310) and 1 or 0
+    end
+    if dll and NF.hook == 20 and NF.mine then
+      local n = env0(9531, 5); if n == 500010 or n == 505010 then NF.landed = env0(9538, env0(9531, 6), dt * 10000) == 1 or NF.landed
+      elseif n == 500015 or n == 505015 then env0(9538, env0(9531, 6), 0) end
+    end
   end,
   function()                                         -- Gardien : garde d'acier, ailes
     if IsNodeActive("DragoonJumpLand_CMSG") == TRUE then NF.wings = NF.time + 10 end
     if NF.steel then if IsGuard() == TRUE then if not has(701535) then give(701535) end else NF.steel = nil end end
   end,
   nil,
-  function()                                         -- Duchesse : Repetition rejoue les coups des trois dernieres secondes
+  function()                                         -- Duchesse : Repetition inflige de nouveau la moitie des degats des trois dernieres secondes
     N.ExecChangeDejavuBlend()
     if N.ExecDejavu() == TRUE then
       spend(SKILL); local n = 0
-      for _, t in ipairs(NF.hits) do if NF.time - t < 3 then n = n + 1 end end
+      if NF.mine then env0(9537, NF.floor or 0)
+      else for _, t in ipairs(NF.hits) do if NF.time - t < 3 then n = n + 1 end end end
       give(BASE + 320 + n); NF.hits = {}
     end
   end,
@@ -672,11 +715,6 @@ function NF.beast_watch()
     elseif NF.time - NF.beast_seen > 0.3 and (IsNodeActive("Idle_CMSG") == TRUE or GetVariable("LocomotionState") == 1) then play(0) end
   elseif has(BEAST) then give(BASE + 204) end
 end
--- Marquage : l'elan traverse les ennemis
-for _, k in ipairs({"HurtDaggerAttack_onUpdate", "AirHurtDaggerAttack_onUpdate"}) do
-  local old = ER[k]
-  ER[k] = function(...) if dll then env0(9525) end; return old(...) end
-end
 -- son tir unique ne vide pas le carquois
 for _, k in ipairs({"LongBowSnipeStart_onUpdate", "LongBowSnipeCancelEarly_onUpdate"}) do
   local old = ER[k]
@@ -749,7 +787,8 @@ function Update()
   -- un ennemi sont connus de toute la partie, pas ce que la DLL en deduit. Vaut aussi pour un joueur d'une classe d'Elden Ring.
   local lost = 0; NF.clock = (NF.clock or 0) + math.min(GetDeltaTime(), 0.25); NF.mine = dll and env0(9529) == 1
   if NF.mine then
-    local floor = (has(BASE + 350) or not on(RESCUE)) and 1 or 0
+    local floor = env0(9531, 7) > 0 and 1 or 0; NF.floor = floor; NF.allies = env0(9531, 0)
+    env0(9535, floor)
     if NF.clock > (NF.shared or 0) + 0.1 then NF.shared = NF.clock; lost = env0(9509, floor) end
     env0(9526, floor)
   end
@@ -764,7 +803,16 @@ function Update()
     if not NF.better or not NF.trance then NF.gauge = math.min(100, NF.gauge + dt * 0.4) end
   end
   if ISENABLE_WALLJUMP ~= TRUE and env0(201) == TRUE then ISENABLE_WALLJUMP = TRUE end
-  pacing(); if on(RESCUE) then rescue(dt) end; if dll then hoisted() end
+  if NF.mine then
+    if NF.kept ~= h then NF.kept = h; local g = env0(9532, h, -1); if g > NF.gauge * 10 then NF.gauge = g / 10 end; env0(9536, 9) end      -- jauge d'avant le repos ou le voyage
+    charge(); env0(9532, h, math.floor(NF.gauge * 10))
+    local march = gifts(); if on(RESCUE) then rescue(dt, march) end
+    local n = env0(9531, 5)
+    env0(9536, (n >= 202400 and n < 202500 or NF.down) and 0 or env0(201) == TRUE and 1 or env0(200) == TRUE and 2 or 0)
+    pacing()
+  elseif dll then NF.down = lying(); follow()
+  else pacing() end
+  if dll then hoisted() end
   if not on(FALL) then soft(); if dll then env0(9523) end end
   if lost > 0 and NF.hits[1] and NF.time - NF.hits[1] < 0.5 then give(BASE + 532) end
   -- icones sous les barres de vie : competence (grisee pendant la recharge) et technique ultime prete

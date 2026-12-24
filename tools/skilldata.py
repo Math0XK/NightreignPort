@@ -245,11 +245,8 @@ class Port:
         self.bullet(40000018)
         self.shot(0, 97000010, 40000018, [708000, 708020], i104=-1)              # Analyse : l'ennemi attaque moins et subit plus
         self.shot(1, 97000020, 10660000, [708031, 708041], i0=-1)                # Analyse, mode soutien (portee du Serment dore)
-        self.shot(2, 97000030, 10660000, [BASE + 362], i0=-1, f68=45.0)                    # Confluence : une technique ultime eveille celle de la Fossoyeuse
-        self.shot(3, 97000040, 10660000, [705000, BASE + 331], i0=-1, f68=30.0)            # Marche immortelle : les allies ne peuvent plus mourir
-        self.shot(5, 97000060, 10660000, [BASE + 350], i0=-1, f68=100.0)         # je suis debout
-        self.shot(6, 97000070, 10660000, [BASE + 351], i0=-1, f68=2.5)           # je suis a terre
-        self.shot(7, 97000080, 10660000, [BASE + 352], i0=-1, f68=3.0)           # je releve
+        # (ces ondes n'atteignent que l'ordinateur qui les tire : entre joueurs, c'est la DLL qui regarde, native/src/allies.rs)
+        self.shot(3, 97000040, 10660000, [705000, BASE + 331], i0=-1, f68=30.0)            # Marche immortelle : la famille ne peut plus mourir
         self.shot(4, 20000951)                                                   # spectres de Rosus, a defaut d'un second esprit
 
     def family(self):
@@ -355,9 +352,6 @@ class Port:
         for i in SCRIPT_EFFECTS: self.effect(i)
         for i, new in SHARED.items(): self.borrow(i, new)
         for k in (340, 341): add(k, 0.9, source=rows[8541], f220=0.0, H342=464)                                                  # chute sans degats, a toute hauteur
-        # releve : « un allie est debout », « un allie est a terre tout pres », « un allie me releve » ; ne visent jamais celui qui les envoie
-        for k, seconds in ((350, 8.0), (351, 0.8), (352, 0.25)): r = add(k, seconds); r[351] &= ~1; r[364] &= ~4
-        add(358, 1.2)                                                                               # corps a terre : vu par la DLL de ses allies
         add(332, 0.0, f156=100.0)                                                                   # la fin : plus de vie
         # competences
         add(310, 0.5); struct.pack_into("<i", self.er["Bullet"].rows[40000019], 96, BASE + 310)    # grappin accroche
