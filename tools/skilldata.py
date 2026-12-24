@@ -366,7 +366,7 @@ class Port:
         # Marquage d'Oeil percant : dans Nightreign le moteur pose la marque lui-meme (17 s). Ici c'est un effet de l'attaque : 10 % de degats
         # recus en plus ; la DLL (brand) compte les blessures et brise la marque
         r = add(385, 17.0, **{f"f{o}": 1.1 for o in (*range(28, 56, 4), 464)}); r[364] = 1
-        struct.pack_into("<i", self.er["AtkParam_Pc"].rows[atk_id(600000110)], 28, BASE + 385)
+        dash = self.er["AtkParam_Pc"].rows[atk_id(600000110)]; struct.pack_into("<i", dash, 28, BASE + 385); dash[126] |= 1      # aucun bouclier ne l'arrete
         wave = self.er["BehaviorParam_PC"].rows                                                      # l'onde du Tir unique : son projectile parent, vide, ne la lache pas
         for j in WAVES: r = wave[row_of(judge(j))]; struct.pack_into("<i", r, 12, get(self.er["Bullet"].rows[get(r, 12)], 104))
         # Transe : 35 % de degats en moins et 10 % d'attaque en plus, 8 s ou 15 s (amelioree) ; encore 10 % apres quatre coups

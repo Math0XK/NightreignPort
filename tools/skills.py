@@ -60,6 +60,9 @@ def main():
         if new == 290: port.hook(t)
         if new == 297:                             # la bete remplace le corps du joueur : ne pas le faire disparaitre
             for anim in sd.BEAST_ANIMS: t.remove(anim, {at for at, kind, _ in t.events(anim) if kind == 193})
+        if new == 292:                             # l'elan du Marquage traverse les personnages : drapeaux « sans collision entre eux », le decor reste solide
+            for anim in (520000, 520003, 520005, 525000, 525005):
+                for flag in (39, 50): t.add(anim, 0.0, 0.67, 0, struct.pack("<iiiI", flag, 0, -1, 6))
         if new == 292:                             # l'onde du Tir unique suit la fleche de 0,45 s : la duree de son projectile parent (voir WAVES)
             waves = [at for anim in t.anims for at, kind, p in t.events(anim) if kind == 2 and struct.unpack_from("<i", t.d, p + 8)[0] in map(sd.judge, sd.WAVES)]
             assert len(waves) == 4; [t.delay(at, 0.45) for at in waves]
