@@ -23,7 +23,7 @@ FILES = {"nr": [r"parts/(bd_m_5|wp_a_(0|10|50))[0-9]+(_l)?\.partsbnd", r"chr/c00
                 r"menu/(00_solo|01_common|20_solo_dlc01|21_common_dlc01)_[hl]\.", r"menu/(01_000_fe|02_600_heroselect|02_610_herooperationguide)\.gfx",
                 r"asset/ae[gt]/ae[gt]302/ae[gt]302_000(_l)?\.(geombnd|geomhkxbnd|tpf)"],          # la stele du Forban
          "er": [r"parts/(bd_[fm]_1540|lg_[fm]_0000|wp_a_(0550|0600|1410))(_l)?\.partsbnd",
-                r"menu/(hi|low)/(00_solo|01_common|02_title|03_chrmake)\.", r"menu/(01_000_fe|04_200_chrmake_basechrselect|05_00(0_title|1_title_logo))\.gfx",
+                r"menu/(hi|low)/(00_solo|01_common|02_title|03_chrmake)\.", r"menu/(01_000_fe|02_010_equiptop|04_200_chrmake_basechrselect|05_00(0_title|1_title_logo))\.gfx",
                 r"asset/ae[gt]/ae[gt]300/ae[gt]300_001(_l)?\.(geombnd|geomhkxbnd|tpf)"]}          # objet d'Elden Ring qui lui sert de modele
 NAMES = {"er": ("ELDEN RING", "eldenring.exe"), "nr": ("ELDEN RING NIGHTREIGN", "nightreign.exe")}
 WEAPONS = "5000 5001 5010 5011 5020 5030 5040 5052 5060 5070 5080 5090".split()
@@ -117,7 +117,7 @@ def main():
     run("Famille de la Revenante", ("convert.py", er, here, "c3703:c3709:c3703", "c4340:c4349:c4340", "c4961:c4961:c4960"))
     run("Modeles d'effets", ("convert.py", er, here, "sfx"))
     run("Stele du Forban", ("convert.py", er, here, "aeg302_000"))
-    run("Illustrations", ("portraits.py", er, here))
+    run("Illustrations", ("portraits.py", er, here), ("charms.py", er, here))
     run("Interface et enchainements", ("hud.py", er, here), ("moveset.py", er, here))
     run("Ecran titre", ("title.py", er, here))
     run("Classes de depart", ("classes.py", er, nr, here))
