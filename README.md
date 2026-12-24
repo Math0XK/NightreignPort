@@ -20,6 +20,23 @@ Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
 All of them have been created and played in game, offline and solo; **co-op has not been tested yet**.
 
+## Progress
+**`██████████████████████████░░░░` 88 %**
+
+Average of the areas below. Everything is playable solo; what is left is mostly testing.
+
+| Area | Progress | Done | Notes |
+|---|---|---|---|
+| Characters and outfits | `██████████` | 10/10 |  |
+| Starting weapons and movesets | `██████████` | 10/10 |  |
+| Skills | `██████████` | 10/10 |  |
+| Ultimate arts | `██████████` | 10/10 |  |
+| Passive abilities | `█████████░` | 9/10 | Necromancy is only partly like Nightreign's |
+| Movement and rules | `██████████` | 4/4 | sprint, climbing, revive, falls |
+| Interface | `██████████` | 4/4 | gauges, mark, spirit health bars, title screen |
+| Installer and documentation | `██████████` | 2/2 |  |
+| Co-op and controller testing | `░░░░░░░░░░` | 0/8 | the 7 co-op points listed below, and a controller; first session being set up |
+
 ## Installation
 You need your own copies of Elden Ring (with Shadow of the Erdtree) and Elden Ring Nightreign, installed and up to date, 16 GB of free
 space, [Python](https://www.python.org) 3.12+ (tick "Add Python to PATH") and [Node.js](https://nodejs.org) 22.15+.
