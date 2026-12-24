@@ -130,6 +130,8 @@ def convert_tae(raw, version, kinds, effects, port=None):
             # arme dont vient l'attaque : 3 et 4 (« arme du heros ») n'existent que dans Nightreign, le coup serait porte a mains nues
             elif kind in SOURCE and t.d[p + SOURCE[kind]] in (3, 4): t.d[p + SOURCE[kind]] = 0
             if kind not in kinds: continue
+            # invulnerable tant que dure le geste : le drapeau des techniques ultimes de Nightreign devient celui des esquives, sous condition
+            if kind == 0 and struct.unpack_from("<i", t.d, p)[0] == 146: struct.pack_into("<i", t.d, p, 8); struct.pack_into("<I", t.d, p + 12, SAFE << 16 | 6)
             if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] in SHARED:
                 struct.pack_into("<i", t.d, p, SHARED[struct.unpack_from("<i", t.d, p)[0]]); continue
             if port:

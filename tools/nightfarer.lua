@@ -599,6 +599,7 @@ function NF.burden(h)
   NF.spare = worn[4] and (h == 1 or h == 3)
   NF.rate = worn[4] and (h == 1 or h == 10) and 0.85 or 1                                  -- « Chargement de la jauge de technique ultime reduit »
   if h > 0 then
+    if on(SAFE) then want(BASE + 650) end
     for k = 1, 4 do if worn[k] then want(HOLD[10 * h + k] or 0); want(MALUS[10 * h + k] or 0) end end
     if h == 6 then
       if worn[1] and NF.spirit then want(7220001); want(7220002) end
