@@ -1,9 +1,17 @@
 # Controle l'environnement, sauvegarde les saves, puis lance le profil me3.
 #   .\launch.ps1 -CheckOnly        -> controles seulement, rien n'est lance
 #   .\launch.ps1 -Save test.co2    -> autre fichier de sauvegarde (10 emplacements vides), les vrais personnages restent a part
-param([switch]$CheckOnly, [string]$Save, [string]$GameDir = 'G:\SteamLibrary\steamapps\common\ELDEN RING\Game')
+param([switch]$CheckOnly, [string]$Save, [string]$GameDir)
+if (-not $GameDir) {      # cherche le jeu dans les bibliotheques Steam
+    $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+    $libs = @($steam | Where-Object { $_ })
+    $vdf = if ($steam) { Join-Path $steam 'steamapps\libraryfolders.vdf' }
+    if ($vdf -and (Test-Path $vdf)) { $libs += [regex]::Matches((Get-Content $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object { $_.Groups[1].Value -replace '\\\\', '\' } }
+    $GameDir = $libs | ForEach-Object { "$_\steamapps\common\ELDEN RING\Game" } | Where-Object { Test-Path "$_\eldenring.exe" } | Select-Object -First 1
+    if (-not $GameDir) { $GameDir = 'jeu-introuvable' }
+}
 $root = $PSScriptRoot
-$profilePath = Join-Path $root 'NightfarerPort.me3'
+$profilePath = Join-Path $root 'NightreignPort.me3'
 $script:errors = 0
 function Write-Check($ok, $label, $fix) {
     if ($ok) { Write-Host "[OK]     $label" -ForegroundColor Green }
