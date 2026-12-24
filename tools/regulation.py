@@ -1,4 +1,4 @@
-"""Lecture et ecriture de regulation.bin (parametres) et des textes FMG. Demande Node.js 22.15+ pour ZSTD."""
+"""Reads and writes regulation.bin (parameters) and FMG texts. Requires Node.js 22.15+ for ZSTD."""
 import struct, subprocess
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -16,35 +16,35 @@ def _aes(game, iv):
     return Cipher(algorithms.AES(bytes.fromhex(KEYS[game])), modes.CBC(iv))
 
 def read(path, game):
-    """Renvoie (en-tete DCX, en-tete BND, fichiers [[id, chemin, donnees], ...])."""
+    """Returns (DCX header, BND header, files [[id, path, data], ...])."""
     raw = Path(path).read_bytes()
     d = _aes(game, raw[:16]).decryptor()
     dcx = d.update(raw[16:]) + d.finalize()
-    assert dcx[:4] == b"DCX\0" and dcx[0x28:0x2C] == b"ZSTD", "regulation.bin : cle ou compression inattendue"
+    assert dcx[:4] == b"DCX\0" and dcx[0x28:0x2C] == b"ZSTD", "regulation.bin: unexpected key or compression"
     size, comp = struct.unpack_from(">II", dcx, 0x1C)
     bnd = _node("z.zstdDecompressSync(Buffer.concat(d))", dcx[0x4C:0x4C + comp])
-    assert len(bnd) == size, "regulation.bin : decompression incomplete"
+    assert len(bnd) == size, "regulation.bin: incomplete decompression"
     return (dcx[:0x4C], *read_bnd(bnd))
 
 def write(path, dcx_head, bnd_head, files):
     raw = write_bnd(bnd_head, files)
-    # Fenetre de 64 Kio : elle limite les blocs a 64 Kio, sans quoi Elden Ring plante au demarrage.
+    # 64 KiB window: it limits blocks to 64 KiB, otherwise Elden Ring crashes at startup.
     comp = _node("z.zstdCompressSync(Buffer.concat(d),{params:{[c.ZSTD_c_compressionLevel]:12,"
                  "[c.ZSTD_c_contentSizeFlag]:0,[c.ZSTD_c_windowLog]:16}})", raw)
     head = bytearray(dcx_head); struct.pack_into(">II", head, 0x1C, len(raw), len(comp))
     dcx = bytes(head) + comp
     dcx += b"\0" * (-len(dcx) % 16)
-    iv = bytes(16)  # comme le fichier d'origine ; le resultat est reproductible
+    iv = bytes(16)  # like the original file; the result is reproducible
     e = _aes("er", iv).encryptor()
     Path(path).write_bytes(iv + e.update(dcx) + e.finalize())
 
 def table(data):
-    """{ID : octets} d'une table, en lecture seule."""
+    """{ID: bytes} of a table, read-only."""
     count, = struct.unpack_from("<H", data, 0xA); t = [struct.unpack_from("<i4xqq", data, 0x40 + i * 24) for i in range(count)]
     return {i: data[p:p + t[1][1] - t[0][1]] for i, p, _ in t}
 
 class Param:
-    """Table de parametres : `rows` associe chaque ID a ses octets, modifiables."""
+    """Parameter table: `rows` maps each ID to its bytes, which can be changed."""
     def __init__(self, data):
         self.head = data[:0x40]
         count, = struct.unpack_from("<H", data, 0xA)
@@ -52,16 +52,16 @@ class Param:
         self.size = table[1][1] - table[0][1]
         self.end, = struct.unpack_from("<q", data, 0x10)
         self.gap = struct.unpack_from("<I", data, 0)[0] - self.end
-        self.tail = data[self.end:]; self.step = 1 if self.end % 8 else 8        # certaines tables ne completent pas a 8 octets
+        self.tail = data[self.end:]; self.step = 1 if self.end % 8 else 8        # some tables are not padded to 8 bytes
         names = {n - self.end for *_, n in table}
-        assert len(names) == 1, "noms de lignes non geres"
+        assert len(names) == 1, "row names not supported"
         self.name, = names
         self.rows = {i: bytearray(data[p:p + self.size]) for i, p, _ in table}
-        self.order = sorted if list(self.rows) == sorted(self.rows) else list          # PhantomParam n'est pas triee : garder son ordre
-        assert len(self.rows) == count, "IDs en double"
-        assert self.pack() == data, "table de parametres non reproduite a l'identique"
+        self.order = sorted if list(self.rows) == sorted(self.rows) else list          # PhantomParam is not sorted: keep its order
+        assert len(self.rows) == count, "duplicate IDs"
+        assert self.pack() == data, "parameter table not reproduced identically"
     def pack(self):
-        assert all(len(r) == self.size for r in self.rows.values()), "ligne d'une autre taille"
+        assert all(len(r) == self.size for r in self.rows.values()), "row of another size"
         start = 0x40 + 24 * len(self.rows)
         body = b"".join(bytes(self.rows[i]) for i in self.order(self.rows))
         end = start + len(body); end += -end % self.step
@@ -72,12 +72,12 @@ class Param:
         table = b"".join(struct.pack("<i4xqq", i, start + k * self.size, end + self.name) for k, i in enumerate(self.order(self.rows)))
         return bytes(head) + table + body + self.tail
     def add(self, new, source):
-        assert new not in self.rows, f"ID {new} deja utilise"
+        assert new not in self.rows, f"ID {new} already in use"
         self.rows[new] = bytearray(self.rows[source])
         return self.rows[new]
 
 def fmg_read(d):
-    assert d[2] == 2, "version FMG non geree"
+    assert d[2] == 2, "unsupported FMG version"
     groups, = struct.unpack_from("<i", d, 0xC)
     table, = struct.unpack_from("<q", d, 0x18)
     out = {}

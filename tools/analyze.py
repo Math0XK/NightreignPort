@@ -1,6 +1,6 @@
-"""Analyse les partsbnd extraits : contenu, materiaux absents d'Elden Ring, os.
+"""Analyzes the extracted partsbnd files: content, materials missing from Elden Ring, bones.
 
-  python analyze.py "<dossier Game d'Elden Ring>" <racine du projet>
+  python analyze.py "<Elden Ring's Game folder>" <project root>
 """
 import ctypes, json, re, struct, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -14,11 +14,11 @@ def oodle(gamedir):
     return f
 
 def undcx(f, data):
-    assert data[:4] == b"DCX\0" and data[0x28:0x2C] == b"KRAK", "compression inattendue"
+    assert data[:4] == b"DCX\0" and data[0x28:0x2C] == b"KRAK", "unexpected compression"
     raw, comp = struct.unpack_from(">II", data, 0x1C)
     buf = ctypes.create_string_buffer(raw)
     got = f(data[0x4C:0x4C + comp], comp, buf, raw, 1, 0, 0, None, 0, None, None, None, 0, 3)
-    assert got == raw, f"decompression incomplete ({got}/{raw})"
+    assert got == raw, f"incomplete decompression ({got}/{raw})"
     return buf.raw
 
 def wstr(b, o):
@@ -27,10 +27,10 @@ def wstr(b, o):
     return b[o:e].decode("utf-16-le")
 
 def bnd4(b):
-    assert b[:4] == b"BND4", "BND4 attendu"
+    assert b[:4] == b"BND4", "BND4 expected"
     count, = struct.unpack_from("<i", b, 0x0C)
     hsize, = struct.unpack_from("<q", b, 0x20)
-    assert hsize == 0x24 and b[0x30] == 1, f"variante BND4 non geree ({hsize:#x})"
+    assert hsize == 0x24 and b[0x30] == 1, f"unsupported BND4 variant ({hsize:#x})"
     for i in range(count):
         o = 0x40 + i * hsize
         size, _raw, off, fid, name = struct.unpack_from("<qqIiI", b, o + 8)
@@ -51,7 +51,7 @@ def main():
     def matbins(p): return {n.lower().removesuffix(".matbin") for _, n, _ in bnd4(undcx(f, p.read_bytes()))}
     er = set().union(*map(matbins, (root / "_work/er/material").glob("*.dcx")))
     nr = set().union(*map(matbins, (root / "_work/nr/material").glob("*.dcx")))
-    print(f"matbin : {len(er)} dans Elden Ring, {len(nr)} dans Nightreign")
+    print(f"matbin: {len(er)} in Elden Ring, {len(nr)} in Nightreign")
     def one(p):
         try:
             files = [(n, len(d), d if n.lower().endswith(".flver") else None) for _, n, d in bnd4(undcx(f, p.read_bytes()))]
@@ -60,20 +60,20 @@ def main():
     paths = sorted((root / "_work/nr/parts").glob("bd_m_*.dcx")) + sorted((root / "_work/er/parts").glob("bd_m_*.dcx"))
     with ThreadPoolExecutor(4) as ex: res = list(ex.map(one, paths))
     ref = {b for p, _, fl, _ in res if "er" in p.parts for x in fl for b in x["bones"]}
-    print("reference ER :", [(p.name, x["version"], len(x["bones"])) for p, _, fl, _ in res if "er" in p.parts for x in fl])
+    print("ER reference:", [(p.name, x["version"], len(x["bones"])) for p, _, fl, _ in res if "er" in p.parts for x in fl])
     report = {}
     for p, names, fl, err in res:
-        if err: print("ERREUR", p.name, err); continue
+        if err: print("ERROR", p.name, err); continue
         mats = {m for x in fl for m in x["materials"]}
         r = report[p.name.split(".")[0]] = dict(
-            fichiers=[n for n, _ in names], versions=sorted({x["version"] for x in fl}),
-            meshes=sum(x["meshes"] for x in fl), materiaux=len(mats),
-            absents_er=sorted(mats - er), introuvables=sorted(mats - er - nr), os=sorted({b for x in fl for b in x["bones"]}))
+            files=[n for n, _ in names], versions=sorted({x["version"] for x in fl}),
+            meshes=sum(x["meshes"] for x in fl), materials=len(mats),
+            missing_er=sorted(mats - er), not_found=sorted(mats - er - nr), bones=sorted({b for x in fl for b in x["bones"]}))
         if re.fullmatch(r"bd_m_(50\d\d|1000)", p.name.split(".")[0]):
-            print(p.name.split(".")[0], r["versions"], "mesh", r["meshes"], "mat", len(mats), "absents ER", len(r["absents_er"]),
-                  "introuvables", len(r["introuvables"]), "os", len(r["os"]), "hors ref", len(set(r["os"]) - ref), r["fichiers"])
-    (root / "_work/analyse.json").write_text(json.dumps(report, indent=1), "utf-8")
-    print(len(report), "fichiers analyses,", len({m for r in report.values() for m in r["absents_er"]}), "matbin a ajouter au total,",
-          len({m for r in report.values() for m in r["introuvables"]}), "introuvables")
+            print(p.name.split(".")[0], r["versions"], "mesh", r["meshes"], "mat", len(mats), "missing from ER", len(r["missing_er"]),
+                  "not_found", len(r["not_found"]), "bones", len(r["bones"]), "not in ref", len(set(r["bones"]) - ref), r["files"])
+    (root / "_work/analysis.json").write_text(json.dumps(report, indent=1), "utf-8")
+    print(len(report), "files analyzed,", len({m for r in report.values() for m in r["missing_er"]}), "matbin to add in total,",
+          len({m for r in report.values() for m in r["not_found"]}), "not_found")
 
 if __name__ == "__main__": main()

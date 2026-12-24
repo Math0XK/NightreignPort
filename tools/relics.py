@@ -1,7 +1,7 @@
-"""Reliques de Nightreign : quatre talismans par heros, vendus par des marchands de plus en plus lointains, et le reliquaire.
+"""Nightreign's relics: four talismans per hero, sold by merchants further and further away, and the grail.
 
-Appele par skills.py. Un talisman ne porte qu'un effet muet, BASE + 600 + rang : c'est le script (nightfarer.lua, partie 4 bis) qui en fait
-quelque chose, et seulement pour le heros concerne. Noms, descriptions et images viennent de Nightreign.
+Called by skills.py. A talisman only carries a mute effect, BASE + 600 + rank: the script (nightfarer.lua, part 4b) makes
+something of it, and only for the hero concerned. Names, descriptions and images come from Nightreign.
 """
 import re, struct
 from concurrent.futures import ThreadPoolExecutor
@@ -10,34 +10,34 @@ import regulation as reg
 from convert import read_bnd, write_bnd
 
 BASE = 9700000
-RELIC = BASE + 600                    # effet du talisman de rang k, soit 4 x (heros - 1) + palier (0 a 3)
-VESSEL, VESSEL_MARK = 7700000, BASE + 640      # objet (EquipParamGoods), et effet bref de son usage
-ITEM = lambda k: 7700000 + 10 * k     # EquipParamAccessory. L'inventaire du jeu perd les numeros a partir de 0x800000 (8388608)
+RELIC = BASE + 600                    # effect of the talisman of rank k, i.e. 4 x (hero - 1) + tier (0 to 3)
+VESSEL, VESSEL_MARK = 7700000, BASE + 640      # item (EquipParamGoods), and brief effect of its use
+ITEM = lambda k: 7700000 + 10 * k     # EquipParamAccessory. The game's inventory loses numbers from 0x800000 (8388608) on
 
-# Du plus faible au plus fort : (marchand, premiere ligne de son etalage dans ShopLineupParam, prix en runes)
-SHOPS = (("Necrolimbe, cote pres de l'eglise d'Elleh", 100575, 2000), ("Liurnia, sud", 100625, 6000),
-         ("Plateau Altus", 100750, 12000), ("Cimes des Geants", 100900, 25000))
+# From weakest to strongest: (merchant, first row of their stall in ShopLineupParam, price in runes)
+SHOPS = (("Limgrave, coast near the Church of Elleh", 100575, 2000), ("Liurnia, south", 100625, 6000),
+         ("Altus Plateau", 100750, 12000), ("Mountaintops of the Giants", 100900, 25000))
 KALE, VESSEL_PRICE = 100500, 1000
 
-# nom (AntiqueName), effet (AttachEffectName), malus. Les reliques sans nom propre prennent chacune celui d'une scene differente.
+# name (AntiqueName), effect (AttachEffectName), penalty. Relics without a name of their own each take that of a different scene.
 FLASK, STAMINA, HEALTH, GAUGE, HURT, AFFINITY, WEAK = 6840100, 8760200, 330801, 6840200, 340701, 8761100, 8810000
 RELICS = (
-    (11000, 7020000), (11002, 7032400), (102, 7010500), (11001, 7033200, GAUGE),            # Rodeur
-    (12002, 7012000), (12001, 7011000), (128, 6500100), (12000, 7011600, STAMINA),          # Gardien
-    (13001, 7280000), (13002, 7034700), (129, 7034600), (30029, 7270100, FLASK),            # Oeil percant
-    (14002, 7032700), (14001, 7010700), (14000, 7290000), (30020, 6500300, HEALTH),         # Duchesse
-    (15000, 7031300), (15002, 7090300), (111, 6500400), (30002, 7310000, AFFINITY),         # Forban
-    (16001, 7220000), (16002, 7011200), (120, 7010900), (30011, 7031200, HURT),             # Revenante
-    (110, 6500600), (17001, 7032800), (17002, 7034100), (30001, 7032900),                   # Anachorete ; le dernier porte son malus en lui
-    (18000, 7034500), (18002, 7011700), (119, 6500700), (30010, 7034400),                   # Executeur ; de meme
-    (19001, 7036300), (118, 7036500), (19000, 7036400), (30019, 6500800, WEAK),             # Erudit
-    (19050, 7036900), (19051, 7036800), (101, 7037300), (30028, 6500900, GAUGE))            # Fossoyeuse
+    (11000, 7020000), (11002, 7032400), (102, 7010500), (11001, 7033200, GAUGE),            # Wylder
+    (12002, 7012000), (12001, 7011000), (128, 6500100), (12000, 7011600, STAMINA),          # Guardian
+    (13001, 7280000), (13002, 7034700), (129, 7034600), (30029, 7270100, FLASK),            # Ironeye
+    (14002, 7032700), (14001, 7010700), (14000, 7290000), (30020, 6500300, HEALTH),         # Duchess
+    (15000, 7031300), (15002, 7090300), (111, 6500400), (30002, 7310000, AFFINITY),         # Raider
+    (16001, 7220000), (16002, 7011200), (120, 7010900), (30011, 7031200, HURT),             # Revenant
+    (110, 6500600), (17001, 7032800), (17002, 7034100), (30001, 7032900),                   # Recluse; the last one carries its penalty within
+    (18000, 7034500), (18002, 7011700), (119, 6500700), (30010, 7034400),                   # Executor; likewise
+    (19001, 7036300), (118, 7036500), (19000, 7036400), (30019, 6500800, WEAK),             # Scholar
+    (19050, 7036900), (19051, 7036800), (101, 7037300), (30028, 6500900, GAUGE))            # Undertaker
 ICONS = (19153, 19154, 19108, 19152, 19172, 19171, 19107, 21864, 19168, 19169, 19111, 19311, 19157, 19156, 19155, 19310, 19158, 19160, 19109, 19308,
          19175, 19176, 19110, 19309, 19105, 19165, 19166, 19304, 19161, 19163, 19106, 19305, 19183, 19102, 19182, 19306, 19180, 19181, 19104, 19307)
-VESSEL_NAME, VESSEL_ICON = 9650, 19008                 # Graal sacre de l'Arbre-Monde
+VESSEL_NAME, VESSEL_ICON = 9650, 19008                 # Sacred Erdtree Grail
 assert len(RELICS) == len(ICONS) == len(set(ICONS)) == len({r[0] for r in RELICS}) == len({r[1] for r in RELICS}) == 40
 
-ROOM = 260                            # place gardee dans la description du reliquaire pour la liste que la DLL y ecrit
+ROOM = 260                            # room kept in the grail's description for the list the DLL writes there
 VESSEL_TEXT = {
     "engus": ("Keeps up to three relics working once you take them off", "Use it while wearing relics: their effects remain once you take them off.\nIt holds three; a new one takes the place of the oldest. The relics must stay in your possession.\nUse it with no relic worn to empty it."),
     "frafr": ("Garde actives jusqu'à trois reliques que vous ne portez plus", "À utiliser en portant des reliques : leurs effets demeurent une fois retirées.\nIl en garde trois ; une nouvelle prend la place de la plus ancienne. Les reliques doivent rester en votre possession.\nL'utiliser sans relique portée le vide."),
@@ -56,16 +56,16 @@ VESSEL_TEXT = {
     "spaar": ("Mantiene activas hasta tres reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nGuarda tres; una nueva ocupa el lugar de la más antigua. Debes conservar las reliquias.\nÚsalo sin ninguna equipada para vaciarlo.")}
 
 def rows(files):
-    """Talismans, reliquaire et etalages. Chaque marchand possede une plage de 25 lignes dont une partie est libre : les notres s'y ajoutent, et
-    les Jumelles vierges les reprennent avec son grelot. Aucune ligne d'Elden Ring n'est modifiee."""
+    """Talismans, grail and stalls. Each merchant owns a range of 25 rows, part of which is free: ours are added there, and
+    the Twin Maiden Husks take them over with the merchant's bell bearing. No Elden Ring row is changed."""
     find = lambda k: next(f for f in files if f[1].replace("\\", "/").rsplit("/", 1)[-1] == k + ".param")
     names = ("EquipParamAccessory", "EquipParamGoods", "ShopLineupParam"); charms, goods, shop = (reg.Param(find(k)[2]) for k in names)
     groups = {struct.unpack_from("<h", r, 72)[0] for r in charms.rows.values()}; assert not groups & set(range(9700, 9740))
     for k in range(40):
         r = charms.add(ITEM(k), 1000); price = SHOPS[k % 4][2]
-        struct.pack_into("<i", r, 4, RELIC + k); struct.pack_into("<f", r, 12, 0.5); struct.pack_into("<3i", r, 20, 0, price // 10, 408000 + k)       # tri : le jeu ne range parmi les talismans que 400000 et la suite
+        struct.pack_into("<i", r, 4, RELIC + k); struct.pack_into("<f", r, 12, 0.5); struct.pack_into("<3i", r, 20, 0, price // 10, 408000 + k)       # sorting: the game only lists 400000 and up among talismans
         struct.pack_into("<H", r, 38, ICONS[k]); struct.pack_into("<h", r, 72, 9700 + k)
-    r = goods.add(VESSEL, 2070); assert struct.unpack_from("<i", r, 32)[0] == 7090       # la lanterne : un objet unique, qui ne s'use pas
+    r = goods.add(VESSEL, 2070); assert struct.unpack_from("<i", r, 32)[0] == 7090       # the lantern: a unique item that is not used up
     struct.pack_into("<2i", r, 4, VESSEL_MARK, -1); struct.pack_into("<i", r, 32, 7089); struct.pack_into("<i", r, 96, -1); struct.pack_into("<H", r, 48, VESSEL_ICON); struct.pack_into("<i", r, 76, -1)
     def sell(first, item, price, kind):
         i = next(i for i in range(first + 1, first + 25) if i not in shop.rows); r = shop.rows[i] = bytearray(shop.size)
@@ -77,14 +77,14 @@ def rows(files):
     for k, t in zip(names, (charms, goods, shop)): find(k)[2] = t.pack()
 
 def texts(root, undo, dcx):
-    """Noms et descriptions, dans toutes les langues : ceux de Nightreign, l'effet en tete comme sur les talismans d'Elden Ring."""
+    """Names and descriptions, in every language: Nightreign's, the effect first as on Elden Ring's talismans."""
     def one(folder):
         lang, src = folder.name, {}
         for f in sorted((root / f"_work/nr/msg/{lang}").glob("item*.dcx")):
             for i, _, d in read_bnd(a.undcx(undo, f.read_bytes()))[1]:
                 i = {403: 47, 405: 49, 409: 44, 419: 10}.get(i, i)
                 if i in (47, 49, 44, 10): src[i] = {k: v for k, v in reg.fmg_read(d).items() if v and v.strip()} | src.get(i, {})
-        line = lambda i: re.sub(r"\s*[(（][^)）]*[)）]\s*$", "", " ".join(src[44][i].split()))        # « (espadon uniquement) » : pas ici
+        line = lambda i: re.sub(r"\s*[(（][^)）]*[)）]\s*$", "", " ".join(src[44][i].split()))        # "(greatsword only)": not here
         names, infos, captions = {}, {}, {}
         for k, (name, effect, *curse) in enumerate(RELICS):
             says = [line(i) for i in (effect, *curse)]
@@ -95,7 +95,7 @@ def texts(root, undo, dcx):
         path = folder / "item_dlc02.msgbnd.dcx"; raw = path.read_bytes(); head, files = read_bnd(a.undcx(undo, raw))
         for f in files:
             if f[0] in want:
-                t = reg.fmg_read(f[2]); assert not any(t.get(k) for k in want[f[0]]), f"{lang} : texte deja utilise"
+                t = reg.fmg_read(f[2]); assert not any(t.get(k) for k in want[f[0]]), f"{lang}: text already in use"
                 f[2] = reg.fmg_write(f[2], t | want[f[0]]); assert reg.fmg_read(f[2]) == t | want[f[0]]
         packed = dcx(raw, write_bnd(head, files)); assert read_bnd(a.undcx(undo, packed))[1] == files; path.write_bytes(packed)
     with ThreadPoolExecutor(4) as pool: list(pool.map(one, sorted(p for p in (root / "mod/msg").iterdir() if p.is_dir())))

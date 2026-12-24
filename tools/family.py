@@ -1,31 +1,31 @@
-"""Famille de la Revenante : Helen, Frederick et Sebastian, avec les corps et les gestes de Nightreign.
+"""The Revenant's family: Helen, Frederick and Sebastian, with Nightreign's bodies and moves.
 
-Leurs modeles viennent de convert.py (c3709, c4349, c4961). Elden Ring lit les animations d'une creature cXXXY dans celles de
-cXXX0 : les gestes propres a la famille (series a002 ou a004, inutilisees par Elden Ring) sont ajoutes a ces fichiers, sans
-rien changer aux ennemis qui s'en servent. Leur intelligence est aussi celle de Nightreign, sous un numero a elle : celle d'Elden Ring ignore l'ordre « esprit d'un joueur » et laissait
-Sebastian immobile. Appele par skills.py.
+Their models come from convert.py (c3709, c4349, c4961). Elden Ring reads the animations of a creature cXXXY in those of
+cXXX0: the family's own moves (series a002 or a004, unused by Elden Ring) are added to these files, without
+changing anything for the enemies that use them. Their minds are Nightreign's too, under a number of their own: Elden Ring's ignores the "a player's spirit" order and left
+Sebastian motionless. Called by skills.py.
 """
 import re, struct
 from convert import write_bnd
 from mind import patch
 from moveset import Tae, convert_tae, leaf
 
-# creature d'origine, numero ici, jumelle d'Elden Ring, parente, archive des animations, serie de gestes, script d'action
+# original creature, number here, Elden Ring twin, parent, animation archive, move series, action script
 MEMBERS = (("c3703", "c3709", "c3703", "c3700", "c3700_div02", 4),
            ("c4340", "c4349", "c4340", "c4340", "c4340_div01", 2),
            ("c4961", "c4961", "c4960", "c4960", "c4960", 4))
-# intelligence : numero de Nightreign, numero ici, nom du but
+# mind: Nightreign's number, number here, name of the goal
 MINDS = {"c3709": (370300, 370390, "FootPage_370300"), "c4349": (434010, 434090, "PumpkinHead4Hummer434010"),
          "c4961": (496000, 496090, "Nightking_Kennzoku_Skeleton496000")}
-SPECIAL, STRIKE = 705100, 9700680                              # effets donnes a l'esprit present : son attaque speciale (technique ultime), un coup sur place
+SPECIAL, STRIKE = 705100, 9700680                              # effects given to the present spirit: its special attack (ultimate art), a hit on the spot
 
 def quoted(raw):
-    """Chaine Lua contenant exactement ces octets."""
+    """Lua string holding exactly these bytes."""
     escape = {10: "\\n", 13: "\\r", 34: '\\"', 92: "\\\\", 0: "\\000", 26: "\\026"}
     return '"' + "".join(escape.get(c) or chr(c) for c in raw) + '"'
 
 def mind(load, store, src, mod, er):
-    """Script d'intelligence de Nightreign, renumerote : celui des ennemis d'Elden Ring reste intact."""
+    """Nightreign's mind script, renumbered: the one of Elden Ring's enemies stays intact."""
     old, new, goal = MINDS[er]; a, b = str(old), str(new); assert len(a) == len(b)
     head, files = load(src / f"nr/script/{old}_battle.luabnd.dcx"); out = []
     for i, name, d in files:
@@ -38,9 +38,9 @@ def mind(load, store, src, mod, er):
     store(dest, src / f"er/script/{old}_battle.luabnd.dcx", write_bnd(head, out))
 
 def action(script, chain):
-    """Script d'action : celui de la jumelle, plus deux ordres donnes par un effet : l'attaque speciale, et frapper sur place pour relever un heros a
-    terre. `chain` : l'intelligence de Helen n'enchaine sa frenesie que sur un bruit qu'Elden Ring n'a pas ; son script le fait. Le script commun
-    (c9997) peut venir avant ou apres."""
+    """Action script: the twin's, plus two orders given by an effect: the special attack, and striking on the spot to revive a downed
+    hero. `chain`: Helen's mind only chains her frenzy on a noise Elden Ring does not have; her script does it. The common script
+    (c9997) may come before or after."""
     return (b"local f = loadstring(" + quoted(script).encode("latin1") + b', "family"); f()\n' + f'''local had, step, left = {{}}, 0, 0
 local function new(id) local now, was = env(1116, id) == TRUE, had[id]; had[id] = now; return now and not was end
 local function orders(old)
@@ -60,7 +60,7 @@ else setmetatable(_G, {{__newindex = function(t, k, v) if k == "Update" then v =
 '''.encode())
 
 def relocate(t, anim, src, delta, new):
-    """Bloc de l'animation `anim` de `src`, dont les octets ont ete copies `delta` plus loin a la fin de `t`, ou elle prend le numero `new`."""
+    """Block of animation `anim` of `src`, whose bytes were copied `delta` further at the end of `t`, where it takes number `new`."""
     d, o = t.d, src.anims[anim] + delta; q = lambda p: struct.unpack_from("<q", d, p)[0]
     def shift(p):
         if q(p) > 0: struct.pack_into("<q", d, p, q(p) + delta)
@@ -78,7 +78,7 @@ def relocate(t, anim, src, delta, new):
     t.anims[new] = o
 
 def merge(t, src, anims):
-    """Ajoute a `t` les animations de `src` ; `anims` : {numero dans src: numero dans t}."""
+    """Adds to `t` the animations of `src`; `anims`: {number in src: number in t}."""
     assert not set(anims.values()) & set(t.anims) and len(set(anims.values())) == len(anims)
     delta = t.append(bytes(src.d))
     for anim, new in anims.items(): relocate(t, anim, src, delta, new)
@@ -94,7 +94,7 @@ def merge(t, src, anims):
     for anim, new in anims.items(): assert times(again, new) == times(src, anim) and again.source(new) == src.source(anim), anim
 
 class Body:
-    """Evenements d'une creature : ses attaques existent presque toutes dans Elden Ring, sous la meme variante."""
+    """Events of a creature: almost all its attacks exist in Elden Ring, under the same variant."""
     def __init__(self, port, *variants):
         self.known = {j for v, j in port.moves if v in variants}; self.port, self.variants = port, variants
         self.sfx_events, self.effect, self.effect_file, self.lost = port.sfx_events, port.effect, port.effect_file, set()
@@ -104,7 +104,7 @@ class Body:
     def point(self, code): return code
 
 def build(load, save, port, src, mod):
-    """Complete les fichiers des creatures parentes et ecrit les scripts d'action."""
+    """Completes the files of the parent creatures and writes the action scripts."""
     for nr, er, twin, parent, box, group in MEMBERS:
         tae = lambda g: next(f for f in packs[g][1] if f[1].endswith(".tae"))
         packs = {g: load(src / f"{g}/chr/{parent}.anibnd.dcx") for g in ("er", "nr")}
@@ -122,4 +122,4 @@ def build(load, save, port, src, mod):
         target[1].sort(key=lambda f: f[0]); assert len({f[0] for f in target[1]}) == len(target[1])
         for name, b in {parent: packs["er"], box: target}.items(): save(mod / f"chr/{name}.anibnd.dcx", src / f"er/chr/{name}.anibnd.dcx", write_bnd(*b))
         (mod / f"action/script/{er}.hks").write_bytes(action((src / f"er/action/script/{twin}.hks").read_bytes(), er == "c3709")); mind(load, save, src, mod, er)
-        print(f"{er} : {len(wanted)} gestes, {len(motions)} animations, {dropped} evenements retires, attaques inconnues {sorted(body.lost)}")
+        print(f"{er}: {len(wanted)} moves, {len(motions)} animations, {dropped} events removed, unknown attacks {sorted(body.lost)}")

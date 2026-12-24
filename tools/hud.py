@@ -1,11 +1,11 @@
-"""Greffe dans l'affichage en jeu d'Elden Ring les elements propres a Nightreign : jauges rondes de la competence et de la technique
-ultime, melange de l'Anachorete, barres de vie et noms des esprits de la Revenante, jauge du heros a terre.
+"""Grafts Nightreign's own elements into Elden Ring's in-game display: round gauges of the skill and the ultimate
+art, the Recluse's mix, health bars and names of the Revenant's spirits, gauge of the downed hero.
 
-  python tools/hud.py "<Game d'Elden Ring>" <racine du projet>
+  python tools/hud.py "<Elden Ring's Game folder>" <project root>
 
-Lit _work/{er,nr}/menu ; ecrit mod/menu/01_000_fe.gfx et ajoute une planche d'images a mod/menu/{hi,low}/01_common (faites par
-portraits.py). Tout est sous un seul element, « NF », anime par la DLL (native/src/hud.rs) : le jeu ne le connait pas. Les animations
-d'apparition de Nightreign dependent de son code : chaque element est fige dans son etat stable, seules les jauges gardent leurs images.
+Reads _work/{er,nr}/menu; writes mod/menu/01_000_fe.gfx and adds an image sheet to mod/menu/{hi,low}/01_common (made by
+portraits.py). Everything is under a single element, "NF", animated by the DLL (native/src/hud.rs): the game does not know it. Nightreign's
+appearing animations depend on its code: each element is frozen in its steady state, only the gauges keep their frames.
 """
 import io, re, struct, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -16,23 +16,23 @@ from convert import read_bnd, write_bnd, tpf_read, tpf_write, compressor
 from portraits import tag, tags
 from skilldata import COCKTAILS
 
-WIDE = 4096                                                        # largeur de la planche
-GFX, SHEET, FIRST = "menu/01_000_fe.gfx", "SB_FE_NR", 2000        # ecran, planche, premier identifiant libre
+WIDE = 4096                                                        # width of the sheet
+GFX, SHEET, FIRST = "menu/01_000_fe.gfx", "SB_FE_NR", 2000        # screen, sheet, first free identifier
 SPRITE, SUBIMAGE, TEXT, SHAPES, PLACES = 39, 1009, 37, (2, 22, 32, 83), (26, 70)
-ICON = 76                                                          # image choisie par le code de Nightreign, 160 x 160
+ICON = 76                                                          # image chosen by Nightreign's code, 160 x 160
 SKILLS = [f"MenuIcon_{41150 + k}" for k in range(10)]
 ULTS = [f"MenuIcon_{41200 + k}" for k in range(11)]
 SPIRITS = ["MenuIcon_41401", "MenuIcon_41400", "MenuIcon_41402"]    # Helen, Frederick, Sebastian
 MIXES = [f"ItemIcon_{k - 1200:05}" for k in COCKTAILS]
-KEEP = {518, 529, 356, 349, 350, 436, 284, 259, 264, 269, 635, 354, 389, 390, 213, 214, 215, 216, 30, 32, 33, 34, 39, 45, 49}       # jauges et choix d'images : toutes les images
-LOOPS = {510, 513, 528, 533, 629, 36, 37, 42, 43, 47}                                  # effets : tournent d'eux-memes
-# (nom, sprite de Nightreign, position a l'ecran, images de l'icone)
+KEEP = {518, 529, 356, 349, 350, 436, 284, 259, 264, 269, 635, 354, 389, 390, 213, 214, 215, 216, 30, 32, 33, 34, 39, 45, 49}       # gauges and image choices: all the frames
+LOOPS = {510, 513, 528, 533, 629, 36, 37, 42, 43, 47}                                  # effects: they play by themselves
+# (name, Nightreign sprite, position on screen, icon frames)
 PARTS = (("Ult", 527, (960, 994), ULTS), ("Skill", 538, (834, 996.65), SKILLS), ("Mix", 638, (835, 997.4), [None, *MIXES]),
          ("Family", 359, (564, 926), SPIRITS), ("Stance", 369, (56, 766), SPIRITS), ("Rescue", 439, (904, 240), []))
 
-MARK, MARKS = 391, 4                                               # ScratchedPartsList, la croix d'Oeil percant sur ses cibles : un exemplaire par cible
+MARK, MARKS = 391, 4                                               # ScratchedPartsList, Ironeye's cross on his targets: one copy per target
 
-DIAL, DIALS = 51, 6                                                  # AnalyzeTarget, le cadran de l'Analyse sur chaque personnage observe
+DIAL, DIALS = 51, 6                                                  # AnalyzeTarget, the Analyse dial on each observed character
 
 def rect(d, o): return o + (5 + 4 * (d[o] >> 3) + 7) // 8
 def _bits(d, o, n): return int.from_bytes(d[o // 8:o // 8 + 9].ljust(9, b"\0"), "big") >> 72 - o % 8 - n & (1 << n) - 1
@@ -50,7 +50,7 @@ def matrix(sx, sy, x, y):
     b += "0" * (-len(b) % 8); return bytes(int(b[i:i + 8], 2) for i in range(0, len(b), 8))
 
 def read_place(code, d):
-    """Champs d'un PlaceObject, chacun garde tel quel."""
+    """Fields of a PlaceObject, each kept as is."""
     f, g, o = d[0], 0, 1
     if code == 70: g, o = d[1], 2
     p = {"depth": d[o:o + 2], "move": f & 1}; o += 2
@@ -62,7 +62,7 @@ def read_place(code, d):
     return p
 
 def write_place(p, was=None):
-    """Pose un element ; `was` : deja la a l'image d'avant, il est deplace sans etre recree (son contenu garde son etat)."""
+    """Places an element; `was`: already there at the previous frame, it is moved without being created again (its content keeps its state)."""
     keys = ("id", "m", "c", "ratio", "name", "clip"); f = was is not None
     if was is not None: p = {k: v for k, v in p.items() if k not in ("id", "name", "clip")} | ({"c": b"\0"} if "c" in was and "c" not in p else {})
     f |= sum(2 << k for k, n in enumerate(keys) if n in p)
@@ -71,7 +71,7 @@ def write_place(p, was=None):
     return tag(26, bytes([f]) + body)
 
 def frames(body):
-    """Images d'un sprite : pour chacune, {profondeur: champs}, et {etiquette: numero}."""
+    """Frames of a sprite: for each, {depth: fields}, and {label: number}."""
     now, out, labels = {}, [], {}
     for _, code, d, _ in tags(body, 4):
         if code in PLACES:
@@ -83,7 +83,7 @@ def frames(body):
     return out, labels
 
 def show(states):
-    """Sprite fait d'images completes : chacune ne pose que ce qui change."""
+    """Sprite made of complete frames: each only places what changes."""
     same = lambda x, y: x is not None and y is not None and all(x.get(n) == y.get(n) for n in ("id", "name", "clip", "g", "tail"))
     out, now = b"", {}
     for s in states:
@@ -108,7 +108,7 @@ class Graft:
             if code in (SPRITE, SUBIMAGE, TEXT, *SHAPES): self.defs[struct.unpack_from("<H", d)[0]] = code, d
     def new(self): self.next += 1; return self.next - 1
     def image(self, name, size):
-        """Image de la planche : son nom garde celui de Nightreign, prefixe pour ne pas rencontrer ceux d'Elden Ring."""
+        """Image of the sheet: its name keeps Nightreign's, prefixed so as not to meet Elden Ring's."""
         if name not in self.images:
             i, own = self.new(), b"MENU_NF_" + name.removeprefix("MENU_").encode(); self.images[name] = i
             self.out += tag(SUBIMAGE, struct.pack("<IHHH", i, 13, *size) + bytes([len(own)]) + own + bytes([len(own) + 4]) + own + b".tga")
@@ -130,19 +130,19 @@ class Graft:
             if i in KEEP | LOOPS: pass
             elif "Grayout" in labels: states = [states[labels.get("Normal", 0)], states[labels["Grayout"]]]
             elif "Loop" in labels: states = [states[labels["Loop"]]]
-            else: assert len(states) == 1, f"sprite {i} : {len(states)} images"
+            else: assert len(states) == 1, f"sprite {i}: {len(states)} frames"
             ids = {k: self.copy(k, done) for s in states for p in s.values() for k in struct.unpack("<H", p["id"])}
             states = [{k: {**p, "id": struct.pack("<H", ids[struct.unpack("<H", p["id"])[0]])} for k, p in s.items()} for s in states]
             new = self.sprite(states)
         else:
-            assert code != TEXT or d[rect(d, 2) + 1] & 0x80 and not d[rect(d, 2)] & 1, "police inattendue"
+            assert code != TEXT or d[rect(d, 2) + 1] & 0x80 and not d[rect(d, 2)] & 1, "unexpected font"
             new = self.new(); self.out += tag(code, struct.pack("<H", new) + d[2:])
         done[i] = new; return new
 
-CURSOR = 390                                                       # AbsorbElementCursor, viseur de l'Anachorete : apparition (2 a 29), pose (30 a 42), disparition (43 a 45) ; son contenu « Fade » a une image par element
+CURSOR = 390                                                       # AbsorbElementCursor, the Recluse's reticle: appearing (2 to 29), holding (30 to 42), disappearing (43 to 45); its "Fade" content has one frame per element
 
 def inside(d, id):
-    """Ajoute au viseur d'Elden Ring celui des elements : le jeu le place deja sur l'ennemi vise."""
+    """Adds the elements' reticle to Elden Ring's: the game already places it on the targeted enemy."""
     at = next(s for s, c, _, _ in tags(d, 4) if c == 1); return d[:at] + write_place(place(900, id, matrix(1, 1, 0, 0), "NF_Element")) + d[at:]
 
 def screen(er, nr, sizes):
@@ -150,7 +150,7 @@ def screen(er, nr, sizes):
     for k, (name, root, at, names) in enumerate(PARTS):
         done = {ICON: g.icon(names, sizes)} if names else {}
         parts[10 * k + 1] = place(10 * k + 1, g.copy(root, done), matrix(1, 1, *at), name)
-    (mark,), done = frames(g.defs[MARK][1])[0][0].values(), {}         # avec son halo
+    (mark,), done = frames(g.defs[MARK][1])[0][0].values(), {}         # with its halo
     for k in range(MARKS): parts[100 + k] = {**mark, "depth": struct.pack("<H", 100 + k), "id": struct.pack("<H", g.copy(struct.unpack("<H", mark["id"])[0], done)), "name": b"Mark_%d\0" % k}
     dial = g.copy(DIAL, {})
     for k in range(DIALS): parts[110 + k] = place(110 + k, dial, matrix(1, 1, 0, 0), f"Dial_{k}")
@@ -165,7 +165,7 @@ def screen(er, nr, sizes):
     assert done; struct.pack_into("<I", out, 4, len(out)); return bytes(out), sorted(g.images)
 
 def atlas(nr, undo):
-    """Images de Nightreign : {nom: (feuille, x, y, largeur, hauteur)} et les feuilles."""
+    """Nightreign images: {name: (sheet, x, y, width, height)} and the sheets."""
     where, pages = {}, {}
     for name in ("01_common_h", "21_common_dlc01_h"):
         for t in tpf_read(a.undcx(undo, (nr / f"menu/{name}.tpf.dcx").read_bytes()))[1]: pages[name, t[0]] = t[-1]
@@ -175,7 +175,7 @@ def atlas(nr, undo):
     return where, pages
 
 def pack(names, where, pages):
-    """Range les images sur une planche, par hauteur : (planche, [(nom, x, y, largeur, hauteur)])."""
+    """Lays the images out on a sheet, by height: (sheet, [(name, x, y, width, height)])."""
     opened, page, rows = {}, Image.new("RGBA", (WIDE, 2048)), []; x = y = line = 0
     for n in sorted(names, key=lambda n: (-where[n][4], n)):
         sheet, sx, sy, w, h = where[n]
@@ -190,7 +190,7 @@ def main():
     er, root = Path(sys.argv[1]), Path(sys.argv[2]); mod, undo, dcx = root / "mod", a.oodle(er), compressor(er); work = root / "_work"
     where, pages = atlas(work / "nr", undo); nr = (work / "nr" / GFX).read_bytes()
     out, names = screen((work / "er" / GFX).read_bytes(), nr, {k: v[3:] for k, v in where.items()})
-    wide = [n for n in names if where[n][3] > 2044]                  # barres etirees de 2890 pixels : coupees au milieu, elles sont unies
+    wide = [n for n in names if where[n][3] > 2044]                  # stretched bars of 2890 pixels: cut in the middle, they are plain
     for n in wide: s, x, y, w, h = where[n]; where[n] = (s, x + (w - 2040) // 2, y, 2040, h)
     page, rows = pack(names, where, pages); dds = io.BytesIO(); page.save(dds, "DDS", pixel_format="DXT5")
     (mod / GFX).write_bytes(out)
@@ -206,7 +206,7 @@ def main():
         for p, r, x in ((path, raw, tpf_write(head, textures)), (lay, lraw, write_bnd(lhead, files))):
             packed = dcx(r, x); assert a.undcx(undo, packed) == x; p.write_bytes(packed)
     with ThreadPoolExecutor(2) as pool: list(pool.map(sheet, ("hi", "low")))
-    page.save(work / "affichage.png")
-    print(f"affichage : {len(names)} images, {len(out)} octets")
+    page.save(work / "display.png")
+    print(f"display: {len(names)} images, {len(out)} bytes")
 
 if __name__ == "__main__": main()

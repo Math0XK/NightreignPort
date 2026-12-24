@@ -1,4 +1,4 @@
-//! Commandes d'essai, absentes de la version distribuee : se donner un objet, se rendre a un site de grace.
+//! Test commands, absent from the distributed version: get an item, go to a site of grace.
 use super::*;
 static BAG: AtomicUsize = AtomicUsize::new(0);
 static GIFT: AtomicUsize = AtomicUsize::new(0);
@@ -9,7 +9,7 @@ pub unsafe fn install(code: &[(*mut u8, usize)]) -> String {
     if let Some(p) = find(code, "8B 02 83 F8 0A") { GIFT.store(p as usize - 0x52, Relaxed) }
     if let Some(p) = find(code, "C3 ?? ?? ?? ?? ?? ?? 57 48 83 EC ?? 48 8B FA 44") { TRIP.store(p as usize + 2, Relaxed) }
     if let Some(p) = find(code, "48 83 3D ?? ?? ?? ?? 00 48 8B F9 0F 84 ?? ?? ?? ?? 48") { EVENTS.store(target(p.add(3)) + 1, Relaxed) }
-    format!("essai : {:x?}\n", [BAG.load(Relaxed), GIFT.load(Relaxed), TRIP.load(Relaxed), EVENTS.load(Relaxed)])
+    format!("trial: {:x?}\n", [BAG.load(Relaxed), GIFT.load(Relaxed), TRIP.load(Relaxed), EVENTS.load(Relaxed)])
 }
 pub unsafe fn gift(item: i32, count: i32) -> i32 {
     let (bag, at) = (BAG.load(Relaxed), GIFT.load(Relaxed)); if bag == 0 || at == 0 { return -1 } let m = *(bag as *const *mut u8); if m.is_null() { return -2 }

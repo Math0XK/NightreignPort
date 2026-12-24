@@ -1,5 +1,5 @@
-//! Competence et technique ultime aux touches de Nightreign : action + gachette gauche / droite a la manette, une touche chacune au clavier.
-//! L'acces rapide d'Elden Ring (bouton d'action tenu, Y par defaut) garde ces boutons pour lui : on les lit donc directement, sans rien changer a ce que le jeu recoit.
+//! Skill and ultimate art on Nightreign's keys: action + left / right trigger on a controller, one key each on the keyboard.
+//! Elden Ring's quick access (action button held, Y by default) keeps these buttons for itself: so we read them directly, without changing what the game gets.
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering::Relaxed};
 use std::sync::Mutex;
@@ -23,21 +23,21 @@ extern "system" {
     fn GetWindowThreadProcessId(window: *mut c_void, process: *mut u32) -> u32;
 }
 
-// Boutons choisis par le joueur dans le menu du jeu : action, competence d'arme, attaque puissante (numeros des touches dans ses textes).
-// Bits d'une manette XInput ; les gachettes en 0x10000 et 0x20000.
+// Buttons chosen by the player in the game menu: action, weapon skill, strong attack (key numbers in its texts).
+// Bits of an XInput controller; the triggers as 0x10000 and 0x20000.
 const NAMES: [(&str, i32); 14] = [("KG_R_D'", 0x1000), ("KG_R_R'", 0x2000), ("KG_R_L'", 0x4000), ("KG_R_U'", 0x8000), ("KG_L1'", 0x100), ("KG_R1'", 0x200),
     ("KG_L2'", 0x1_0000), ("KG_R2'", 0x2_0000), ("KG_L3'", 0x40), ("KG_R3'", 0x80), ("KG_L_U'", 1), ("KG_L_D'", 2), ("KG_L_L'", 4), ("KG_L_R'", 8)];
 const ICONS: [i32; 3] = [27, 25, 23];
 static CHOSEN: [AtomicI32; 3] = [AtomicI32::new(0x8000), AtomicI32::new(0x1_0000), AtomicI32::new(0x2_0000)];
 unsafe fn chosen(k: usize) -> i32 { CHOSEN[k].load(Relaxed) }
-/// Relit les boutons de temps en temps ; au clavier, le jeu montre d'autres images et les derniers boutons connus restent.
+/// Reads the buttons again now and then; on the keyboard, the game shows other images and the last known buttons remain.
 unsafe fn learn(s: &mut State, now: Instant) {
     if s.learnt.map_or(false, |t| now - t < Duration::from_secs(2)) { return }
     s.learnt = Some(now);
     for k in 0..3 { let icon = crate::hud::icon(ICONS[k]); if let Some((_, bit)) = NAMES.iter().find(|n| icon.contains(n.0)) { CHOSEN[k].store(*bit, Relaxed) } }
 }
 const PULLED: u8 = 60;
-const BUFFER: Duration = Duration::from_millis(350);      // un appui un peu trop tot compte encore, comme pour les attaques du jeu
+const BUFFER: Duration = Duration::from_millis(350);      // a press slightly too early still counts, as for the game's attacks
 pub static KEYS: [AtomicI32; 2] = [AtomicI32::new(b'T' as i32), AtomicI32::new(b'G' as i32)];
 static READ: AtomicUsize = AtomicUsize::new(0);
 
@@ -58,7 +58,7 @@ unsafe fn pad(s: &mut State, now: Instant) -> Pad {
     }
     let read = std::mem::transmute::<usize, Read>(READ.load(Relaxed));
     if let Some(k) = s.port { if read(k, &mut p) == 0 { return simulated(p) } s.port = None; p = Pad::default() }
-    // interroger un port vide est lent : n'en chercher un que de temps en temps
+    // polling an empty port is slow: only look for one now and then
     if s.sought.map_or(true, |t| now - t > Duration::from_secs(3)) {
         s.sought = Some(now);
         for k in 0..4 { if read(k, &mut p) == 0 { s.port = Some(k); break } }
@@ -74,7 +74,7 @@ unsafe fn poll(s: &mut State) {
     let bits = p.buttons as i32 | ((p.left > PULLED) as i32) << 16 | ((p.right > PULLED) as i32) << 17; let action = bits & chosen(0) != 0;
     for k in 0..2 {
         let trigger = bits & chosen(k + 1) != 0; let key = KEYS[k].load(Relaxed);
-        // action tenue, puis la gachette ; l'action peut ensuite etre relachee
+        // action held, then the trigger; action may be released afterwards
         let down = trigger && (action || s.since[k].is_some()) || front && key > 0 && GetAsyncKeyState(key) < 0;
         match (down, s.since[k]) {
             (true, None) => { s.since[k] = Some(now); s.fresh[k] = Some(now) }
@@ -84,19 +84,19 @@ unsafe fn poll(s: &mut State) {
     }
 }
 
-/// Duree d'appui en millisecondes, 0 si la touche n'est pas tenue.
+/// How long the key has been held in milliseconds, 0 if it is not.
 pub unsafe fn held(k: i32) -> i32 {
     let Ok(mut s) = STATE.lock() else { return 0 }; poll(&mut s);
     s.since[(k & 1) as usize].map_or(0, |t| (t.elapsed().as_millis() as i32).max(1))
 }
-/// 1 si un appui recent attend une reponse ; `used` le retire.
+/// 1 if a recent press is waiting for an answer; `used` removes it.
 pub unsafe fn asked(k: i32, used: bool) -> i32 {
     let Ok(mut s) = STATE.lock() else { return 0 }; poll(&mut s); let k = (k & 1) as usize;
     if used { s.fresh[k] = None }
     s.fresh[k].map_or(0, |t| (t.elapsed() < BUFFER) as i32)
 }
 
-/// Touche du fichier d'options : une lettre, un chiffre, F1 a F12, ou « none ».
+/// Key from the options file: a letter, a digit, F1 to F12, or "none".
 pub fn key(name: &str) -> Option<i32> {
     let n = name.to_ascii_uppercase(); let b = n.as_bytes();
     if n == "NONE" { return Some(0) }
@@ -104,24 +104,24 @@ pub fn key(name: &str) -> Option<i32> {
     n.strip_prefix('F').and_then(|x| x.parse::<i32>().ok()).filter(|x| (1..=12).contains(x)).map(|x| 0x6F + x)
 }
 
-#[cfg(not(feature = "essai"))]
+#[cfg(not(feature = "trial"))]
 fn simulated(p: Pad) -> Pad { p }
 
-// Essais : une manette simulee, vue par le jeu comme par nous.
-#[cfg(feature = "essai")]
+// Tests: a simulated controller, seen by the game as well as by us.
+#[cfg(feature = "trial")]
 static FAKE: AtomicI32 = AtomicI32::new(0);
-#[cfg(feature = "essai")]
+#[cfg(feature = "trial")]
 static REAL: AtomicUsize = AtomicUsize::new(0);
-#[cfg(feature = "essai")]
+#[cfg(feature = "trial")]
 fn simulated(mut p: Pad) -> Pad {
     let f = FAKE.load(Relaxed); if f == 0 { return p }
     p.buttons |= f as u16; if f & 0x1_0000 != 0 { p.left = 255 } if f & 0x2_0000 != 0 { p.right = 255 }
     if f & 0x4_0000 != 0 { p.sticks[1] = 32767 } p
 }
-/// Bits d'une manette XInput ; 0x10000 et 0x20000 : gachettes ; 0x40000 : stick gauche vers l'avant ; 0x80000 : seulement branchee.
-#[cfg(feature = "essai")]
+/// Bits of an XInput controller; 0x10000 and 0x20000: triggers; 0x40000: left stick forward; 0x80000: merely connected.
+#[cfg(feature = "trial")]
 pub fn simulate(bits: i32) -> i32 { FAKE.store(bits, Relaxed); REAL.load(Relaxed) as i32 }
-#[cfg(feature = "essai")]
+#[cfg(feature = "trial")]
 unsafe extern "system" fn feed(port: u32, out: *mut Pad) -> u32 {
     static PACKET: AtomicI32 = AtomicI32::new(1);
     let r = std::mem::transmute::<usize, Read>(REAL.load(Relaxed))(port, out);
@@ -129,8 +129,8 @@ unsafe extern "system" fn feed(port: u32, out: *mut Pad) -> u32 {
     if r != 0 { *out = Pad::default() }
     *out = simulated(*out); (*out).packet = (*out).packet.wrapping_add(PACKET.fetch_add(1, Relaxed) as u32); 0
 }
-/// Remplace la lecture de manette dans la table d'importation du jeu.
-#[cfg(feature = "essai")]
+/// Replaces the controller reading in the game's import table.
+#[cfg(feature = "trial")]
 pub unsafe fn intercept(base: *mut u8, protect: impl Fn(*mut c_void)) -> bool {
     let name: Vec<u16> = "XINPUT1_4.dll\0".encode_utf16().collect(); let module = GetModuleHandleW(name.as_ptr()); if module.is_null() { return false }
     let own = [GetProcAddress(module, b"XInputGetState\0".as_ptr()) as usize, GetProcAddress(module, 100 as *const u8) as usize];

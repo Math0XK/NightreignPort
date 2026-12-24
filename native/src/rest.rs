@@ -1,18 +1,18 @@
-//! Repos rapide : pres d'un site de grace decouvert, sans ennemi a cote, le heros est soigne et ses fioles sont remplies, sans s'asseoir.
+//! Quick rest: near a discovered site of grace, with no enemy around, the hero is healed and the flasks refilled, without sitting down.
 //!
-//! Quand on s'assoit, Elden Ring fait quatre choses l'une apres l'autre : faire revenir les ennemis, soigner, recharger, remplir les fioles.
-//! Seules les trois dernieres sont demandees ici, par la fonction du jeu qui les reunit ; s'asseoir reste le repos long, inchange.
+//! When you sit down, Elden Ring does four things in a row: bring enemies back, heal, recharge, refill the flasks.
+//! Only the last three are requested here, through the game function that gathers them; sitting down remains the long rest, unchanged.
 use super::*;
 
-pub static REFILL: AtomicUsize = AtomicUsize::new(0);         // (joueur, fioles au plus)
-pub static FLAGS: AtomicUsize = AtomicUsize::new(0);          // ce que le jeu retient de la partie
-pub static RAISED: AtomicUsize = AtomicUsize::new(0);         // (FLAGS, numero) -> vrai ou faux
-const GRACES: usize = 43;                                     // rang de la table des sites de grace
-const SITE: i32 = 1000;                                       // modele du personnage invisible que le jeu pose sur chaque site
+pub static REFILL: AtomicUsize = AtomicUsize::new(0);         // (player, flasks at most)
+pub static FLAGS: AtomicUsize = AtomicUsize::new(0);          // what the game remembers of the session
+pub static RAISED: AtomicUsize = AtomicUsize::new(0);         // (FLAGS, number) -> true or false
+const GRACES: usize = 43;                                     // rank of the table of sites of grace
+const SITE: i32 = 1000;                                       // model of the invisible character the game puts on each site
 const NEAR: f32 = 3.5;
 const LEAVE: f32 = 10.0;
 const DANGER: f32 = 15.0;
-const WILD: u8 = 6;                                           // betes sauvages, qui n'attaquent pas
+const WILD: u8 = 6;                                           // wild animals, which do not attack
 
 unsafe fn found(site: i32) -> bool {
     let (man, ask) = (FLAGS.load(Relaxed), RAISED.load(Relaxed)); if man == 0 || ask == 0 { return false } let man = *(man as *const *mut u8); if man.is_null() { return false }
@@ -22,9 +22,9 @@ unsafe fn found(site: i32) -> bool {
         .is_some_and(|r| { let flag = read(r, 4); flag > 0 && std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *const i32) -> bool>(ask)(man, &flag) })
 }
 
-/// Site ou le heros s'est repose en dernier sans s'en eloigner depuis, et quand.
+/// Site where the hero last rested without leaving it since, and when.
 static LAST: Mutex<Option<(i32, Instant)>> = Mutex::new(None);
-/// Rend 1 a l'instant ou le heros vient d'etre remis sur pied. Reste sur place et blesse de nouveau, il l'est encore, une fois le danger passe.
+/// Returns 1 at the instant the hero is restored. If they stay and get hurt again, they are restored again, once the danger is over.
 pub unsafe fn quick() -> i32 {
     let (go, Some(me), Ok(mut last)) = (REFILL.load(Relaxed), player(), LAST.lock()) else { return 0 }; if go == 0 { return 0 }
     let (Some(at), Some(life)) = (allies::place(me), vitality(me)) else { return 0 }; if *life <= 0 { return 0 }

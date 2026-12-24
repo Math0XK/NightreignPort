@@ -1,0 +1,65 @@
+character;outfit;nightreign_id;elden_ring_id;l_version;materials;materials_to_add;materials_not_found;bones;status
+Wylder;base;5000;5000;yes;7;7;0;245;checked in game
+Guardian;base;5010;5010;yes;5;5;0;251;checked in game
+Ironeye;base;5020;5020;yes;14;13;0;205;checked in game
+Ironeye;base;5025;5025;yes;5;5;0;195;not tested in game
+Duchess;base;5030;5030;yes;18;16;0;200;checked in game
+Duchess;base;5031;5031;yes;17;15;0;228;not tested in game
+Raider;base;5040;5040;yes;18;16;0;247;checked in game
+Revenant;base;5050;5050;yes;14;13;0;257;checked in game
+Recluse;base;5060;5060;yes;17;15;0;272;checked in game
+Executor;base;5070;5070;yes;8;7;0;215;checked in game
+Scholar;base;5080;5080;yes;17;16;0;203;checked in game
+Undertaker;base;5090;5090;yes;13;11;0;179;checked in game
+Wylder;variant;5100;5100;yes;8;8;0;241;not tested in game
+Guardian;variant;5110;5110;yes;8;8;0;284;not tested in game
+Ironeye;variant;5120;5120;yes;17;16;0;234;not tested in game
+Duchess;variant;5130;5130;yes;20;18;0;220;not tested in game
+Raider;variant;5140;5140;yes;16;14;0;295;not tested in game
+Revenant;variant;5150;5150;yes;16;15;0;272;not tested in game
+Recluse;variant;5160;5160;yes;19;17;0;212;not tested in game
+Executor;variant;5170;5170;yes;11;9;0;261;not tested in game
+Scholar;variant;5180;5180;yes;21;20;0;277;not tested in game
+Undertaker;variant;5190;5190;yes;17;15;0;259;not tested in game
+Wylder;variant;5200;5200;yes;9;9;0;206;not tested in game
+Guardian;variant;5210;5210;yes;9;9;0;293;not tested in game
+Ironeye;variant;5220;5220;yes;20;19;0;203;not tested in game
+Duchess;variant;5230;5230;yes;21;19;0;248;not tested in game
+Raider;variant;5240;5240;yes;15;13;0;287;not tested in game
+Revenant;variant;5250;5250;yes;12;11;0;293;not tested in game
+Recluse;variant;5260;5260;yes;23;21;0;293;not tested in game
+Executor;variant;5270;5270;yes;13;11;0;280;not tested in game
+Scholar;variant;5280;5280;yes;11;10;0;259;not tested in game
+Undertaker;variant;5290;5290;yes;15;13;0;233;not tested in game
+Wylder;variant;5300;5300;yes;8;8;0;246;not tested in game
+Guardian;variant;5310;5310;yes;8;8;0;258;not tested in game
+Ironeye;variant;5320;5320;yes;14;13;0;206;not tested in game
+Duchess;variant;5330;5330;yes;19;17;0;189;not tested in game
+Raider;variant;5340;5340;yes;17;15;0;265;not tested in game
+Raider;variant;5345;5345;yes;17;15;0;265;not tested in game
+Revenant;variant;5350;5350;yes;14;13;0;256;not tested in game
+Recluse;variant;5360;5360;yes;18;16;0;263;not tested in game
+Executor;variant;5370;5370;yes;9;8;0;216;not tested in game
+Scholar;variant;5380;5380;yes;18;17;0;204;not tested in game
+Undertaker;variant;5390;5390;yes;15;13;0;179;not tested in game
+Wylder;variant;5500;5500;yes;11;11;0;190;not tested in game
+Guardian;variant;5510;5510;yes;22;21;0;212;not tested in game
+Ironeye;variant;5520;5520;yes;16;16;0;144;not tested in game
+Duchess;variant;5530;5530;yes;21;19;0;194;not tested in game
+Raider;variant;5540;5540;yes;10;10;0;228;not tested in game
+Revenant;variant;5550;5550;yes;15;14;0;181;not tested in game
+Recluse;variant;5560;5560;yes;19;17;0;284;not tested in game
+Executor;variant;5570;5570;yes;10;10;0;148;not tested in game
+Scholar;variant;5580;5580;yes;16;15;0;191;not tested in game
+Undertaker;variant;5590;5590;yes;12;12;0;167;not tested in game
+Wylder;variant;5600;5600;yes;10;10;0;203;not tested in game
+Guardian;variant;5610;5610;yes;21;21;0;234;not tested in game
+Ironeye;variant;5620;5620;yes;18;17;0;167;not tested in game
+Duchess;variant;5630;5630;yes;10;10;0;161;not tested in game
+Raider;variant;5640;5640;yes;17;16;0;191;not tested in game
+Revenant;variant;5650;5650;yes;18;17;0;248;not tested in game
+Recluse;variant;5660;5660;yes;17;15;0;223;not tested in game
+Executor;variant;5670;5670;yes;10;10;0;156;not tested in game
+Scholar;variant;5680;5680;yes;8;8;0;198;not tested in game
+Undertaker;variant;5690;5690;yes;12;12;0;228;not tested in game
+Executor;beast (c0010);c0010;5971;yes;;;0;;checked in game
