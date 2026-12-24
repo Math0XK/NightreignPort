@@ -1,0 +1,4 @@
+# Memes fins de ligne chez tous les joueurs : le script du jeu est fabrique a partir de ces fichiers, et le resultat est compare.
+* text=auto eol=lf
+*.dll binary
+*.bat text eol=crlf

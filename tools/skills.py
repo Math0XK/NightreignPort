@@ -9,13 +9,14 @@ import re, struct, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import analyze as a
+import family
 import flver
 import regulation as reg
 import skilldata as sd
 import skillgraph as sg
 from convert import read_bnd, write_bnd, compressor
 from beast import CARRY
-from moveset import Tae, convert_tae, leaf
+from moveset import Tae, convert_tae, declare, leaf, selectors
 from tagfile import Tagfile
 
 CATS = dict(sg.SHIFT)          # 900-909 -> 290-299
@@ -59,8 +60,16 @@ def main():
         if new == 290: port.hook(t)
         if new == 297:                             # la bete remplace le corps du joueur : ne pas le faire disparaitre
             for anim in sd.BEAST_ANIMS: t.remove(anim, {at for at, kind, _ in t.events(anim) if kind == 193})
+        if new == 292:                             # l'onde du Tir unique suit la fleche de 0,45 s : la duree de son projectile parent (voir WAVES)
+            waves = [at for anim in t.anims for at, kind, p in t.events(anim) if kind == 2 and struct.unpack_from("<i", t.d, p + 8)[0] in map(sd.judge, sd.WAVES)]
+            assert len(waves) == 4; [t.delay(at, 0.45) for at in waves]
         assert f"a{new}.tae" not in known, "deja fait : relancer moveset.py d'abord"
         files.append([base + new, f"{folder}\\a{new}.tae", bytes(t.d)])
+    natives = {}
+    for cat in (0, 2, 3, 10, 12, 13, 14, 15, 16):  # sprint, saut mural, escalade, heros a terre : ajoutes aux tables d'Elden Ring
+        name = f"a{cat:02}.tae"; t, own = Tae(nr[name][2]), Tae(known[name][2]); port.hero = 0; want = sg.NATIVE & set(t.anims) - set(own.anims)
+        t.only(want); t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n
+        family.merge(own, t, sorted(want)); known[name][2] = bytes(own.d); natives[cat] = t
     spells = reg.table(next(f[2] for f in night_params if leaf(f[1]) == "Magic.param"))
     port.hero = 7
     for k, (cat, new) in enumerate(sg.CASTS.items()):
@@ -75,6 +84,9 @@ def main():
                 if s == slot: t.add(sg.CAST, when, when + 0.1, kind, what if kind == 67 else struct.pack("<8i", *((poly, 0, what, 0, 1 << 26) if kind == 2 else (0, 0, what, 1023, 0)), 0, 0, 0))
         tables[new] = t; assert f"a{new}.tae" not in known
         files.append([base + new, f"{folder}\\a{new}.tae", bytes(t.d)])
+    dagger = sd.Dagger(port); t, n = convert_tae(nr["a856.tae"][2], version, kinds, None, dagger); dropped += n; dagger.infuse(t)
+    tables[sg.DAGGER] = t; assert f"a{sg.DAGGER}.tae" not in known
+    files.append([base + sg.DAGGER, f"{folder}\\a{sg.DAGGER}.tae", bytes(t.d)])
     beast = sd.Beast(port)                         # la bete de l'Executeur
     t = Tae(next(f[2] for f in load(src / "nr/chr/c0010.anibnd.dcx")[1] if leaf(f[1]).lower() == "c0010.tae")); t.only(set(sg.BEAST_MOVES))
     t, n = convert_tae(bytes(t.d), version, kinds, None, beast); dropped += n
@@ -101,7 +113,7 @@ def main():
             m = re.fullmatch(r"a(\d{3})_(\d{6})\.hkx", leaf(f[1]).lower())
             if not m: continue
             old = int(m[1]) * 1000000 + int(m[2]); new = move(old); name = f"a{new // 1000000:03}_{new % 1000000:06}"
-            if new == old or name in motions: continue
+            if new == old and int(m[2]) not in sg.NATIVE or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
             files.append([1000000000 + new, f"{folder}\\{name}.hkx", f[2]]); motions.add(name); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # faites par beast.py sur des modeles de cette archive
@@ -112,7 +124,7 @@ def main():
 
     # animations jouables : fichier present, ou renvoi vers un fichier present
     playable, lost = set(motions), []
-    for cat, t in tables.items():
+    for cat, t in [*tables.items(), *natives.items()]:
         for anim in t.anims:
             kind, other = t.source(anim); other = other or cat * 1000000 + anim
             if kind == 0 and f"a{other // 1000000:03}_{other % 1000000:06}" in motions: playable.add(f"a{cat:03}_{anim:06}")
@@ -122,6 +134,9 @@ def main():
     # graphe
     graph = lambda b: next(f for f in b[1] if f[0] == 7000500)
     tag = Tagfile(graph(ours["c0000.behbnd"])[2])
+    own = selectors(tag)                           # Dague magique : dans les memes selecteurs que la Lame sacree, dont elle reprend le geste
+    declare(tag, own, {k: {f"a{sg.DAGGER}_{v[1]:06}": next(m for c, (_, m) in v[3].items() if c.startswith("a619"))} for k, v in own.items()
+                       if v[1] in tables[sg.DAGGER].anims and any(c.startswith("a619") for c in v[3])})
     report, fix = sg.graft(tag, Tagfile(graph(theirs["c0000.behbnd"])[2]), playable)
     graph(ours["c0000.behbnd"])[2] = tag.pack(); Tagfile(graph(ours["c0000.behbnd"])[2])
 
@@ -131,12 +146,16 @@ def main():
         (mod / f"{n}.dcx").write_bytes(packed); return f"{n:22} {len(packed) / 1e6:6.1f} Mo"
     with ThreadPoolExecutor(4) as pool: print(*pool.map(save, names), sep="\n")
     names_txt(root, fix); script(root)
+    def store(dest, like, plain):
+        packed = dcx(like.read_bytes(), plain); assert a.undcx(undo, packed) == plain; dest.write_bytes(packed)
+    family.build(load, store, port, src, root / "mod")
     body(load, dcx, src, mod)
-    effects = sd.effect_archive(port, [fs for _, fs in sfx["er"]], {leaf(f[1]).lower(): f for _, fs in sfx["nr"] for f in fs})
+    port.markers(); port.arrows(); port.shots(); port.family(); port.bagcraft(); port.traces()          # tout ce qui demande un visuel passe avant l'archive
+    effects = sd.effect_archive(port, [fs for _, fs in sfx["er"]], {leaf(f[1]).lower(): f for _, fs in sfx["nr"] for f in fs}, root / "_work/sfx")
     empty = src / "er/sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx"          # vide dans Elden Ring : rien a y remplacer
     plain = write_bnd(load(empty)[0], effects); dest = root / "mod/sfx" / empty.name; dest.parent.mkdir(exist_ok=True)
     dest.write_bytes(dcx(empty.read_bytes(), plain)); assert a.undcx(undo, dest.read_bytes()) == plain
-    port.markers(); port.arrows(); port.shots(); port.family(); port.pack(); reg.write(root / "mod/regulation.bin", head_dcx, head_bnd, params)
+    port.pack(); reg.write(root / "mod/regulation.bin", head_dcx, head_bnd, params)
     assert reg.read(root / "mod/regulation.bin", "er")[2] == params
     print(f"{len(effects)} fichiers d'effets visuels ({dest.stat().st_size / 1e6:.1f} Mo) ; lignes ajoutees : {port.added} ; absents de Nightreign : {sorted(port.lost)}")
     print("\n".join(report)); print(f"{added} animations ajoutees ; {dropped} evenements retires ; introuvables : {lost}")
@@ -155,12 +174,15 @@ def script(root):
     text += Path(__file__).with_name("nightfarer.lua").read_text("utf-8") + "\nend)\n"
     dest = root / "mod/action/script/c0000.hks"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(text.encode("latin1"))
 
+CLAW_TIPS = {1: (335, 0.9), 2: (336, 0.9)}       # point de la main: (point ajoute, metres) ; voir classes.TIPS
+
 def body(load, dcx, src, mod):
     """Corps du joueur : ajoute les points d'attache des objets de competence de Nightreign."""
     path = src / "er/chr/c0000.chrbnd.dcx"; head, files = load(path); model = files[0][2]
     files[0][2], _ = flver.add_points(model, load(src / "nr/chr/c0000.chrbnd.dcx")[1][0][2])
     beast = next(f[2] for f in load(src / "nr/chr/c0010.chrbnd.dcx")[1] if f[1].endswith(".flver"))
     files[0][2] = flver.add_points(files[0][2], beast, sd.BEAST_POINTS, CARRY)[0]          # points d'impact de la bete
+    files[0][2] = flver.reach(files[0][2], CLAW_TIPS)               # bout des griffes de la Revenante, main droite et main gauche
     assert flver.bone_names(files[0][2]) == flver.bone_names(model)
     (mod / "c0000.chrbnd.dcx").write_bytes(dcx(path.read_bytes(), write_bnd(head, files)))
 

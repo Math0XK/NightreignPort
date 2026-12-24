@@ -3,12 +3,14 @@
 Les animations designent une attaque par un numero (6xxx pour une competence, 7xxx pour une technique ultime) que le jeu
 traduit en ligne de BehaviorParam_PC. Elden Ring se sert deja de 6xxx et 7xxx : les notres deviennent 8xxx et 9xxx.
 """
+import re
 import struct
 from pathlib import Path
 import analyze as a
 import fxr
 import regulation as reg
-from convert import read_bnd, write_bnd
+from convert import SFX_MODELS, read_bnd, write_bnd
+from moveset import SHARED
 
 leaf = lambda p: p.replace("\\", "/").rsplit("/", 1)[-1]
 judge = lambda j: j + 2000 if 6000 <= j < 8000 else j           # numero vu par les animations
@@ -32,6 +34,13 @@ HAND = {5: 21, 6: 20, 7: 21}                                   # objet sans plac
 def scale(r, factor, plus=0):
     """Multiplicateurs de degats d'une ligne d'AtkParam : physique, magie, feu, foudre, sacre."""
     for o in (62, 64, 66, 68, 390): struct.pack_into("<H", r, o, int(struct.unpack_from("<H", r, o)[0] * factor + plus))
+
+# Les competences de Nightreign frappent avec une arme cachee, propre a chaque personnage ; ici c'est l'arme tenue qui donne la force.
+# Degats de base de Nightreign, tous elements confondus : (arme de depart, arme de la competence, arme de la technique ultime)
+FORCE = {1: (80, 65, 410), 2: (78, 150, 110), 3: (45, 70, 280), 4: (55, 70, 70), 5: (100, 90, 360),
+         6: (66, 40, 70), 7: (25, 25, 15), 8: (62, 61, 61), 9: (66, 65, 65), 10: (68, 65, 315)}
+# Les fleches de Nightreign n'ajoutent rien a la force de l'arc. Celles d'Elden Ring, si : BOW est la force moyenne d'un arc au fil du jeu.
+BOW = 130
 
 def limb(hero, code):
     """Point d'accroche d'Elden Ring pour celui, de Nightreign, d'un objet de competence."""
@@ -59,22 +68,29 @@ class Vfx:
         return bytes(head) + table + body + bytes(pad) + d[self.end:]
 
 # effets propres au mod, lus par nightfarer.lua
-BASE, ARMOR, BEAST = 9700000, 9500100, 9690000
+BASE, ARMOR, BEAST, LEVELS = 9700000, 9500100, 9690000, 90000000
 BEAST_VIEW = 1500                                               # ligne de LockCamParam reprise de Nightreign : 8,8 m derriere, 2,2 m de haut
 BEAST_POINTS = {n: 320 + k for k, n in enumerate((1, 2, 10, 11, 12, 13, 15, 16, 17, 30, 32, 91, 220, 235, 960))}   # points d'accroche de la bete : numeros libres du corps
 BEAST_ANIMS = (670000, 670010)                                  # Executeur : rugissement, puis attente
 COOLDOWN = (8, 13.5, 10, 12, 12, 0, 0, 0, 12, 14)             # secondes (HeroParam de Nightreign)
 
 ATTACK = (56, 60, 64, 68, 476)                                 # multiplicateurs d'attaque de SpEffectParam
-COCKTAILS = (8000, 8001, 8002, 8003, 8010, 8011, 8012, 8013, 8014, 8015, 8020, 8021, 8022, 8023); COCKTAIL_POWER = 4
+WAVES = (7105, 7131, 7145)                                    # tirs de l'onde du Tir unique
+COCKTAILS = (8000, 8001, 8002, 8003, 8010, 8011, 8012, 8013, 8014, 8015, 8020, 8021, 8022, 8023); COCKTAIL_POWER = 1.2
 # Icones d'etat ajoutees par portraits.py : competence (vive, puis grisee), technique ultime, elements absorbes
 SKILL_ICON, WAIT_ICON, ULT_ICON, ELEMENT_ICONS = 20800, 20810, 20820, (20831, 20832, 20833, 20834)
-GROUPS = (180, 166, 167, 168, 172)    # spCategory ou un effet remplace l'autre (seuls 100 a 174 et 180 le font), libres : competence, ultime, elements
+GROUPS = (180, 166, 167, 168, 172, 173)    # spCategory ou un effet remplace l'autre (seuls 100 a 174 et 180 le font), libres : competence, ultime, elements, epee maudite
 # effets de Nightreign que le script applique lui-meme
 SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003, 706010, 706011, 603060, 603061, 707051, 707060, 709000, 709001, 709002,
-                  709010, 709011, 709020, 709021, 709055, 709071, 709100, 709300, 705000, 705010, 705050)
+                  709010, 709011, 709020, 709021, 709055, 709071, 709100, 709300, 705000, 705010, 705050, 708110)
 
-TABLES = {"BehaviorParam_PC": reg.Param, "AtkParam_Pc": reg.Param, "Bullet": reg.Param, "SpEffectParam": reg.Param, "SpEffectVfxParam": Vfx}
+GHOST = 1000                                                     # ligne de PhantomParam, apres toutes les autres (table non triee)
+# NpcParam : vie, serie de gestes, et ce qui decrit le corps (taille, morceaux visibles, robustesse, objet porte)
+NPC_HP, NPC_EFFECT0, SPIRIT_BODY = 36, 76, ((20, 8), (236, 4), (330, 2), (334, 2), (340, 8), (610, 2), (632, 4), (680, 4))
+
+TABLES = {"BehaviorParam_PC": reg.Param, "AtkParam_Pc": reg.Param, "Bullet": reg.Param, "SpEffectParam": reg.Param, "SpEffectVfxParam": Vfx,
+          "AssetEnvironmentGeometryParam": reg.Param}
+THINGS, BULLET_TO_THING = {302000}, 204                            # objets du decor convertis (convert.thing) : la stele du Forban ; colonne de Bullet qui les cree
 
 class Port:
     sfx_events, hero = SFX_EVENTS, 0                           # hero : personnage dont on convertit les animations
@@ -82,6 +98,7 @@ class Port:
         find = lambda fs, k: next(f for f in fs if leaf(f[1]) == k + ".param")
         self.all, self.nr_files = er_files, nr_files; self.files = {k: find(er_files, k) for k in TABLES}
         self.er = {k: c(self.files[k][2]) for k, c in TABLES.items()}; self.nr = {k: c(find(nr_files, k)[2]) for k, c in TABLES.items()}
+        self.moves = {(get(r, 0), get(r, 4)) for r in reg.table(find(er_files, "BehaviorParam")[2]).values()}      # attaques des creatures
         for k, t in self.er.items():
             assert t.pack() == self.files[k][2], f"{k} : table non reproduite a l'identique"
         self.known_sfx, self.nr_sfx, self.sfx, self.lost, self.added = known_sfx, nr_sfx, set(), set(), {k: 0 for k in TABLES}
@@ -97,11 +114,17 @@ class Port:
         rows = self.er["SpEffectParam"].rows; src, model = self.nr["SpEffectParam"].rows[i], rows[0]
         r = rows[i] = bytearray(src[:len(model)])
         for a_, b in EFFECT_NEUTRAL: r[a_:b] = model[a_:b]
-        r[850] &= 0xBF
+        r[850] &= 0xBF; r[364] &= 0xEF                                   # le second, inconnu d'Elden Ring, y fige la duree de l'effet
         for o in EFFECT_TO_EFFECT:
             if get(r, o) > 0 and not self.effect(get(r, o)): struct.pack_into("<i", r, o, -1)
         for o in EFFECT_TO_VFX: self.vfx(get(r, o))
         return True
+
+    def borrow(self, i, new):
+        """Copie d'un effet de Nightreign sous un autre numero."""
+        rows = self.er["SpEffectParam"].rows; assert new not in rows; old = rows.pop(i, None); assert self.effect(i)
+        rows[new] = rows.pop(i)
+        if old is not None: rows[i] = old
 
     def vfx(self, i):
         if i <= 0 or i not in self.nr["SpEffectVfxParam"].rows or not self._new("SpEffectVfxParam", i, i): return
@@ -116,6 +139,16 @@ class Port:
             if get(r, o) > 0 and not self.effect(get(r, o)): struct.pack_into("<i", r, o, -1)
         for o in BULLET_TO_BULLET: self.bullet(get(r, o))
         for o in BULLET_TO_SFX: self.effect_file(get(r, o))
+        if get(r, BULLET_TO_THING) > 0 and not self.thing(get(r, BULLET_TO_THING)): struct.pack_into("<i", r, BULLET_TO_THING, -1)
+
+    def thing(self, i):
+        """Objet du decor cree par un projectile."""
+        table = "AssetEnvironmentGeometryParam"; rows = self.er[table].rows
+        if i in rows: return True
+        if i not in THINGS or not self._new(table, i, i): self.lost.add((table, i)); return False
+        r = rows[i] = bytearray(self.nr[table].rows[i]); like = rows[300001]        # la banniere de Radahn : creee par un projectile, elle aussi
+        r[8:12], r[14] = like[8:12], like[14]                                        # banque de sons et genre propres a Nightreign
+        return True
 
     def attack(self, i):
         new = atk_id(i)
@@ -124,6 +157,8 @@ class Port:
             rows = self.er["AtkParam_Pc"].rows; model = rows[600000010]      # une attaque de competence d'Elden Ring
             r = rows[new] = bytearray(self.nr["AtkParam_Pc"].rows[i][:len(model)])
             r[79] = model[79]; r[129] &= 0x7F; r[394] &= 0xEF; r[438:446] = model[438:446]; r[454:456] = model[454:456]
+            if 600000000 <= i < 800000000 and r[78] in (122, 123) and get(r, 62) | get(r, 66):
+                own, *arms = FORCE[owner(i)]; scale(r, arms[r[78] - 122] / own)
             struct.pack_into("<8h", r, 44, *(limb(owner(i), v) for v in struct.unpack_from("<8h", r, 44)))
             for o in ATK_TO_EFFECT:
                 if get(r, o) > 0 and not self.effect(get(r, o)): struct.pack_into("<i", r, o, -1)
@@ -158,8 +193,10 @@ class Port:
         nb, nu, na = (self.nr[t].rows for t in ("BehaviorParam_PC", "Bullet", "AtkParam_Pc"))
         eb, eu, ea = (self.er[t].rows for t in ("BehaviorParam_PC", "Bullet", "AtkParam_Pc"))
         kinds = [j for j in range(200) if 105000000 + j in nb and nb[105000000 + j][9] == 1]; n = 0; assert len(kinds) >= 12
-        weapons = reg.Param(next(f for f in self.all if leaf(f[1]) == "EquipParamWeapon.param")[2]).rows
-        for v in sorted({struct.unpack_from("<i", weapons[w], 4)[0] for w in weapons if 50000000 <= w < 52000000}):
+        weapons = reg.Param(next(f for f in self.all if leaf(f[1]) == "EquipParamWeapon.param")[2]).rows; kindred = {}
+        for w in weapons:
+            if 50000000 <= w < 52000000: kindred.setdefault(struct.unpack_from("<i", weapons[w], 4)[0], []).append(sum(struct.unpack_from("<4H", weapons[w], 200)))
+        for v, powers in sorted(kindred.items()):
             base = 100000300 + v * 1000
             if base not in eb or eb[base][9] != 1: continue
             shot, = struct.unpack_from("<i", eb[base], 12); hit, = struct.unpack_from("<i", eu[shot], 0)
@@ -171,7 +208,7 @@ class Port:
                 r[24:28] = eu[shot][24:28]
                 if hit in ea:
                     struct.pack_into("<i", r, 0, new); q = ea[new] = bytearray(ea[hit])
-                    scale(q, struct.unpack_from("<H", na[struct.unpack_from("<i", model, 0)[0]], 62)[0] / 100)
+                    scale(q, struct.unpack_from("<H", na[struct.unpack_from("<i", model, 0)[0]], 62)[0] / 100 * BOW / (BOW + sum(powers) / len(powers)))
                 q = eb[row] = bytearray(eb[base]); struct.pack_into("<i", q, 4, 600 + j); struct.pack_into("<i", q, 12, new)
         print(n, "tirs a l'arc")
 
@@ -184,7 +221,7 @@ class Port:
             if i in self.nr["Bullet"].rows: self.bullet(i); kind = 1
             elif i in self.nr["SpEffectParam"].rows: self.effect(i); out.append((slot, 67, struct.pack("<i", i))); continue
             else: i = self.attack(i); kind = 0
-            for new in set(self.er["AtkParam_Pc"].rows) - before:      # degats calcules sur le baton : comme un sort et non un coup
+            for new in set(self.er["AtkParam_Pc"].rows) - before:      # un sort profite du baton, pas un cocktail : voir aussi les effets 560
                 r = self.er["AtkParam_Pc"].rows[new]; scale(r, COCKTAIL_POWER)
             assert row not in self.er["BehaviorParam_PC"].rows; self.added["BehaviorParam_PC"] += 1
             r = self.er["BehaviorParam_PC"].rows[row] = bytearray(self.nr["BehaviorParam_PC"].rows[row_of(7300)]); r[9] = kind; struct.pack_into("<i", r, 12, i)
@@ -208,35 +245,84 @@ class Port:
         self.bullet(40000018)
         self.shot(0, 97000010, 40000018, [708000, 708020], i104=-1)              # Analyse : l'ennemi attaque moins et subit plus
         self.shot(1, 97000020, 10660000, [708031, 708041], i0=-1)                # Analyse, mode soutien (portee du Serment dore)
-        self.shot(2, 97000030, 10660000, [BASE + 362], i0=-1)                    # Confluence : une technique ultime eveille celle de la Fossoyeuse
-        self.shot(3, 97000040, 10660000, [705010, BASE + 331], i0=-1)            # Marche immortelle : les allies ne peuvent plus mourir
+        self.shot(2, 97000030, 10660000, [BASE + 362], i0=-1, f68=45.0)                    # Confluence : une technique ultime eveille celle de la Fossoyeuse
+        self.shot(3, 97000040, 10660000, [705000, BASE + 331], i0=-1, f68=30.0)            # Marche immortelle : les allies ne peuvent plus mourir
+        self.shot(5, 97000060, 10660000, [BASE + 350], i0=-1, f68=100.0)         # je suis debout
+        self.shot(6, 97000070, 10660000, [BASE + 351], i0=-1, f68=2.5)           # je suis a terre
+        self.shot(7, 97000080, 10660000, [BASE + 352], i0=-1, f68=3.0)           # je releve
         self.shot(4, 20000951)                                                   # spectres de Rosus, a defaut d'un second esprit
 
     def family(self):
-        """Revenante : Helen, Frederick et Sebastian sont des cendres d'esprit, avec les creatures d'Elden Ring correspondantes."""
+        """Revenante : Helen, Frederick et Sebastian. Corps et gestes de Nightreign (voir family.py), force d'une cendre d'esprit."""
         find = lambda k: next(f for f in self.all if leaf(f[1]) == k + ".param")
-        npc, buddy, stone, goods = (reg.Param(find(k)[2]) for k in ("NpcParam", "BuddyParam", "BuddyStoneParam", "EquipParamGoods"))
-        # ce qui distingue une cendre d'esprit de l'ennemi dont elle vient : valeur la plus frequente
-        spirits = {get(r, 8) for r in buddy.rows.values()}; pairs = [(npc.rows[i], npc.rows[i - 100000000]) for i in spirits if i > 100000000 and i in npc.rows and i - 100000000 in npc.rows]
-        change = {}
-        for o in range(npc.size):
-            values = [a_[o] for a_, b in pairs if a_[o] != b[o]]
-            if len(values) > 0.6 * len(pairs):
-                v = max(set(values), key=values.count)
-                if values.count(v) > 0.6 * len(pairs): change[o] = v
-        for k, (source, target, dx, dz) in enumerate(((None, 137030000, 2.0, 1.0), (43400000, 143400000, -3.0, 1.5), (None, 135004000, 1.0, 2.0))):
-            if source:
-                r = npc.rows[target] = bytearray(npc.rows[source])
-                for o, v in change.items(): r[o] = v
+        names = ("NpcParam", "NpcThinkParam", "BuddyParam", "BuddyStoneParam", "EquipParamGoods", "ChrModelParam")
+        npc, think, buddy, stone, goods, models = (reg.Param(find(k)[2]) for k in names)
+        night = {k: reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == k + ".param")) for k in ("NpcParam", "ChrModelParam")}
+        effects = self.er["SpEffectParam"].rows; spirit, mind = npc.rows[137030000], think.rows[137030000]      # Helen existe comme cendre dans Elden Ring
+        # aspect d'esprit : celui de Nightreign, pale et lumineux ; celui d'Elden Ring se voit a peine
+        ghost, looks = reg.Param(find("PhantomParam")[2]), self.er["SpEffectVfxParam"].rows; assert GHOST not in ghost.rows
+        ghost.rows[GHOST] = bytearray(reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == "PhantomParam.param"))[200])
+        # Elden Ring eclaire bien plus fort avec les memes valeurs : teintes de Nightreign, intensites reglees a l'oeil sur son rendu
+        struct.pack_into("<3f", ghost.rows[GHOST], 0, 0.4, 0.02, 0.9); struct.pack_into("<f", ghost.rows[GHOST], 52, 0.02); find("PhantomParam")[2] = ghost.pack()
+        r = effects[BASE + 353] = bytearray(effects[295000]); look = get(r, 368); struct.pack_into("<i", r, 368, BASE + 353)
+        looks[BASE + 353] = bytearray(looks[look]); struct.pack_into("<i", looks[BASE + 353], 128, GHOST)
+        for k, (body, twin, model, goal, dx, dz) in enumerate(((137030000, 37030000, 3709, 370300, 2.0, 1.0), (143400000, 43400000, 4349, 434010, -3.0, 2.0), (149610000, 49600000, 4961, 496000, -3.0, 0.1))):
+            new, src = 100000000 + model * 10000, night["NpcParam"][body]; r = npc.rows[new] = bytearray(npc.rows[twin])
+            for o in range(npc.size):                     # ce qui fait d'un ennemi une cendre d'esprit : Helen comparee a l'ennemi dont elle vient
+                if spirit[o] != npc.rows[37030000][o]: r[o] = spirit[o]
+            for o, n in SPIRIT_BODY: r[o:o + n] = src[o:o + n]
+            assert get(r, 528) == 295000; struct.pack_into("<i", r, 528, BASE + 353)
+            struct.pack_into("<I", r, NPC_HP, round(get(src, NPC_HP) * 2.1))
+            struct.pack_into("<i", r, NPC_EFFECT0, get(src, NPC_EFFECT0)); assert get(src, NPC_EFFECT0) in effects     # serie de gestes
+            m = think.rows[new] = bytearray(mind); struct.pack_into("<i", m, 8, goal)
+            if model not in models.rows: models.rows[model] = bytearray(models.rows[twin // 10000])
             row = buddy.rows[27000000 + 100000 * k] = bytearray(buddy.rows[22000000])
             n = 270000 + 1000 * k                         # l'objet, l'effet et l'esprit doivent porter le meme numero
-            struct.pack_into("<3i", row, 4, n, target, target if not source else source); struct.pack_into("<3f", row, 24, dx, dz, 0.0)
-            for t in (goods.rows, self.er["SpEffectParam"].rows): assert n not in t; t[n] = bytearray(t[220000])
+            struct.pack_into("<3i", row, 4, n, new, new); struct.pack_into("<3f", row, 24, dx, dz, 0.0)
+            for t in (goods.rows, effects):
+                for level in range(11):
+                    if 220000 + level in t: assert n + level not in t; t[n + level] = bytearray(t[220000 + level])
             struct.pack_into("<i", goods.rows[n], 4, n)
         # les steles d'invocation portent plus loin et ne demandent plus d'etre pres d'un lieu precis
         for i, r in stone.rows.items():
             if i: struct.pack_into("<i", r, 0, 1); struct.pack_into("<i", r, 8, 0); struct.pack_into("<h", r, 28, 999); struct.pack_into("<i", r, 32, 0)
-        for k, t in (("NpcParam", npc), ("BuddyParam", buddy), ("BuddyStoneParam", stone), ("EquipParamGoods", goods)): find(k)[2] = t.pack()
+        for k, t in zip(names, (npc, think, buddy, stone, goods, models)): find(k)[2] = t.pack()
+
+    def bagcraft(self):
+        """Artisanat de l'Erudit : un objet souvent utilise devient plus fort. Pour chaque objet et chaque niveau, une ligne LEVELS + 10 x objet
+        + niveau, que le jeu n'utilise jamais, donne a la DLL (bagcraft) l'effet ou le projectile a lancer et le nombre d'usages demande. Dans
+        Nightreign : 20 points par usage, seuils dans PlayerCommonParam (positions 564 a 599), sorte d'objet a la position 163."""
+        find = lambda fs, k: next(f for f in fs if leaf(f[1]) == k + ".param")
+        file = find(self.all, "EquipParamGoods"); goods = reg.Param(file[2]); night = reg.table(find(self.nr_files, "EquipParamGoods")[2])
+        common = find(self.nr_files, "PlayerCommonParam")[2]; at = struct.unpack_from("<q", common, 0x48)[0]
+        need = struct.unpack_from("<18h", common, at + 564); assert need[:4] == (120, 320, 40, 120), need
+        effects, er, nr, n = self.er["SpEffectParam"].rows, self.er, self.nr, 0
+        for i, r in night.items():
+            gain, sort = struct.unpack_from("<h", r, 216)[0], r[163]
+            if gain <= 0 or not 1 <= sort <= 9 or i not in goods.rows or get(goods.rows[i], 4) != get(r, 4): continue
+            first, thrown = get(r, 4), get(r, 184) not in nr["SpEffectParam"].rows
+            old = set(effects); here = struct.unpack_from("<f", effects[first], 8)[0] if not thrown and first in effects else 0
+            there = struct.unpack_from("<f", nr["SpEffectParam"].rows[first], 8)[0] if here and first in nr["SpEffectParam"].rows else 0
+            for level, (ref, points) in enumerate(((first, 0), (get(r, 184), need[2 * sort - 2]), (get(r, 192), need[2 * sort - 1])), 1):
+                if level > 1:
+                    if thrown: self.bullet(ref)
+                    else: self.effect(ref); self.volley(ref)
+                assert ref in er["Bullet" if thrown else "SpEffectParam"].rows, (i, level, ref)
+                row = goods.rows[LEVELS + 10 * i + level] = bytearray(goods.rows[i]); struct.pack_into("<2i", row, 4, ref, -(-points // gain))
+            if here > there > 0:                                       # l'effet dure plus longtemps dans Elden Ring : les niveaux aussi
+                for k in set(effects) - old:
+                    t = struct.unpack_from("<f", effects[k], 8)[0]
+                    if t >= there > 1: struct.pack_into("<f", effects[k], 8, t * here / there)
+            n += 1
+        file[2] = goods.pack(); print(n, "objets a niveaux")
+
+    def volley(self, i):
+        """Effet qui tire un projectile (champ 152) : au niveau 3, un objet sert aussi aux allies proches."""
+        rows, seen, own = self.er["SpEffectParam"].rows, set(), self.er["BehaviorParam_PC"]
+        while i > 0 and i in rows and i not in seen:
+            seen.add(i); shot = get(rows[i], 152); src = self.nr["BehaviorParam_PC"].rows
+            if shot > 0 and shot not in own.rows and shot in src: own.rows[shot] = bytearray(src[shot][:own.size]); self.bullet(get(own.rows[shot], 12))
+            i = get(rows[i], 292)
 
     def point(self, code): return limb(self.hero, code)
 
@@ -249,7 +335,7 @@ class Port:
 
     def markers(self):
         """Effets muets qui disent au script qui est le personnage, si la competence recharge et si un coup a porte."""
-        rows = self.er["SpEffectParam"].rows; assert not any(BASE <= i < BASE + 1000 for i in rows)
+        rows = self.er["SpEffectParam"].rows; assert not any(BASE <= i < BASE + 353 or BASE + 358 <= i < BASE + 1000 for i in rows)
         self.effect(700500); model = rows[700500]                      # un effet permanent sans aucune action
         def add(k, seconds=-1.0, source=model, **fields):
             """Champs : f<position>=reel, i<position>=entier."""
@@ -267,11 +353,25 @@ class Port:
         r = add(300, source=rows[320800]); struct.pack_into("<i", r, 0, -1); struct.pack_into("<if", r, 372, BASE + 301, 0)
         struct.pack_into("<i", r, 376, 1); struct.pack_into("<f", r, 8, struct.unpack_from("<f", rows[320800], 8)[0])
         for i in SCRIPT_EFFECTS: self.effect(i)
+        for i, new in SHARED.items(): self.borrow(i, new)
+        for k in (340, 341): add(k, 0.9, source=rows[8541], f220=0.0, H342=464)                                                  # chute sans degats, a toute hauteur
+        # releve : « un allie est debout », « un allie est a terre tout pres », « un allie me releve » ; ne visent jamais celui qui les envoie
+        for k, seconds in ((350, 8.0), (351, 0.8), (352, 0.25)): r = add(k, seconds); r[351] &= ~1; r[364] &= ~4
+        add(358, 1.2)                                                                               # corps a terre : vu par la DLL de ses allies
+        add(332, 0.0, f156=100.0)                                                                   # la fin : plus de vie
         # competences
         add(310, 0.5); struct.pack_into("<i", self.er["Bullet"].rows[40000019], 96, BASE + 310)    # grappin accroche
         for k in range(7): add(320 + k, 1.0, **power(k or 0.01))                                    # Repetition : coups a rejouer
         scale(self.er["AtkParam_Pc"].rows[800000150], 0, 75)
-        for k in range(1, 6): add(390 + k, 4.0, i0=20422, **power(1 + 0.04 * k))                    # Transe : attaques enchainees
+        # Marquage d'Oeil percant : dans Nightreign le moteur pose la marque lui-meme (17 s). Ici c'est un effet de l'attaque : 10 % de degats
+        # recus en plus ; la DLL (brand) compte les blessures et brise la marque
+        r = add(385, 17.0, **{f"f{o}": 1.1 for o in (*range(28, 56, 4), 464)}); r[364] = 1
+        struct.pack_into("<i", self.er["AtkParam_Pc"].rows[atk_id(600000110)], 28, BASE + 385)
+        wave = self.er["BehaviorParam_PC"].rows                                                      # l'onde du Tir unique : son projectile parent, vide, ne la lache pas
+        for j in WAVES: r = wave[row_of(judge(j))]; struct.pack_into("<i", r, 12, get(self.er["Bullet"].rows[get(r, 12)], 104))
+        # Transe : 35 % de degats en moins et 10 % d'attaque en plus, 8 s ou 15 s (amelioree) ; encore 10 % apres quatre coups
+        for k, i, seconds, g in ((391, 709050, 8.0, 2), (392, 709050, 15.0, 2), (393, 709051, 15.0, 3)):
+            self.borrow(i, BASE + k); r = rows[BASE + k]; struct.pack_into("<f", r, 8, seconds); struct.pack_into("<2i", r, 292, -1, -1); r[364] = 7; group(r, g)
         # Aspects du Creuset : la tenue de la bete, deux fois plus de vie, 30 % des degats recus, ne meurt pas (707110 et 707115 de Nightreign)
         self.effect(707115); assert rows[707115][16:20] == struct.pack("<f", 2.0)
         r = add(370, 45.0, source=rows[707115], i0=20406, i368=BASE + 370, i372=-1, i396=-1, **{f"f{o}": 0.3 for o in (*range(28, 56, 4), 464)}); group(r, 2)
@@ -282,27 +382,83 @@ class Port:
         struct.pack_into("<i", r, 32, BEAST); r[47] |= 1                                                        # tenue portee ; armes cachees
         for k, icon in enumerate(ELEMENT_ICONS, 1):
             for slot in range(3): group(add(400 + 10 * slot + k, i0=icon), 2 + slot)
-        # Communion : le lien entre ennemis n'existe pas dans Elden Ring ; les ennemis lies subissent davantage de degats, et les coups soignent
-        self.effect(708161); add(532, 0.0, f156=-3.0)
-        for o in (*range(28, 56, 4), 464): struct.pack_into("<f", rows[708161], o, 1.25)
+        # Traces laissees sur un ennemi par un degat elementaire, que l'Anachorete absorbe (voir traces) ; la derniere remplace l'autre
+        # (dans Nightreign elle ne s'efface jamais d'elle-meme : ici dix heures, car la DLL efface une trace en vidant son temps restant)
+        for k in range(1, 5): group(add(480 + k, 36000.0), 0); rows[BASE + 480 + k][364] = 1       # sur l'ennemi de qui frappe
+        # Communion : les ennemis marques par cet effet partagent leurs blessures (DLL, share) ; les frapper soigne
+        # Nightreign pose un effet tres bref (708160) qui se change en marque de 20 s (708161). Elden Ring efface aussitot cette marque :
+        # c'est donc le premier qui dure
+        self.effect(708160); struct.pack_into("<f", rows[708160], 8, 20.0); struct.pack_into("<i", rows[708160], 292, -1)
+        # Boule des personnages lies : 708110 sur l'Erudit et ses allies ; les ennemis lies ont la meme (708100 de Nightreign)
+        self.effect(708110); struct.pack_into("<H", rows[708110], 342, 0)                          # etat inconnu d'Elden Ring
+        rows[708160][368:372], rows[708160][396:400] = rows[708110][368:372], rows[708110][396:400]
+        rows[708160][364], rows[708110][364] = 1, 6                                                # cibles : 1 ennemi, 2 allie, 4 soi
+        self.bullet(30908010); r = self.er["Bullet"].rows[30908010]; assert get(r, 116) <= 0       # le projectile de la Communion pose les deux
+        struct.pack_into("<i", r, 116, 708110)
+        # Nightreign ne pose ces effets que sur qui porte deja un etat (champ 696) : 624, permanent chez la Revenante (705012), et 2222, celui
+        # des lies. Elden Ring ne connait ni l'un ni l'autre et les refusait ; le projectile ou le script choisit deja qui les recoit.
+        for k in (705000, 705010, 705022, 708130): self.effect(k); rows[k][696:700] = bytes(4); rows[k][364] = 7
+        # Epee maudite : chaque parade pose 5, 15 ou 20 points selon le coup (le script les compte), la lame se revele a 50 et la frappe
+        # la remet au repos : 707052 remplace 707051, ce qu'Elden Ring ne fait que dans certains groupes
+        for k in (707051, 707052, 707053, 707055, 707056): self.effect(k)
+        for k in (707053, 707055, 707056): r = rows[k]; r[696:700] = bytes(4); struct.pack_into("<2f", r, 8, 0.15, 0.0); struct.pack_into("<i", r, 372, -1)
+        struct.pack_into("<i", rows[707052], 292, -1); struct.pack_into("<i", rows[707051], 372, -1)
+        for k in (707051, 707052): group(rows[k], 5); rows[k][320:324] = rows[BASE + 1][320:324]
+        add(532, 0.0, f156=-3.0)
+        for t in range(1, 11): add(560 + t, 12.0, **power(1 + 0.18 * t))      # cocktails : ils suivent le niveau, comme un baton ameliore
         # passifs : effet porte par l'armure, ou applique par le script
-        add(330, 1.6, source=rows[705050], i368=-1, i396=-1); add(331, 0.0, f156=-50.0);                                                                 # Sixieme sens : soin
-        add(380, 20.0, i0=20406, i184=12, **power(1.15))                                            # Tenacite
+        for k in (330, 333): add(k, 1.5, source=rows[705050], i368=-1, i396=-1)          # ne pas mourir : deux effets qui se relaient
+        add(331, 0.0, f156=-50.0);                                                                 # Sixieme sens : soin
+        add(380, 20.0, i0=20406, i184=15, **power(1.2))                                            # Tenacite
         passive = [0] * 11
         passive[3] = add(403 + 60, source=rows[311000], i0=-1) and BASE + 463                      # Vision d'aigle
         self.effect(703520); assert rows[703520][500:504] == struct.pack("<f", 0.5); passive[4] = 703520     # Pose grandiose : endurance
         passive[5] = 704300                                                                         # Hargne guerriere
         passive[6] = add(466, source=rows[350300], i0=-1, i780=BASE + 361) and BASE + 466; add(361, 0.3); add(362, 4.0)      # Necromancie : ennemi tue
-        craft = add(469, source=rows[312300 if 312300 in rows else 322100], i0=-1); craft[312:316] = bytes(x | y for x, y in zip(rows[322100][312:316], rows[322200][312:316]))
-        for o in ATTACK: struct.pack_into("<f", craft, o, 1.3)
-        passive[9] = BASE + 469                                                                     # Artisanat
         file = next(f for f in self.all if leaf(f[1]) == "EquipParamProtector.param"); armor = reg.Param(file[2])
         for n in range(1, 11): struct.pack_into("<3i", armor.rows[ARMOR + 10000 * (n - 1)], 40, BASE + n, BASE + 300, passive[n] or -1)
         struct.pack_into("<3i", armor.rows[BEAST + 100], 40, BASE + 8, BASE + 300, -1)
         file[2] = armor.pack()
 
+    def traces(self):
+        """Chaque attaque ou arme a element laisse une trace. Multiplicateurs tous egaux : l'element est celui de l'arme."""
+        get16 = lambda r, o: struct.unpack_from("<H", r, o)[0]; count = [0, 0, 0]; sort = {}
+        def mark(r, power, slots):
+            e = max(range(4), key=lambda k: power[k]); free = [o for o in slots if get(r, o) <= 0]
+            if power[e] > 0 and free: struct.pack_into("<i", r, free[0], BASE + 481 + e); return 1 + e
+            return 0
+        for i, r in self.er["AtkParam_Pc"].rows.items():
+            by = [get16(r, o) for o in (64, 66, 68, 390)]; own = [get16(r, o) for o in (82, 84, 86, 392)]
+            sort[i] = mark(r, own if any(own) else by if len({get16(r, 62), *by}) > 1 and sum(v > 0 for v in by) == 1 else [0] * 4, ATK_TO_EFFECT)
+            count[0] += sort[i] > 0
+        for r in self.er["Bullet"].rows.values():                      # un projectile ne pose que ses propres effets, pas ceux de son attaque
+            e = sort.get(get(r, 0), 0); count[2] += e > 0 and mark(r, [k == e - 1 for k in range(4)], BULLET_TO_EFFECT) > 0
+        file = next(f for f in self.all if leaf(f[1]) == "EquipParamWeapon.param"); weapons = reg.Param(file[2])
+        for r in weapons.rows.values(): count[1] += mark(r, [get16(r, o) for o in (202, 204, 206, 396)], (68, 72, 76)) > 0
+        file[2] = weapons.pack(); print(f"traces d'element : {count[0]} attaques, {count[2]} projectiles, {count[1]} armes")
+
     def pack(self):
         for k, t in self.er.items(): self.files[k][2] = t.pack()
+
+class Dagger:
+    """Dague magique de la Duchesse : un coup propre a sa dague (variante 150 ici, 117 dans Nightreign), puis la lame reste infusee."""
+    sfx_events, VARIANT = SFX_EVENTS, (117, 150)
+    def __init__(self, port):
+        self.port = port; self.effect, self.effect_file, self.point = port.effect, port.effect_file, port.point; port.hero = 4
+        for k, i in enumerate((880, 881, 882, 883)): port.borrow(i, BASE + 354 + k)          # numeros pris dans Elden Ring
+        rows = port.er["SpEffectParam"].rows
+        for k in (354, 356): struct.pack_into("<i", rows[BASE + k], 296, BASE + k + 1)
+    def behaviour(self, j):
+        old, new = (300000000 + 1000 * v + j - 3000 for v in self.VARIANT); port = self.port
+        rows = port.er["BehaviorParam_PC"].rows; assert new not in rows
+        r = rows[new] = bytearray(port.nr["BehaviorParam_PC"].rows[old]); assert r[9] == 0
+        struct.pack_into("<2i", r, 0, self.VARIANT[1], j - 3000); struct.pack_into("<i", r, 12, port.attack(get(r, 12))); return j
+    def infuse(self, t):
+        n = 0
+        for anim in t.anims:
+            for _, kind, p in t.events(anim):
+                if kind == 331: struct.pack_into("<i", t.d, p, {880: BASE + 354, 882: BASE + 356}[struct.unpack_from("<i", t.d, p)[0]]); n += 1
+        assert n == 2
 
 class Beast:
     """Ce dont se servent les animations de la bete (creature c0010) : attaques du corps, projectiles et points d'accroche. Dans Nightreign
@@ -359,9 +515,10 @@ class Beast:
         t.remove(anim, {at for at, kind, _ in t.events(anim) if kind == 150}); t.add(anim, 0.0, 60.0, 150, struct.pack("<4i", BEAST_VIEW, 0, 0, 0))
         t.add(anim, 0.0, 60.0, 710, bytes((1, 1)) + bytes(14))
 
-def effect_archive(port, er_binders, nr_files):
+def effect_archive(port, er_binders, nr_files, models):
     """Archive d'effets : les FXR ajoutes, leurs listes, et les textures et modeles qu'Elden Ring n'a pas."""
     have = {leaf(f[1]).lower() for b in er_binders for f in b}
+    moved = {f"s{k:05}": (k, v, (models / f"s{v:05}.flver").read_bytes()) for k, v in SFX_MODELS.items()}
     todo, out = set(port.sfx), {}
     while todo:
         i = todo.pop(); name = f"f{i:09}.fxr"; new = fxr.convert(nr_files[name][2]); out[name] = new
@@ -369,7 +526,11 @@ def effect_archive(port, er_binders, nr_files):
             if sub > 0 and port.effect_file(sub) and sub in port.sfx and f"f{sub:09}.fxr" not in out: todo.add(sub)
         listing = nr_files[f"f{i:09}.ffxreslist"][2]; out[f"f{i:09}.ffxreslist"] = listing
         for line in listing.decode("ascii").split():
-            stem = line.lower().rsplit(".", 1)[0]
+            stem = leaf(line).lower().rsplit(".", 1)[0]
+            if stem in moved and line.lower().endswith(".sib"):
+                old, k, data = moved[stem]; out[name], n = fxr.renumber(new, old, k); assert n, (name, old); new = out[name]
+                out[f"s{k:05}.flver"] = data; at = re.escape(line.encode()); swap = line[:-9].encode() + f"{k:05}".encode() + line[-4:].encode()
+                listing = out[f"f{i:09}.ffxreslist"] = re.sub(at, lambda _: swap, listing); continue
             for n in (stem + ".tpf", stem + ".flver", stem + ".anibnd"):
                 if n in nr_files and n not in have: out[n] = nr_files[n][2]
     folders = {"fxr": ("effect", 0), "tpf": ("tex", 100000), "flver": ("model", 200000), "anibnd": ("hkx", 300000), "ffxreslist": ("ResourceList", 400000)}

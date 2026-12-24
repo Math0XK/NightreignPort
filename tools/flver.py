@@ -60,6 +60,55 @@ def own_space(d):
         struct.pack_into("<h", out, p + 30, bone)
     return bytes(out)
 
+def hold_place(d, code):
+    """Point d'accroche `code` d'un squelette : (os qui le porte, position, quaternion) dans le repere de cet os."""
+    import numpy as np
+    d = own_space(d); count, at = tables(d)["dummy"]
+    p = next(at + 64 * i for i in range(count) if struct.unpack_from("<h", d, at + 64 * i + 28)[0] == code)
+    move, z, y = (np.array(struct.unpack_from("<3f", d, p + o)) for o in (0, 16, 32)); z, y = z / np.linalg.norm(z), y / np.linalg.norm(y)
+    x = np.cross(y, z); x /= np.linalg.norm(x); y = np.cross(z, x)
+    return bone_names(d)[struct.unpack_from("<h", d, p + 44)[0]], move, np.column_stack((x, y, z))
+
+def hang(d, last, bone, move, turn):
+    """Suspend a l'os `bone` du personnage un modele joint a une arme « soudee au squelette » (WepAbsorpPosParam, isSkeletonBind). Pour ces armes
+    le jeu ignore les points d'accroche : chaque os suit celui du personnage qui a le meme nom, et un modele qui n'en a aucun reste aux pieds.
+    Deux os que rien n'utilise, juste apres les os 0 a `last`, deviennent les premiers : `bone`, puis NF_Hold, qui porte la place dans la main."""
+    import numpy as np
+    out, t, names = bytearray(d), tables(d), bone_names(d); count, at = t["bone"]; new = {i: i + 2 for i in range(last + 1)} | {last + 1: 0, last + 2: 1}
+    assert not any(struct.unpack_from("<h", d, at + 128 * i + 28)[0] in (last + 1, last + 2) for i in range(count))
+    moved = lambda v: new.get(v, v)
+    for i, j in new.items(): out[at + 128 * j:at + 128 * j + 128] = d[at + 128 * i:at + 128 * i + 128]
+    def rest(i, move, m):                                    # rotation X, puis Z, puis Y
+        z = np.arcsin(np.clip(m[1, 0], -1, 1)); angles = np.arctan2(-m[1, 2], m[1, 1]), np.arctan2(-m[2, 0], m[0, 0]), z
+        struct.pack_into("<3f", out, at + 128 * i, *move); struct.pack_into("<3f", out, at + 128 * i + 16, *angles); struct.pack_into("<3f", out, at + 128 * i + 32, 1, 1, 1)
+    rest(0, -turn.T @ move, turn.T); rest(1, move, turn)     # au repos, les deux s'annulent : le modele ne bouge pas
+    for i, name in enumerate((bone, "NF_Hold")):
+        p, = struct.unpack_from("<i", out, at + 128 * i + 12); room = len(names[last + 1 + i]); assert len(name) <= room
+        out[p:p + 2 * room] = name.encode("utf-16le").ljust(2 * room, b"\0")
+    links = []
+    for i in range(count):
+        p = at + 128 * i; up, child = struct.unpack_from("<2h", out, p + 28); after, before = struct.unpack_from("<2h", out, p + 44)
+        up, child, after, before = (moved(v) if v >= 0 else -1 for v in (up, child, after, before))
+        if i == 0: up, child, after, before = -1, 1, -1, -1
+        elif i == 1: up, child, after, before = 0, 2, -1, -1
+        elif i == 2: up, after, before = 1, -1, -1
+        struct.pack_into("<2h", out, p + 28, up, child); struct.pack_into("<2h", out, p + 44, after, before); links.append((up, child, after, before, i, 0))
+    end = t["end"][1]; a, b = struct.unpack_from("<2h", out, end); assert a == b == count
+    for start in struct.unpack_from("<2i", out, end + 4):
+        for i, x in enumerate(links): struct.pack_into("<4h2i", out, start + 16 * i, *x)
+    for i in range(t["dummy"][0]):
+        for o in (30, 44):
+            v, = struct.unpack_from("<h", out, t["dummy"][1] + 64 * i + o); struct.pack_into("<h", out, t["dummy"][1] + 64 * i + o, moved(v))
+    data, = struct.unpack_from("<i", d, 12)
+    for m in range(t["mesh"][0]):
+        q = t["mesh"][1] + 48 * m; struct.pack_into("<i", out, q + 16, moved(struct.unpack_from("<i", d, q + 16)[0])); n, ids = struct.unpack_from("<2i", d, q + 40)
+        for k in struct.unpack_from(f"<{n}i", d, ids):
+            _, layout, stride, size, _, _, _, off = struct.unpack_from("<8i", d, t["buffer"][1] + 32 * k); members, _, _, mo = struct.unpack_from("<4i", d, t["layout"][1] + 16 * layout)
+            start = next(x[1] for x in (struct.unpack_from("<5i", d, mo + 20 * j) for j in range(members)) if x[3] == BONE and x[2] == 17)
+            for b in range(4):
+                s = slice(data + off + start + b, data + off + size * stride, stride); out[s] = bytes(map(moved, d[s]))
+    return bytes(out)
+
 def add_points(d, other, points=None, carry={}):
     """Ajoute au squelette `d` (sans maillage) les points d'accroche que `other` a en plus, sur les os du meme nom.
     Avec `points`, `other` est une autre creature : {point: numero a lui donner} (sous 1000 : au-dela, c'est une arme), et `carry` donne l'os qui porte chacun."""
@@ -87,6 +136,16 @@ def add_points(d, other, points=None, carry={}):
     struct.pack_into("<i", out, 12, struct.unpack_from("<i", d, 12)[0] + len(new)); struct.pack_into("<i", out, 0x14, count + len(ids))
     return bytes(out[:end] + new + out[end:]), ids
 
+def reach(d, points):
+    """Ajoute a un squelette des points au bout d'un os : {point existant a l'origine de l'os: (numero, longueur)}, dans le sens de l'os (son axe x)."""
+    import hkx
+    other = bytearray(own_space(d)); count, at = tables(other)["dummy"]
+    for i in range(count):
+        p = at + 64 * i; ref, = struct.unpack_from("<h", other, p + 28)
+        if ref in points: struct.pack_into("<3f", other, p, points[ref][1], 0, 0)
+    # own_space a mis chaque point dans le repere de son os : l'os de reference est donc deja le bon
+    return add_points(d, bytes(other), {k: v[0] for k, v in points.items()})[0]
+
 def streams(d, t, mesh):
     """Attributs d'un maillage : liste de (semantique, index, type, taille, donnees)."""
     data, = struct.unpack_from("<i", d, 12)
@@ -102,17 +161,6 @@ def streams(d, t, mesh):
             for b in range(size): raw[b::size] = d[data + off + start + b: data + off + count * stride: stride]
             out.append((sem, idx, kind, size, bytes(raw)))
     return out
-
-def flatten(d):
-    """Modele sans surface visible (tous ses sommets au meme point), qui garde ses os et ses points d'accroche."""
-    t, out = tables(d), bytearray(d); data, = struct.unpack_from("<i", d, 12)
-    for k in range(t["buffer"][0]):
-        _, layout, stride, count, _, _, _, off = struct.unpack_from("<8i", d, t["buffer"][1] + k * 32)
-        members, _, _, mo = struct.unpack_from("<4i", d, t["layout"][1] + layout * 16)
-        for _, start, kind, sem, _ in (struct.unpack_from("<5i", d, mo + j * 20) for j in range(members)):
-            if sem == 0 and kind == 2:
-                for v in range(count): out[data + off + v * stride + start:data + off + v * stride + start + 12] = bytes(12)
-    return bytes(out)
 
 def bone_count(by, count):
     """Nombre d'os distincts cites par un maillage. Elden Ring dimensionne sa table d'os avec cette valeur, ecrite dans

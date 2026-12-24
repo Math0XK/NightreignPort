@@ -136,6 +136,27 @@ def skeleton(model, name, bones):
     f.replace(pose, b"".join(struct.pack("<12f", *t, 0, *q, *k, 0) for _, _, t, q, k in bones), n)
     return f.pack()
 
+def bones(d):
+    """Os d'un fichier de squelette, sous la forme attendue par skeleton()."""
+    f = Packed(d); s = f.at(f.pointer(f.at(f.pointer(f.container() + 0x18)))); parents, items, rest = (f.pointer(s + o) for o in (0x20, 0x30, 0x40)); out = []
+    for i in range(f.items[items][2]):
+        a, n = f.items[f.pointer(f.at(items) + 16 * i)][1:]; v = struct.unpack_from("<12f", f.data, f.at(rest) + 48 * i)
+        out.append((bytes(f.data[a:a + n - 1]).decode(), struct.unpack_from("<h", f.data, f.at(parents) + 2 * i)[0], v[:3], v[4:8], v[8:11]))
+    return out
+
+def later(d, k):
+    """Animation dont les os ont recule de `k` places dans le squelette."""
+    f = Packed(d); link = f.at(f.pointer(f.at(f.pointer(f.container() + 0x38)))); o, n = f.items[f.pointer(link + 0x28)][1:]; assert n
+    f.put(f"{n}h", o, *(v + k for v in struct.unpack_from(f"<{n}h", f.data, o)))
+    return f.pack()
+
+def quaternion(m):
+    """Rotation d'une matrice 3 x 3."""
+    w = max(0.0, 1 + m[0][0] + m[1][1] + m[2][2]) ** 0.5 / 2
+    if w > 1e-3: return (m[2][1] - m[1][2]) / 4 / w, (m[0][2] - m[2][0]) / 4 / w, (m[1][0] - m[0][1]) / 4 / w, w
+    x, y, z = (max(0.0, (1 + m[i][i]) / 2) ** 0.5 for i in range(3)); big = max((x, 0), (y, 1), (z, 2))[1]
+    return tuple(v if i == big or m[big][i] >= 0 else -v for i, v in enumerate((x, y, z))) + (0.0,)
+
 def pose(d):
     """Os d'un FLVER, sous la forme attendue par skeleton()."""
     t, names, out = flver.tables(d), flver.bone_names(d), []

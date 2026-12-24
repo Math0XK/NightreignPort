@@ -52,22 +52,24 @@ class Param:
         self.size = table[1][1] - table[0][1]
         self.end, = struct.unpack_from("<q", data, 0x10)
         self.gap = struct.unpack_from("<I", data, 0)[0] - self.end
-        self.tail = data[self.end:]
+        self.tail = data[self.end:]; self.step = 1 if self.end % 8 else 8        # certaines tables ne completent pas a 8 octets
         names = {n - self.end for *_, n in table}
         assert len(names) == 1, "noms de lignes non geres"
         self.name, = names
         self.rows = {i: bytearray(data[p:p + self.size]) for i, p, _ in table}
+        self.order = sorted if list(self.rows) == sorted(self.rows) else list          # PhantomParam n'est pas triee : garder son ordre
         assert len(self.rows) == count, "IDs en double"
         assert self.pack() == data, "table de parametres non reproduite a l'identique"
     def pack(self):
+        assert all(len(r) == self.size for r in self.rows.values()), "ligne d'une autre taille"
         start = 0x40 + 24 * len(self.rows)
-        body = b"".join(bytes(self.rows[i]) for i in sorted(self.rows))
-        end = start + len(body); end += -end % 8
+        body = b"".join(bytes(self.rows[i]) for i in self.order(self.rows))
+        end = start + len(body); end += -end % self.step
         body += b"\0" * (end - start - len(body))
         head = bytearray(self.head)
         struct.pack_into("<I", head, 0, end + self.gap); struct.pack_into("<H", head, 0xA, len(self.rows))
         struct.pack_into("<q", head, 0x10, end); struct.pack_into("<q", head, 0x30, start)
-        table = b"".join(struct.pack("<i4xqq", i, start + k * self.size, end + self.name) for k, i in enumerate(sorted(self.rows)))
+        table = b"".join(struct.pack("<i4xqq", i, start + k * self.size, end + self.name) for k, i in enumerate(self.order(self.rows)))
         return bytes(head) + table + body + self.tail
     def add(self, new, source):
         assert new not in self.rows, f"ID {new} deja utilise"
