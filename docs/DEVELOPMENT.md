@@ -1,0 +1,64 @@
+# How it is made
+
+*[Back to the overview](../README.md)*
+
+## In short
+- `tools/install.py` reads both games' archives, converts what the mod needs into `_work/new`, compares the result with
+  `docs/fingerprints.json`, then replaces `mod/`. Nothing is written to the game folders, and nothing is sent anywhere.
+- me3 loads `mod/`, Seamless Co-op and the companion DLL, as described in `NightreignPort.me3`; `NightreignPort-solo.me3` is the
+  same without Seamless Co-op, with its own save file.
+- The player's script is Elden Ring's, unchanged, followed by `tools/nightfarer.lua`, which draws on Nightreign's own functions.
+- The companion DLL (`native/`, Rust) answers what the script cannot ask the game. It finds addresses by pattern: if a game update moves one, only
+  the feature concerned turns off.
+
+## Making a release
+1. Change the version in `native/Cargo.toml` (the title screen shows it) and complete `CHANGELOG.md`.
+2. Run `native/build.ps1`, which refuses a DLL containing a folder of your computer.
+3. Run `python tools/install.py --seal`, which records the new fingerprints.
+4. Commit, then make the ZIP: `git archive --format=zip --prefix=NightreignPort/ -o NightreignPort-X.Y.Z.zip HEAD`.
+5. Extract it in a new folder and run `1-install.bat` there: it must end with "All ... files are identical".
+6. Go through [the tests](TESTING.md).
+
+`native/build.ps1 -Trial` builds a DLL with test commands (teleport, items, simulated controller): never distribute it.
+
+## Tools (Python 3.12+)
+- `tools/install.py`: runs all the others. `--seal` (for the author) records the fingerprints of the result in `docs/fingerprints.json`.
+- `tools/extract.py`: reads the game archives without writing to them. The keys come from the game executable and the paths from
+  `tools/paths.txt`; to explore other files, put the [BinderKeys](https://github.com/JKAnderson/BinderKeys) lists in `tools/keys/`,
+  renamed `nr_<archive>.txt` and `er_<archive>.txt`.
+- `tools/analyze.py`: lists the materials missing from Elden Ring and the bones of each outfit.
+- `tools/convert.py`: converts outfits (`mod/parts`, `mod/material`), replaces the shaders missing from Elden Ring and adds the shared
+  textures; `convert.py ... sfx`: effect models; `convert.py ... aeg302_000`: the stela.
+- `tools/flver.py`: rewrites meshes the way Elden Ring lays them out (used by `convert.py`).
+- `tools/portraits.py`: adds the character illustrations to the class selection screen (`mod/menu`). Run it before `classes.py`.
+- `tools/classes.py`: adds the characters to the starting classes (stats, outfit, weapons, texts in 15 languages); writes
+  `mod/regulation.bin` and `mod/msg`. The 12 original classes are unchanged.
+- `tools/beast.py`: turns creature c0010 (the beast) into outfit 5971 and player animations; then run `convert.py ... 5971`.
+- `tools/moveset.py`: Nightreign movesets; `tools/skills.py`: skills, ultimates and passives (rules in `skilldata.py`, animation graph in
+  `skillgraph.py`, game script in `nightfarer.lua`). Run in this order: `moveset.py`, `classes.py`, `skills.py`.
+- `tools/hkx.py`, `tools/tagfile.py`, `tools/fxr.py`: skeletons and animations, behaviour graph, visual effects.
+- `tools/hud.py`: gauges, the Recluse's cocktail, spirit health bars; `tools/title.py`: title screen lettering.
+- `tools/relics.py`: relics, Grail and their merchants (used by `skills.py`).
+- `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds.
+- `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows,
+  the Grail, the spells carried by staffs. It needs
+  [Rust](https://rustup.rs); `native/build.ps1` compiles it and puts it in `natives/Nightfarer/`.
+- `tools/regulation.py`: reads and writes `regulation.bin` and the texts (needs Node.js 22.15+).
+
+## Added IDs
+For hero n (1 = Wylder), class c = 11 + n: `CharaInitParam` 3000+c, 3100+2c, 3101+2c; `BaseChrSelectMenuParam` 2000+c;
+`CharMakeMenuListItemParam` 100200+c; `EquipParamProtector` 9500100+10000(n-1); texts 288100+c and 298000+c; images `MENU_Ch_13` to
+`MENU_Ch_22` (`imageId` 17+n).
+Items (`EquipParamGoods`): 270000 to 274010 (the Revenant's spirits) and 90000000 + 10 x item + level (Scholar), all new; the game's own are
+not changed in the files, because Seamless Co-op uses them.
+
+Skills: `SpEffectParam` 9700000 to 9700544 (540 to 544: Nightreign effects whose number Elden Ring already uses); `Bullet` 97000010 to
+97000050, 97100000+ (arrows), 97200000+ (beast); `AtkParam`: Nightreign's +200000000, 880000000+ for the beast; behaviours: Nightreign's
+6xxx/7xxx moved to 8xxx/9xxx, arrows 600-799, beast 9900-9918; `LockCamParam` 1500; `EquipParamProtector` 9690000 to 9690300; visual effect
+9700370; effect icons 20801 to 20834; animations a289 to a299, a382 to a396; attach points 320 to 336 and 998; `PhantomParam` 1000;
+`SwordArtsParam` 1056; `WepAbsorpPosParam` 3 to 11; texts 273000 and 274000 to 274003; effect models 78240 and 78880; images `MENU_NF_*`.
+
+Relics: `EquipParamAccessory` 7700000 to 7700390 (every 10), `EquipParamGoods` 7700000, `SpEffectParam` 9700571 to 9700580 and 9700600 to
+9700675; new rows in `ShopLineupParam` in the free numbers of merchants 100500, 100575, 100625, 100750 and 100900.
+
+Outfit IDs are tracked in `docs/id_registry.csv`.

@@ -1,0 +1,54 @@
+# Changelog
+
+In co-op, every player must have the same version.
+
+## 0.2.1 (not released yet: under validation)
+### Added
+- Heroes have their Nightreign voices.
+- Character creation no longer offers body type, age or appearance for a Nightreign class, which has its own.
+- Restage shows a phantom of the Duchess replaying her last moves (solo).
+- An enemy the Revenant kills may rise and fight for her (solo; a spectre in co-op).
+- The Revenant's spirits try to revive her, heal slowly while away and fully at a rest.
+- The mod can be played without Seamless Co-op, solo and offline, in a save file of its own (`NightreignPort.sl2`).
+- `requirements.txt`, a testing checklist, a troubleshooting section and this changelog.
+
+### Changed
+- Revive: heavy attacks count double, an ultimate that reaches the downed hero is enough, and the gauge fills up again after 3 seconds
+  without help. Arrows, Wylder's hook and the Guardian's whirlwind count too.
+- The ultimate gauge fills with the damage you deal.
+- Scholar: Analyse has its own view and dials; during Communion each blow on a linked enemy heals.
+- Recluse: Soulblood Song costs her health and marks enemies; hitting them gives back health and FP.
+- The Grail's description says how many relics it keeps, which one leaves and how to empty it, in all 15 languages.
+- Everything shown by the installer, the launcher and the log is in English. The installer names the exact command when a Python module is missing.
+
+### Fixed
+- Enemies caught in a critical hit now take everyone's blows. The 0.1.1 fix had no effect.
+- Sebastian plays his own moves instead of standing still.
+- Wall runs reach their full height, and ledges are grabbed more reliably.
+- The hero no longer appears in the void after loading or travelling.
+- An ally missing for an instant no longer kills a downed hero.
+
+## 0.2.0
+### Added
+- 40 relics, four per character, and the Sacred Erdtree Grail, which keeps three of them working.
+- Staffs and seals carry two spells, with nothing to memorize.
+- Critical hits with Ironeye's bow.
+- Invulnerability during ultimate arts, outfits that follow the level, optional quick rest.
+- A guide to find everything.
+
+### Changed
+- Falls are harmless by default, as in Nightreign.
+
+### Fixed
+- Resting gives back once-per-rest passives.
+
+## 0.1.1
+### Fixed
+- Co-op: reviving, the ultimate offered to the Undertaker, Immortal March, the Scholar's support and an ally's Restage now work from one computer to
+  another; sprinting allies no longer slide.
+- Wylder's hook pulls small enemies and takes him to big ones.
+- Climbing is stricter about what a ledge is, and a stuck hero is brought back to safe ground.
+- The ultimate gauge is kept when resting and travelling.
+
+## 0.1.0
+First version: the ten Nightreign characters as starting classes, with their weapons, movesets, skills, ultimate arts and passive abilities.

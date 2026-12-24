@@ -1,6 +1,9 @@
 # Nightreign Port
 
-*[English version](README.md) (version de référence)* · **[Soluce : où tout trouver](docs/SOLUCE.fr.md)**
+*[English version](README.md) (version de référence)* · **[Soluce : où tout trouver](docs/GUIDE.fr.md)** · [Changements (en anglais)](CHANGELOG.md)
+
+# 🤝 CONÇU POUR SEAMLESS CO-OP
+**Jouez les dix Noctambules entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
 
 > ## À lire avant tout
 > - **Il faut posséder sa propre copie des deux jeux**, installée sur l'ordinateur : *Elden Ring* (avec *Shadow of the Erdtree*) **et**
@@ -23,6 +26,9 @@ compétence, leur technique ultime et leur passif. Tous ont été créés et jou
 eu lieu ; les problèmes relevés sont corrigés depuis la version 0.1.1. **Ni ces corrections ni les ajouts suivants n'ont encore été
 joués en coop**.
 
+En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
+seule la description du Graal a été écrite pour ce mod. Les messages de l'installateur et le fichier de réglages sont en anglais.
+
 ## Progression
 **`██████████████████████████░░░░` 88 %**
 
@@ -42,17 +48,34 @@ Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des
 | Essais en coop et à la manette | `░░░░░░░░░░` | 0/8 | les 7 points de coop listés plus bas, et une manette ; corrections de la première session à confirmer en coop |
 
 ## Installation
-Il faut vos propres copies d'Elden Ring (avec Shadow of the Erdtree) et d'Elden Ring Nightreign, installées et à jour, 16 Go libres,
-[Python](https://www.python.org) 3.12+ (cocher « Add Python to PATH ») et [Node.js](https://nodejs.org) 22.15+.
-1. Installer [me3](https://github.com/garyttierney/me3/releases) 0.14.0 ou plus récent.
-2. Copier le dossier `SeamlessCoop` (Seamless Co-op) dans `natives/` et définir `cooppassword` dans son `ersc_settings.ini`.
-3. Fabriquer le mod : `python -m pip install cryptography pillow numpy`, puis double-cliquer `1-install.bat` (ou
-   `python tools/install.py`). Les jeux sont trouvés par Steam (sinon `--er "<dossier Game>"` et `--nr "<dossier Game>"`) et ne sont jamais
-   modifiés. À la fin, le résultat est comparé à celui des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
-4. Jouer : double-cliquer `2-play.bat` (ou `.\launch.ps1`). `.\launch.ps1 -CheckOnly` contrôle tout sans lancer le jeu.
+Ce qu'il faut, sous Windows :
+
+| | Version |
+|---|---|
+| Elden Ring avec Shadow of the Erdtree, sur Steam | à jour (exécutable 2.7.2.0) |
+| Elden Ring Nightreign, sur Steam | à jour (exécutable 1.3.3.0) |
+| [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 ou plus récent |
+| [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | la dernière ; nécessaire pour jouer ensemble, facultatif en solo |
+| [Python](https://www.python.org) | 3.12 ou plus récent ; cocher « Add Python to PATH » |
+| [Node.js](https://nodejs.org) | 22.15 ou plus récent |
+| Place libre | 16 Go sur le disque où se trouve le mod |
+
+1. Extraire le mod dans un dossier à lui, **en dehors des dossiers des jeux**.
+2. Pour jouer en coop, copier le dossier `SeamlessCoop` dans `natives/` et définir `cooppassword` dans son `ersc_settings.ini`.
+3. Lancer une fois `python -m pip install cryptography pillow numpy` dans un terminal.
+4. Double-cliquer `1-install.bat`. Il trouve les deux jeux par Steam et ne les modifie jamais. Il a mis 7 minutes sur l'ordinateur de
+   l'auteur. À la fin, le résultat est comparé à celui des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
+5. Jouer : double-cliquer `2-play.bat`.
+
+**Sans Seamless Co-op**, `2-play.bat` lance de lui-même le mod en solo. S'il est installé, `.\launch.ps1 -Solo` fait la même chose. Les personnages
+solo sont gardés dans `NightreignPort.sl2`, ceux de coop dans la sauvegarde de Seamless Co-op (`.co2`) : ils ne se voient pas entre eux, et
+la sauvegarde du jeu d'origine (`ER0000.sl2`) n'est jamais utilisée.
+
+Si un jeu n'est pas trouvé, donner son dossier : `python tools/install.py --er "<dossier Game>" --nr "<dossier Game>"`.
+`.\launch.ps1 -CheckOnly` contrôle tout sans lancer le jeu.
 
 Toujours passer par `2-play.bat` ou `launch.ps1`, pas par un double-clic sur le `.me3` : le script ajoute `--no-boot-boost`, sans quoi me3
-0.14.0 plante au démarrage avec Elden Ring 1.17.2. `start_online = false` doit rester dans `NightreignPort.me3`.
+0.14.0 plante au démarrage avec Elden Ring 1.17.2. `start_online = false` doit rester dans les deux `.me3`.
 
 Quand le mod est chargé, l'écran titre affiche le lettrage de Nightreign, « Nightreign Port », la version et l'auteur. Le lettrage vient de
 la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel et le mod fonctionne quand même.
@@ -74,7 +97,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
   ses fioles, sans s'asseoir, tant qu'aucun ennemi n'est à moins de 15 mètres. Les ennemis tués ne reviennent pas. S'asseoir reste le repos
   long, qui les ramène.
 - **Sorts** : un bâton ou un sceau porte ses deux sorts, comme dans Nightreign : attaque légère pour le premier, lourde pour le second. Rien à
-  mémoriser. La [soluce](docs/SOLUCE.fr.md#bâtons-sceaux-et-sorts) les donne tous.
+  mémoriser. La [soluce](docs/GUIDE.fr.md#bâtons-sceaux-et-sorts) les donne tous.
 - **Escalade** : sauter, puis presser encore saut contre n'importe quel mur pour y courir, sur 5 mètres environ. Un rebord à portée est
   agrippé et franchi ; sinon, le héros retombe.
 - **Chutes** : comme dans Nightreign, aucune ne fait mal sur un sol normal, à toute hauteur ; les gouffres du jeu restent mortels. Avec
@@ -109,7 +132,7 @@ forte, plus son marchand est loin ; la plus forte a pour la plupart des personna
 | 3 | Marchand nomade du Viaduc enjambant la forêt, sur le plateau Altus | 12 000 runes |
 | 4 | Marchand ermite de l'est des Cimes des Géants, au sud des Ruines de l'observatoire céleste | 25 000 runes |
 
-**La liste des 40 reliques, le chemin vers chaque marchand et le mode d'emploi du Graal sont dans la [soluce](docs/SOLUCE.fr.md).**
+**La liste des 40 reliques, le chemin vers chaque marchand et le mode d'emploi du Graal sont dans la [soluce](docs/GUIDE.fr.md).**
 
 **Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de reliques, sur une rangée à part dans l'écran
 d'équipement : les quatre emplacements de talismans restent libres. Porter les reliques à garder, utiliser le Graal, puis porter autre chose.
@@ -158,4 +181,27 @@ talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est
 - Les niveaux restent ceux d'Elden Ring : les runes montent les attributs un à un, et non tout le personnage d'un coup.
 - Les armes communes aux deux jeux gardent les temps d'enchaînement d'Elden Ring ; les armes de départ ont ceux de Nightreign.
 
-Les outils et la liste des IDs ajoutés sont décrits dans la [version anglaise](README.md#tools-python-312).
+## En cas de problème
+| Ce qui s'affiche | Que faire |
+|---|---|
+| « Python was not found », ou `python` ouvre le Microsoft Store | Installer Python depuis python.org en cochant « Add Python to PATH », puis ouvrir une nouvelle fenêtre |
+| « A Python module is missing » | Lancer la commande affichée à l'écran |
+| « is at version ... ; this mod is made for ... » | Mettre le jeu à jour dans Steam. S'il l'est déjà, attendre une nouvelle version du mod : il est lié à celle du jeu |
+| « file(s) differ from those of the other players » | Vérifier que les deux jeux sont intacts (Steam : *Vérifier l'intégrité des fichiers du jeu*), puis réinstaller |
+| Le jeu se ferme au démarrage | Le lancer par `2-play.bat`, ni depuis Steam ni par le fichier `.me3` |
+| « Seamless Co-op found in natives » échoue | Le dossier `SeamlessCoop` doit être directement dans `natives/`, avec `ersc.dll` et `ersc_settings.ini` dedans. Le retirer pour jouer en solo sans lui |
+| Vos personnages ont disparu | Le solo et la coop ont deux sauvegardes différentes : lancer le jeu comme au moment de leur création |
+| Un plantage, ou une fonction sans effet | Mettre `log = yes` dans `natives/Nightfarer/nightfarer.ini`, recommencer, et joindre `natives/Nightfarer/nightfarer.log` au signalement |
+
+Pour signaler un problème : dire quel personnage était joué, ce qui a été fait, ce qui s'est passé, si c'était en coop, et joindre le journal.
+Ne jamais partager `ersc_settings.ini` : il contient le mot de passe de coop.
+
+## Mettre à jour et désinstaller
+- **Mettre à jour** : fermer le jeu, extraire la nouvelle version par-dessus l'ancienne, puis relancer `1-install.bat`. En coop, tout le monde
+  met à jour en même temps. `nightfarer.ini` revient à ses réglages d'origine ; `natives/SeamlessCoop` est gardé.
+- **Désinstaller** : supprimer le dossier du mod. Les dossiers des jeux n'ont jamais été modifiés. Les sauvegardes restent dans
+  `%APPDATA%\EldenRing` ; ne pas charger sans le mod un personnage créé avec lui.
+
+## Pour aller plus loin
+Fabrication, outils et IDs ajoutés : [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (en anglais). Tests avant publication :
+[docs/TESTING.fr.md](docs/TESTING.fr.md). Remerciements : [version anglaise](README.md#credits).
