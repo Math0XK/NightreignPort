@@ -1,0 +1,190 @@
+# Soluce : où tout trouver
+
+*[English version](GUIDE.md)* · [Retour à la présentation](../README.fr.md)
+
+Ce que le mod ajoute à Elden Ring, où l'obtenir et comment s'en servir. Tout le reste du jeu est inchangé : objets, boss, quêtes et
+marchands d'origine sont à leur place habituelle.
+
+## En bref
+| Quoi | Où | Prix |
+|---|---|---|
+| Les 10 personnages, avec tenue et arme | écran de création du personnage, parmi les classes de départ | gratuit |
+| Graal sacré de l'Arbre-Monde (trois talismans de plus) | Kalé, église d'Elleh | 1 000 runes |
+| Reliques de palier 1 | plage à l'ouest de Nécrolimbe | 2 000 runes pièce |
+| Reliques de palier 2 | Rive sud du lac de Liurnia | 6 000 runes pièce |
+| Reliques de palier 3 | Viaduc enjambant la forêt, plateau Altus | 12 000 runes pièce |
+| Reliques de palier 4 | est des Cimes des Géants | 25 000 runes pièce |
+
+Une relique n'agit que pour son personnage : inutile d'acheter celles des autres. Les quatre siennes et le Graal coûtent **46 000 runes** en
+tout.
+
+## Les marchands
+Chaque marchand vend les dix reliques de son palier, une par personnage, en plus de son étalage habituel. Leur stock est illimité.
+
+**Kalé** : dans l'église d'Elleh, tout au début du jeu.
+
+**Palier 1, côte ouest de Nécrolimbe.** Du site de grâce « Le commencement », descendre sur la plage à l'ouest. Le marchand nomade est
+assis près d'un feu, sous des ruines effondrées, au sud-est de l'entrée de la Grotte marine.
+
+**Palier 2, Liurnia.** Au site de grâce « Rive sud du lac de Liurnia », à la sortie du château de Voilorage. Le marchand nomade est à son
+feu de camp, juste au nord du site.
+
+**Palier 3, plateau Altus.** Au site de grâce « Viaduc enjambant la forêt ». Le marchand nomade est au bord du pont brisé, à côté du site.
+
+**Palier 4, Cimes des Géants.** Du site de grâce « Surplomb des ruines de la vallée », aller vers l'ouest jusqu'au pont qui part vers le
+sud-est, le traverser, puis prendre à droite le sentier qui descend un peu. Le marchand ermite est au bout, sur la falaise, au sud des Ruines
+de l'observatoire céleste.
+
+**Si le marchand est mort**, il laisse une perle cinéraire. L'offrir aux Servantes jumelles, au Bastion de la Table ronde, remet son étalage en vente :
+
+| Marchand | Perle à offrir |
+|---|---|
+| Kalé | Perle cinéraire de Kalé |
+| Palier 1 | Perle cinéraire de marchand nomade (3) |
+| Palier 2 | Perle cinéraire de marchand nomade (5) |
+| Palier 3 | Perle cinéraire de marchand nomade (7) |
+| Palier 4 | Perle cinéraire de marchand ermite (2) |
+
+## Les reliques
+Elles se portent comme des talismans. Les textes sont ceux de Nightreign : « la technique » y désigne la technique ultime.
+
+### Palier 1 : 2 000 runes
+| Personnage | Relique | Effet |
+|---|---|---|
+| Rôdeur | **Pierre à aiguiser en ardoise** | La compétence de personnage imprègne de feu l'arme si enchaînée avec une attaque ordinaire (espadon uniquement) |
+| Gardien | **Broche d'enchanteresse** | Quand la technique est activée, restitue des PV à vos alliés proches |
+| Œil perçant | **Cire à cachet craquelée** | Allonge la durée des points faibles |
+| Duchesse | **Pièce de fer bénie** | Les ennemis vaincus pendant que la technique est active augmentent la puissance d'attaque |
+| Forban | **Corde tressée tordue** | Les dégâts subis pendant l'utilisation de la compétence de personnage augmentent la puissance d'attaque et l'endurance |
+| Revenante | **Petit pinceau à maquillage** | Puissance accrue aux côtés de votre famille |
+| Anachorète | **Scène de bruine élégante** | Collecter des résidus d'affinité augmente la résistance aux dégâts d'affinité |
+| Exécuteur | **Fleurs bénies** | Quand une compétence de personnage est activée, les attaques d'épée maudite restituent des PV |
+| Érudit | **Note : « À qui me succèdera »** | Augmente la puissance d'attaque de tous les alliés ciblés par la compétence de personnage |
+| Fossoyeuse | **Étui à monocle en cuir** | Le dernier coup d'un enchaînement d'attaques augmente la puissance d'attaque |
+
+### Palier 2 : 6 000 runes
+| Personnage | Relique | Effet |
+|---|---|---|
+| Rôdeur | **Larme d'argent** | Les capacités activées remplissent grandement la jauge de technique |
+| Gardien | **Pieu en pierre** | Augmente la durée de la compétence de personnage |
+| Œil perçant | **Lame de l'Ordre** | L'activation de la technique ultime améliore les contre-attaques d'estoc |
+| Duchesse | **Médaillon couronne** | Le dernier coup d'un enchaînement d'attaque à la dague déclenche une répétition sur les ennemis à proximité |
+| Forban | **Collier de Griffe Noire** | PV récupérés en vainquant un ennemi près d'une stèle totémique |
+| Revenante | **Miniature ancienne** | Déclenche une explosion de flamme spectrale lors de l'utilisation de la technique ultime |
+| Anachorète | **Vestige de la Nuit** | Collecter des résidus d'affinité déclenche Domaine magique |
+| Exécuteur | **Pousse dorée** | Après l'activation de la technique ultime, les cris rendent des PV |
+| Érudit | **Scène de lumière délicate** | Chaque spécimen supplémentaire acquis avec la comp. de perso. octroie des runes |
+| Fossoyeuse | **Pendentif en verre** | L'activation de la technique ultime augmente la puissance d'attaque |
+
+### Palier 3 : 12 000 runes
+| Personnage | Relique | Effet |
+|---|---|---|
+| Rôdeur | **Scène de brûlure grandiose** | L'activation de la technique ultime répand du feu |
+| Gardien | **Scène de calme élégante** | La compétence de personnage augmente la résistance aux dégâts des alliés à proximité |
+| Œil perçant | **Scène de calme grandiose** | Charger la technique ultime octroie un effet de poison |
+| Duchesse | **Rosée dorée** | Puissance d'attaque de la compétence de personnage augmentée |
+| Forban | **Scène de bruine grandiose** | La compétence de personnage réduit la puissance d'attaque de l'ennemi touché |
+| Revenante | **Scène de lumière grandiose** | L'activation de la technique sacrifie vos PV pour soigner entièrement les alliés proches |
+| Anachorète | **Pierre osseuse** | Activer la technique ultime augmente les PV maximums |
+| Exécuteur | **Scène de lumière élégante** | L'activation de la capacité passive restitue progressivement des PV |
+| Érudit | **Larme purificatrice** | Dégâts continus sur les cibles liées par la technique ultime |
+| Fossoyeuse | **Scène de brûlure élégante** | Lorsque la tech. ult. est active, tout contact avec des alliés leur octroie des PV |
+
+### Palier 4 : 25 000 runes
+Les plus fortes. La plupart ont un malus ; pour l'Anachorète et l'Exécuteur, il fait partie de l'effet.
+
+| Personnage | Relique | Effet |
+|---|---|---|
+| Rôdeur | **Boucle d'oreille du Rôdeur** | +1 utilisation de compétence de personnage. *Malus : Chargement de la jauge de technique ultime réduit* |
+| Gardien | **Troisième volume** | Les attaques chargées à la hallebarde génèrent une tornade. *Malus : Endurance maximum réduite* |
+| Œil perçant | **Scène nocturne de calme grandiose** | +1 utilisation de compétence de personnage. *Malus : PV rendus par la fiole réduits* |
+| Duchesse | **Scène nocturne de lumière grandiose** | La compétence de personnage octroie une brève invulnérabilité. *Malus : PV maximum réduits* |
+| Forban | **Scène nocturne de brûlure grandiose** | Durée de la technique ultime augmentée. *Malus : Résistance aux dégâts d'affinité réduite* |
+| Revenante | **Scène nocturne de bruine grandiose** | Renforce la famille et les alliés à l'activation de la technique ultime. *Malus : Résistance aux dégâts réduite* |
+| Anachorète | **Scène nocturne de brûlure élégante** | Inflige un saignement à soi-même et augmente la puissance d'attaque en activant la technique ultime |
+| Exécuteur | **Scène nocturne de bruine élégante** | La comp. de perso. améliore les attaques, mais réduit la rés. aux dégâts lors des attaques |
+| Érudit | **Scène nocturne de lumière élégante** | Consommation de PC réduite en utilisant sa compétence de personnage sur soi-même. *Malus : Attaque réduite si PV inférieurs au max* |
+| Fossoyeuse | **Scène nocturne de calme élégante** | L'utilisation de technique réinitialise la compétence de personnage. *Malus : Chargement de la jauge de technique ultime réduit* |
+
+## Le Graal, pas à pas
+Il garde l'effet de talismans qu'on ne porte plus : trois au plus, en comptant reliques et talismans d'Elden Ring.
+1. Équiper les talismans à garder.
+2. Utiliser le Graal depuis l'inventaire. Sa description donne la liste de ce qu'il garde.
+3. Retirer ces talismans et en porter d'autres.
+
+- Au-delà de trois, le plus ancien part.
+- L'utiliser sans aucun talisman porté le vide.
+- Deux talismans de la même famille ne s'ajoutent pas.
+
+## Les personnages
+On reconnaît le personnage à sa classe de départ : pour en jouer un autre, il faut créer une nouvelle partie. L'arme de départ n'est vendue
+nulle part, mieux vaut donc ne pas la jeter. Elle ne demande aucun attribut, se renforce avec des **pierres de forge ordinaires**
+jusqu'à +25, et sa compétence d'arme ne se change pas.
+
+| Personnage | Équipement de départ | Compétence (attente) | Technique ultime | Passif |
+|---|---|---|---|---|
+| Rôdeur | Espadon de Rôdeur, Petit bouclier de Rôdeur | Grappin (8 s) | Pieu brutal | Sixième sens |
+| Gardien | Hallebarde de Gardien, Pavois de Gardien | Tourbillon (13,5 s) | Ailes salvatrices | Garde d'acier |
+| Œil perçant | Arc de l'Œil perçant, Dague, 99 flèches | Marque (10 s) | Tir unique | Vision d'aigle |
+| Duchesse | Dague de Duchesse | Répétition (12 s) | Grand final | Pose grandiose |
+| Forban | Grande hache de Forban | Riposte (12 s) | Stèle totémique | Hargne guerrière |
+| Revenante | Griffes maudites de Revenante, Sceau des Doigts, Rejet, Soin | Invocation d'esprit | Marche immortelle | Nécromancie |
+| Anachorète | Bâton d'Anachorète, Flèche de pierre d'éclat, Arc de pierre d'éclat | Cocktail magique | Aria sanglante | Défense élémentaire |
+| Exécuteur | Lame d'Exécuteur | Épée maudite | Aspects du Creuset : bête | Ténacité |
+| Érudit | Épée d'estoc de l'Érudit | Analyse (12 s) | Communion | Artisanat |
+| Fossoyeuse | Marteau de la Fossoyeuse | Transe (14 s) | Malédiction abjecte | Confluence |
+
+**Touches** : compétence avec A + LT ou **T** ; technique ultime avec A + RT ou **G**. Le détail de chaque personnage est dans
+[« Bon à savoir »](../README.fr.md#bon-à-savoir).
+
+### Revenante : appeler la famille
+La compétence sort la lyre, puis une touche choisit qui vient. Un seul esprit à la fois ; tombé au combat, il revient après 30 secondes.
+
+| Touche | Effet |
+|---|---|
+| R1 | Helen |
+| R2 | Frederick |
+| L1 | Sebastian |
+| L2 | renvoyer l'esprit présent |
+
+### Anachorète : les 14 cocktails
+Les attaques élémentaires laissent des résidus sur les ennemis. La compétence les absorbe un à un ; après trois, l'usage suivant lance le
+cocktail. L'ordre ne compte pas, et « magie + feu » vaut aussi bien pour deux magies et un feu que pour l'inverse.
+
+| Résidus | Cocktail |
+|---|---|
+| Magie seule | enferme l'ennemi dans une magie qui le blesse un moment |
+| Feu seul | tourbillon de feu qui s'étend et brûle à l'impact |
+| Foudre seule | esquives améliorées par la foudre |
+| Sacré seul | équilibre et résistance aux dégâts augmentés |
+| Magie + feu | flamme spectrale qui poursuit les ennemis |
+| Magie + foudre | grand coup de lame magique ; maintenir pour avancer lame sortie |
+| Magie + sacré | voile magique : les sorts ne coûtent plus de PC un court moment, pour soi et ses alliés |
+| Feu + foudre | charge en boule de feu, sous une pluie d'éclairs |
+| Feu + sacré | torche qui renforce les PV des alliés et réduit ceux des ennemis |
+| Foudre + sacré | voile de foudre qui pare les attaques |
+| Magie + feu + foudre | orbe de gravité qui attire les ennemis, puis explose |
+| Magie + feu + sacré | souffle qui blesse les ennemis et rend PV et PC aux alliés |
+| Feu + foudre + sacré | paratonnerre planté devant soi, frappé par des éclairs blancs |
+| Magie + foudre + sacré | tempête de glace, à l'abri dans un bloc de glace |
+
+## Ce qui n'est pas dans le mod
+- Les autres reliques de Nightreign et ses coupes : seulement quatre reliques par personnage.
+- Les tenues alternatives des personnages.
+- Les autres armes, les boss, les cartes et les expéditions de Nightreign.
+
+## Options à connaître
+Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le jeu. En coop, tout le monde doit avoir le même fichier.
+
+| Réglage | Effet |
+|---|---|
+| `quick_rest = yes` | s'approcher d'un site de grâce découvert soigne et remplit les fioles (désactivé d'origine) |
+| `fall_damage = no` | les chutes ne blessent plus |
+| `extra_talisman_slots` | nombre de talismans que garde le Graal, de 0 à 3 |
+| `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
+
+## Sources
+Le contenu des étalages vient du mod lui-même. Les emplacements des paliers 2 et 3 ont été vérifiés en jeu ; ceux des paliers 1 et 4 viennent
+du wiki Fextralife : [palier 1](https://eldenring.wiki.fextralife.com/Nomadic+Merchant+West+Limgrave),
+[palier 4](https://eldenring.wiki.fextralife.com/Hermit+Merchant+Mountaintops+of+the+Giants),
+[perles cinéraires](https://eldenring.wiki.fextralife.com/Bell+Bearings).

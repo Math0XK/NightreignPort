@@ -1,6 +1,6 @@
 # Nightreign Port
 
-*[English version](README.md) (version de référence)*
+*[English version](README.md) (version de référence)* · **[Soluce : où tout trouver](docs/SOLUCE.fr.md)**
 
 > ## À lire avant tout
 > - **Il faut posséder sa propre copie des deux jeux**, installée sur l'ordinateur : *Elden Ring* (avec *Shadow of the Erdtree*) **et**
@@ -100,20 +100,9 @@ forte, plus son marchand est loin ; la plus forte a pour la plupart des personna
 | 1 | Marchand nomade de la côte ouest de Nécrolimbe, près de la Grotte marine | 2 000 runes |
 | 2 | Marchand nomade près du site de grâce « Rive sud du lac de Liurnia » | 6 000 runes |
 | 3 | Marchand nomade du Viaduc enjambant la forêt, sur le plateau Altus | 12 000 runes |
-| 4 | Marchand de l'est des Cimes des Géants, près des Antiques ruines de la vallée | 25 000 runes |
+| 4 | Marchand ermite de l'est des Cimes des Géants, au sud des Ruines de l'observatoire céleste | 25 000 runes |
 
-| Personnage | Palier 1 | Palier 2 | Palier 3 | Palier 4 |
-|---|---|---|---|---|
-| Rôdeur | **Pierre à aiguiser en ardoise** : La compétence de personnage imprègne de feu l'arme si enchaînée avec une attaque ordinaire (espadon uniquement) | **Larme d'argent** : Les capacités activées remplissent grandement la jauge de technique | **Scène de brûlure grandiose** : L'activation de la technique ultime répand du feu | **Boucle d'oreille du Rôdeur** : +1 utilisation de compétence de personnage. *Malus : Chargement de la jauge de technique ultime réduit* |
-| Gardien | **Broche d'enchanteresse** : Quand la technique est activée, restitue des PV à vos alliés proches | **Pieu en pierre** : Augmente la durée de la compétence de personnage | **Scène de calme élégante** : La compétence de personnage augmente la résistance aux dégâts des alliés à proximité | **Troisième volume** : Les attaques chargées à la hallebarde génèrent une tornade. *Malus : Endurance maximum réduite* |
-| Œil perçant | **Cire à cachet craquelée** : Allonge la durée des points faibles | **Lame de l'Ordre** : L'activation de la technique ultime améliore les contre-attaques d'estoc | **Scène de calme grandiose** : Charger la technique ultime octroie un effet de poison | **Scène nocturne de calme grandiose** : +1 utilisation de compétence de personnage. *Malus : PV rendus par la fiole réduits* |
-| Duchesse | **Pièce de fer bénie** : Les ennemis vaincus pendant que la technique est active augmentent la puissance d'attaque | **Médaillon couronne** : Le dernier coup d'un enchaînement d'attaque à la dague déclenche une répétition sur les ennemis à proximité | **Rosée dorée** : Puissance d'attaque de la compétence de personnage augmentée | **Scène nocturne de lumière grandiose** : La compétence de personnage octroie une brève invulnérabilité. *Malus : PV maximum réduits* |
-| Forban | **Corde tressée tordue** : Les dégâts subis pendant l'utilisation de la compétence de personnage augmentent la puissance d'attaque et l'endurance | **Collier de Griffe Noire** : PV récupérés en vainquant un ennemi près d'une stèle totémique | **Scène de bruine grandiose** : La compétence de personnage réduit la puissance d'attaque de l'ennemi touché | **Scène nocturne de brûlure grandiose** : Durée de la technique ultime augmentée. *Malus : Résistance aux dégâts d'affinité réduite* |
-| Revenante | **Petit pinceau à maquillage** : Puissance accrue aux côtés de votre famille | **Miniature ancienne** : Déclenche une explosion de flamme spectrale lors de l'utilisation de la technique ultime | **Scène de lumière grandiose** : L'activation de la technique sacrifie vos PV pour soigner entièrement les alliés proches | **Scène nocturne de bruine grandiose** : Renforce la famille et les alliés à l'activation de la technique ultime. *Malus : Résistance aux dégâts réduite* |
-| Anachorète | **Scène de bruine élégante** : Collecter des résidus d'affinité augmente la résistance aux dégâts d'affinité | **Vestige de la Nuit** : Collecter des résidus d'affinité déclenche Domaine magique | **Pierre osseuse** : Activer la technique ultime augmente les PV maximums | **Scène nocturne de brûlure élégante** : Inflige un saignement à soi-même et augmente la puissance d'attaque en activant la technique ultime |
-| Exécuteur | **Fleurs bénies** : Quand une compétence de personnage est activée, les attaques d'épée maudite restituent des PV | **Pousse dorée** : Après l'activation de la technique ultime, les cris rendent des PV | **Scène de lumière élégante** : L'activation de la capacité passive restitue progressivement des PV | **Scène nocturne de bruine élégante** : La comp. de perso. améliore les attaques, mais réduit la rés. aux dégâts lors des attaques |
-| Érudit | **Note : « À qui me succèdera »** : Augmente la puissance d'attaque de tous les alliés ciblés par la compétence de personnage | **Scène de lumière délicate** : Chaque spécimen supplémentaire acquis avec la comp. de perso. octroie des runes | **Larme purificatrice** : Dégâts continus sur les cibles liées par la technique ultime | **Scène nocturne de lumière élégante** : Consommation de PC réduite en utilisant sa compétence de personnage sur soi-même. *Malus : Attaque réduite si PV inférieurs au max* |
-| Fossoyeuse | **Étui à monocle en cuir** : Le dernier coup d'un enchaînement d'attaques augmente la puissance d'attaque | **Pendentif en verre** : L'activation de la technique ultime augmente la puissance d'attaque | **Scène de brûlure élégante** : Lorsque la tech. ult. est active, tout contact avec des alliés leur octroie des PV | **Scène nocturne de calme élégante** : L'utilisation de technique réinitialise la compétence de personnage. *Malus : Chargement de la jauge de technique ultime réduit* |
+**La liste des 40 reliques, le chemin vers chaque marchand et le mode d'emploi du Graal sont dans la [soluce](docs/SOLUCE.fr.md).**
 
 **Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de talismans de plus. L'écran d'équipement
 d'Elden Ring n'en montre que quatre ; les autres marchent donc autrement : porter les talismans à garder, utiliser le Graal, puis en porter
