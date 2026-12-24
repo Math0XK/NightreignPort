@@ -2,8 +2,11 @@
 
 Meme format, a quelques details pres, deduits de la comparaison des effets communs aux deux jeux :
   - Nightreign ajoute des champs a la fin de sept types d'actions : retires, en tassant les tableaux sur place ;
-  - chaque propriete animee et chaque modificateur repetent leur type dans un second champ, laisse a zero par Nightreign ;
-  - les courbes de type 7 (compactes : une liste de points par composante) deviennent des courbes de type 6.
+  - chaque action, propriete animee et modificateur repete son type dans un second champ, laisse a zero par Nightreign ;
+  - l'adresse d'une liste vide est nulle dans Elden Ring, pas dans Nightreign ;
+  - les courbes de type 7 (compactes : une liste de points par composante) deviennent des courbes de type 6, parfois plus longues. Toute valeur
+    doit rester dans la reserve de nombres dont l'en-tete donne la longueur : une seule courbe rangee au-dela, et Elden Ring refuse l'effet
+    entier, sans message (c'est ce qui cachait les explosions des techniques ultimes de l'Anachorete et de la Revenante).
 """
 import math, struct
 
@@ -11,6 +14,10 @@ FIRST = {133: 5, 10014: 75, 10015: 23, 10500: 10}         # nombre de champs lus
 SECOND = {605: 38, 609: 33, 10012: 41}                    # second tableau
 PROPS = {10015: 21}                                       # proprietes animees du premier groupe
 MODIFIERS = {0xD08: 4, 0xE06: 8, 0xE07: 12, 0xF05: 16}    # type d'un modificateur -> second champ, hors composantes
+# second champ d'une action : son rang parmi les variantes du meme role (releve sur tous les effets d'Elden Ring, un seul par type)
+RANK = {15: 2, 34: 3, 36: 1, 46: 4, 60: 1, 64: 2, 65: 3, 83: 5, 84: 4, 105: 5, 106: 6, 113: 7, 120: 8, 121: 9, 122: 10, 123: 11, 201: 1, 301: 1,
+        399: 2, 401: 1, 402: 2, 403: 3, 404: 4, 405: 5, 501: 1, 502: 2, 503: 3}
+POOL = 16 + 8 * 10                                        # en-tete : adresse et longueur de la reserve de nombres
 WIDTH = {0: 1, 1: 2, 2: 3, 3: 4}
 
 def curve(raw):
@@ -44,6 +51,10 @@ def convert(raw):
     assert d[:4] == b"FXR\0" and struct.unpack_from("<2H", d, 4) in ((0, 5), (1, 5))
     if d[4] == 0: return raw
     struct.pack_into("<H", d, 4, 0)
+    table, count = struct.unpack_from("<2I", d, 16 + 8 * 2)              # passages d'un etat a l'autre : deux membres a comparer
+    for at in range(table, table + 96 * count, 96):
+        for side in (at + 24, at + 64):
+            if struct.unpack_from("<i", d, side)[0] == 0: struct.pack_into("<i", d, side + 8, 0)
     table, count = struct.unpack_from("<2I", d, 16 + 8 * 5)
     for at in range(table, table + 64 * count, 64):
         kind, = struct.unpack_from("<h", d, at)
@@ -56,17 +67,37 @@ def convert(raw):
             keep = PROPS[kind]; tail = bytes(d[props + 40 * p1:props + 40 * (p1 + p2)])
             d[props + 40 * keep:props + 40 * keep + len(tail)] = tail; p1 = keep
         if kind == 10015: lists = 0
-        struct.pack_into("<4i", d, at + 8, a, lists, p1, b)
+        struct.pack_into("<5i", d, at + 4, RANK.get(kind, 0), a, lists, p1, b)
         for p in range(props, props + 40 * (p1 + p2), 40): _property(d, p)
     table, count = struct.unpack_from("<2I", d, 16 + 8 * 7)
     for at in range(table, table + 32 * count, 32):
         kind, = struct.unpack_from("<H", d, at); struct.pack_into("<i", d, at + 4, kind & 15 | MODIFIERS[kind >> 4])
         n, = struct.unpack_from("<i", d, at + 12); first, = struct.unpack_from("<i", d, at + 24)
+        if n == 0: struct.pack_into("<i", d, at + 24, 0)
         for p in range(first, first + 32 * n, 32):
             kind, = struct.unpack_from("<H", d, p); assert kind >> 4 & 15 != 7
             struct.pack_into("<i", d, p + 4, kind & 15 | (kind >> 4 & 15) + 4 * (kind >> 12 & 1) << 2)
-    d += b"\0" * (-len(d) % 16)
-    return bytes(d)
+    return _grow(d, len(raw))
+
+def _grow(d, size):
+    """Range les courbes agrandies (ecrites apres `size`) au bout de la reserve de nombres, dont l'en-tete donne la longueur : au-dela, Elden
+    Ring ne les trouve pas et refuse tout l'effet. Les listes qui suivent la reserve sont decalees ; seul l'en-tete les designe."""
+    extra = bytes(d[size:]); d = d[:size]
+    if not extra: return bytes(d)
+    pool, count = struct.unpack_from("<2I", d, POOL); end = pool + 4 * count; lists = [POOL + 8 * k for k in (2, 3, 4)]
+    tail = min(struct.unpack_from("<I", d, at)[0] for at in lists); assert end <= tail < end + 16 and tail % 16 == 0
+    for at in _curves(d):
+        o, = struct.unpack_from("<i", d, at)
+        if o >= size: struct.pack_into("<i", d, at, o - size + end)
+    body = bytes(d[:end]) + extra; body += bytes(-len(body) % 16); shift = len(body) - tail; out = bytearray(body + bytes(d[tail:]))
+    struct.pack_into("<I", out, POOL + 4, count + len(extra) // 4)
+    for at in lists: struct.pack_into("<I", out, at, struct.unpack_from("<I", d, at)[0] + shift)
+    return bytes(out)
+
+def _curves(d):
+    """Places des adresses de valeurs : proprietes animees et parametres de modificateurs."""
+    table, count = struct.unpack_from("<2I", d, 16 + 8 * 6)
+    yield from (at + 16 for at in range(table, table + 40 * count, 40))
 
 def _property(d, p):
     kind, = struct.unpack_from("<H", d, p); value, shape = kind & 15, kind >> 4 & 15
@@ -84,3 +115,17 @@ def references(d):
     table, count = struct.unpack_from("<2I", d, 16 + 8 * 5)
     return [struct.unpack_from("<i", d, struct.unpack_from("<i", d, at + 32)[0])[0]
             for at in range(table, table + 64 * count, 64) if struct.unpack_from("<h", d, at)[0] == 132]
+
+def renumber(d, old, new):
+    """Change le numero d'un modele ; rend l'effet et le nombre de places changees. Il est ecrit en reel ou en entier parmi les nombres."""
+    out = bytearray(d); pool, count = struct.unpack_from("<2I", d, POOL); n = 0
+    for at in range(pool, pool + 4 * count, 4):
+        for kind in "fi":
+            if struct.unpack_from("<" + kind, d, at)[0] == old: struct.pack_into("<" + kind, out, at, new); n += 1
+    return bytes(out), n
+
+def sounds(d):
+    """Numeros des sons que l'effet joue lui-meme (action 75)."""
+    table, count = struct.unpack_from("<2I", d, 16 + 8 * 5)
+    return [struct.unpack_from("<i", d, struct.unpack_from("<i", d, at + 32)[0])[0]
+            for at in range(table, table + 64 * count, 64) if struct.unpack_from("<h", d, at)[0] == 75]

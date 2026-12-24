@@ -10,6 +10,7 @@ conserve les materiaux deja ajoutes.
 import argparse, ctypes, struct
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import numpy as np
 import analyze as a
 import flver, hkx
 
@@ -21,12 +22,12 @@ WEAPON = "0600"  # idem pour les armes
 WEAPON_ANIMS = {5020: "1410"}
 # Modeles de competence : Nightreign les range dans trois emplacements d'arme qu'Elden Ring n'a pas. Ici, ils deviennent des morceaux
 # supplementaires de l'arme du personnage (Elden Ring en accepte quatre, chacun avec ses animations).
-GRAFTS = {5000: (5002, 5003), 5020: (5024, 5022, 5023), 5030: (5031, 5032), 5040: (5041,), 5060: (5061,), 5070: (5071,), 5080: (5082,), 5090: (5092,)}
-ASIDE = {5024, 5031, 5041, 5082, 5092}             # objets invisibles au repos (les autres sont portes, ou se replient d'eux-memes)
+GRAFTS = {5000: (5002, 5003), 5020: (5024, 5022, 5023), 5030: (5031, 5032), 5040: (5041,), 5052: (5051,), 5060: (5061,), 5070: (5071,), 5080: (5082,), 5090: (5092,)}
+HUNG = {5051: (8, 454)}      # objet joint a une arme soudee au squelette (les griffes) : (dernier os utile, point du corps), voir flver.hang
+ASIDE = {5024, 5031, 5032, 5041, 5051, 5082, 5092}   # objets invisibles au repos, meme s'ils ont leur propre animation de repos (Nightreign les cache autrement)
 # animation -> images ou l'objet est visible, [(debut, fin)] en secondes ; None = du debut a la fin, [] = jamais
 SHOWN = {5024: {520000: [(0, 1.97)], 520005: [(0, 1.87)], 525000: None, 525005: [(0, 1.97)]}, 5031: dict.fromkeys((539000, 539005, 539100, 539105)),
          5041: {640000: None}, 5023: {620000: [], 620005: []}, 5071: {670000: []}}
-FLAT = {5032}   # cape de la Duchesse : sa forme vient d'un shader qu'Elden Ring n'a pas ; il en reste les os et les effets
 SMALL = "0550"   # arme d'Elden Ring aux plus petits fichiers d'animation, modele des notres
 MOVED = {525 + k: 382 + k for k in range(14)}      # sorts de l'Anachorete (voir skillgraph.py)
 # Elden Ring joue l'animation d'arme de meme numero complet (categorie comprise) que celle du personnage, a condition que tous les morceaux
@@ -102,6 +103,10 @@ def tpf_write(head, textures):
     struct.pack_into("<ii", out, 4, total, len(textures))
     return bytes(out)
 
+# Cape de la Duchesse : voile lumineux, transparent la ou son motif est sombre (`veil` ajoute cette transparence a la texture).
+AURA = {"Texture2D_2_AlbedoMap_0": "Texture2D_1_EmissiveMap"}
+AURA_VALUES = {"g_GlowScale": (1, 1, 1, 0.15), "0_color_1": (0.918, 0.989, 1, 1, 1)}
+VEIL = {"wp_a_5032_em"}
 # Shaders propres a Nightreign -> materiau (jeu, nom) dont le shader existe dans Elden Ring avec les memes entrees.
 DONORS = {
     "c[fur][rich].spx": ("er", "c[fur].matbin"),
@@ -112,12 +117,18 @@ DONORS = {
     "p[wp_a_5091]_[chrcustomize][eye].spx": ("nr", "p[bd_m_5020]_eye.matbin"),
     "c[detailblend_light][crossfade].spx": ("nr", "p[wp_a_5080]_metal.matbin"),
     "c[detailblend_light][crossfade]_cloth.spx": ("er", "c[c2010]_cloak_cloth.matbin"),
-    "p[wp_a_5032]_auramantle.spx": ("er", "c[c2150]_test.matbin", {}),
-    "p[wp_a_5032]_auramantle_cloth.spx": ("er", "c[c3370]_horn_em_cloth.matbin", {}),
+    "p[wp_a_5032]_auramantle.spx": ("er", "p[bd_m_1640]_em.matbin", AURA, AURA_VALUES),
+    "p[wp_a_5032]_auramantle_cloth.spx": ("er", "p[bd_m_1640]_em_cloth.matbin", AURA, AURA_VALUES),
     "c[c0010][amsn].spx": ("er", "c9713_body.matbin"),
     "c[c0010][fur]_tr.spx": ("er", "c[c2270]_fur.matbin", {}),
     "p[wp_a_5092]_bone.spx": ("nr", "p[wp_a_5080]_metal.matbin", {"Texture2D_7_AlbedoMap": "Texture2D_8_AlbedoMap", "Texture2D_8_AlbedoMap": ""}),
+    "s[amsn_cl]_alpha.spx": ("er", "s88700_s[amsn]_al.matbin"),
+    # stele du Forban : la matiere lumineuse des objets d'Elden Ring, teintee du rouge de Nightreign
+    "c[detailblend][1_0_0_0]_glow[maskscroll].spx": ("er", "aeg301_020_c[c2050]_fc_eye_blue.matbin", {"Texture2D_2_AlbedoMap_0": "Texture2D_7_AlbedoMap",
+        "Texture2D_7_NormalMap_4": "Texture2D_0_NormalMap", "Texture2D_1_EmissiveMap": "Texture2D_2_EmissiveMap"}, {"0_color_0": (1, 1, 1, 1, 1), "0_color_1": (1, 0, 0, 1, 2.5)}),
 }
+# Modeles d'effets dont le numero designe autre chose dans Elden Ring (la fleche d'Oeil percant y est un marteau) : {ancien: nouveau}.
+SFX_MODELS = {88240: 78240, 88880: 78880}
 SIZES = {0: 1, 4: 4, 5: 8, 8: 4, 9: 8, 10: 12, 11: 16, 12: 20}   # taille d'une valeur selon son type
 leaf_of = lambda p: p.replace("\\", "/").rsplit("/", 1)[-1].lower()
 stem_of = lambda p: leaf_of(p).rsplit(".", 1)[0]
@@ -134,13 +145,28 @@ def matbin(d):
         name, path = struct.unpack_from("<qq", d, o); s[short(name)] = o, a.wstr(d, path)
     return leaf_of(a.wstr(d, shader)), p, s
 
-def translate(d, donor, alias=None):
+def veil(texture):
+    """Texture BC1 -> BC3 : couleurs inchangees, transparence tiree de la luminosite du motif."""
+    name, kind, d = texture; assert d[84:88] == b"DX10" and struct.unpack_from("<i", d, 128)[0] == 72, "BC1 sRGB attendu"
+    blocks = np.frombuffer(d, "<u2", offset=148).reshape(-1, 4); codes = blocks[:, 2] | blocks[:, 3].astype("<u4") << 16
+    c = np.stack([np.stack([blocks[:, k] >> 11 & 31, blocks[:, k] >> 5 & 63, blocks[:, k] & 31], 1) * (255 / np.array([31, 63, 31])) for k in (0, 1)], 1)
+    c = np.stack([c[:, 0], c[:, 1], (2 * c[:, 0] + c[:, 1]) / 3, (c[:, 0] + 2 * c[:, 1]) / 3], 1).max(2)
+    a_ = np.clip(np.take_along_axis(c, np.stack([codes >> 2 * k & 3 for k in range(16)], 1).astype(int), 1) * 1.4, 0, 255).round().astype(int)
+    top, low = a_.max(1), a_.min(1); steps = np.round((top[:, None] - a_) * 7 / np.maximum(top - low, 1)[:, None]).astype(np.uint64)
+    index = np.where(steps == 0, 0, np.where(steps == 7, 1, steps + 1)).astype(np.uint64)
+    alpha = top.astype(np.uint64) | low.astype(np.uint64) << np.uint64(8)
+    for k in range(16): alpha |= index[:, k] << np.uint64(16 + 3 * k)
+    head = bytearray(d[:148]); struct.pack_into("<i", head, 20, 2 * struct.unpack_from("<i", d, 20)[0]); struct.pack_into("<i", head, 128, 78)
+    return [name, (5, *kind[1:]), bytes(head) + np.concatenate([alpha.astype("<u8").view("<u2").reshape(-1, 4), blocks], 1).astype("<u2").tobytes()]
+
+def translate(d, donor, alias=None, values=None):
     """Materiau d'Elden Ring portant les textures et les reglages du materiau de Nightreign."""
     (_, sp, ss), (_, dp, ds), out = matbin(d), matbin(donor), bytearray(donor)
     ss = {k: v for k, v in {k: ss.get((alias or {}).get(k, k)) for k in ds}.items() if v}
     for k, (kind, o) in dp.items():
         if alias is not None and k[0] == "0": continue       # autre shader : ces reglages numerotes n'y ont pas le meme sens
         if k in sp and sp[k][0] == kind: out[o:o + SIZES[kind]] = d[sp[k][1]:sp[k][1] + SIZES[kind]]
+    for k, v in (values or {}).items(): struct.pack_into(f"<{len(v)}f", out, dp[k][1], *v)
     for k, (o, _) in ds.items():
         out += b"\0" * (len(out) % 2)
         struct.pack_into("<q", out, o + 8, len(out))
@@ -150,6 +176,17 @@ def translate(d, donor, alias=None):
     out += b"\0" * (len(out) % 2)
     struct.pack_into("<q", out, 16, len(out)); out[24:28] = d[24:28]
     out += a.wstr(d, struct.unpack_from("<q", d, 16)[0]).encode("utf-16-le") + b"\0\0"
+    return bytes(out)
+
+def full_paths(d):
+    """Elden Ring trouve les textures d'un objet du decor grace au dossier inscrit dans son materiau ; Nightreign n'y met que le nom du fichier.
+    Sans ce dossier, elles ne sont jamais chargees et l'objet n'est pas dessine, sans aucune erreur."""
+    out = bytearray(d)
+    for o, path in matbin(d)[2].values():
+        if not path or "\\" in path: continue
+        folder = f"Asset\\Environment\\texture\\{path[:6].upper()}" if path[:3].upper() == "AET" else "Model\\parts\\tex"
+        out += b"\0" * (len(out) % 2); struct.pack_into("<q", out, o + 8, len(out))
+        out += f"N:\\GR\\data\\{folder}\\{path}".encode("utf-16-le") + b"\0\0"
     return bytes(out)
 
 def unmask(d):
@@ -182,7 +219,9 @@ def align_textures(d, original, final):
             r = list(struct.unpack_from("<8i", d, t["texture"][1] + k * 32))
             n = want.get(a.wstr(d, r[1]).split("_snp_")[-1])
             if n: rows.append((r, n))
-        assert rows, "aucune texture commune avec le materiau de remplacement"
+        if not rows:                 # autre famille de shader, aucun nom commun : toutes ses entrees, dans son ordre
+            rows = [(list(struct.unpack_from("<8i", d, t["texture"][1] + k * 32)), n) for k, n in enumerate(sampler_names(new), first)]
+            assert len(rows) <= count, "le materiau de remplacement a plus d'entrees que le modele"
         for k, (r, n) in enumerate(rows): names[first + k] = (r, n)
         struct.pack_into("<i", out, p + 8, len(rows))
         # taille totale des noms du materiau, en octets : nom, chemin, puis type et chemin de chaque texture
@@ -310,6 +349,7 @@ def main():
         if shader not in shaders:
             game, donor, *alias = DONORS[shader]
             d = translate(d, (known if game == "er" else found)[donor], *alias)
+        if name.startswith("aeg"): d = full_paths(d)
         assert matbin(d)[0] in shaders
         mine, models = signature(d), signatures[matbin(d)[0]]
         if mine not in models: d = translate(d, models[min(models, key=lambda k: (len(k ^ mine), sorted(k)))])
@@ -332,6 +372,7 @@ def main():
                 assert k in extra, f"texture introuvable : {k} ({m})"
                 for v in {k, k + suffix}:
                     if v in extra: textures.append(extra[v]); own.add(v)
+        textures = [veil(t) if t[0].lower() in VEIL else t for t in textures]
         return tpf_write(head, sorted(textures, key=lambda t: t[0].lower()))
     player = next(f[2] for f in load(ref / "chr/c0000.chrbnd.dcx")[1] if f[2][:5] == b"FLVER")
     def model(data): return complete_gx(align_textures(unmask(flver.face_rest(flver.to_elden_ring(data), player)), found.get, material), material)
@@ -367,9 +408,18 @@ def main():
         for k, m in enumerate(GRAFTS.get(n, ()), first):
             files = {f[0]: f[2] for f in load(src / f"parts/wp_a_{m:04}{suffix}.partsbnd.dcx")[1]}
             assert k < 4; used |= set(a.flver(files[200])["materials"])
-            out.append([200 + k, f"{stem}_{k}{suffix.upper()}.flver", (flver.flatten if m in FLAT else bytes)(model(files[200]))])
+            shape, place = model(files[200]), None
+            if m in HUNG: last, code = HUNG[m]; place = flver.hold_place(next(f[2] for f in load(src / "chr/c0000.chrbnd.dcx")[1] if f[2][:5] == b"FLVER"), code); shape = flver.hang(shape, last, *place)
+            out.append([200 + k, f"{stem}_{k}{suffix.upper()}.flver", shape])
+            for fid, ext in ((700, "clm2"), (900, "hkx")):   # tissu simule : meme numero de morceau que le modele
+                if fid in files and not o.no_cloth: out.append([fid + k, f"{stem}_{k}_c.{ext}", files[fid].replace(CLOTH_NR, CLOTH_ER)])
             if 400 not in files and m not in SHOWN: continue
-            ahead, anims = show(m, files); folder, new = stem.rsplit("\\", 1)[0] + "\\hkx_compendium", []
+            ahead, anims = show(m, files)
+            if place:
+                own = hkx.bones(next(f[2] for f in anims if f[0] == 1000000)); still = (0, 0, 0), (0, 0, 0, 1), (1, 1, 1)
+                own = [(place[0], -1, *still), ("NF_Hold", 0, tuple(place[1]), hkx.quaternion(place[2].tolist()), (1, 1, 1))] + [(b, up + 2 if up >= 0 else 1, *rest) for b, up, *rest in own]
+                anims = [[f[0], f[1], hkx.skeleton(f[2], f"WP_A_{m}", own) if f[0] == 1000000 else hkx.later(f[2], 2) if f[0] >= 1000000000 else f[2]] for f in anims]
+            folder, new = stem.rsplit("\\", 1)[0] + "\\hkx_compendium", []
             for i, path, d in anims:
                 cat, anim = divmod(i - 1000000000, 1000000)
                 if i == 1000000: name = f"skeleton_{k}.hkx"
@@ -394,7 +444,7 @@ def main():
             if not samples:                        # version allegee, sans animation : celles du modele complet ont le meme lexique
                 samples = [f[2] for f in read_bnd(next(f[2] for f in load(src / f"parts/wp_a_{m:04}.partsbnd.dcx")[1] if f[0] == 400))[1] if f[0] >= 1000000000]
             sample = min(samples, key=len)
-            assert len(top) == 1 and 1999000000 not in kept
+            assert len(top) == 1 and (m in ASIDE or 1999000000 not in kept)
             put = lambda i, windows: kept.__setitem__(i, [i, "", hkx.clip(sample, name, top, windows and [(round(a_ * hkx.FPS), round(b * hkx.FPS)) for a_, b in windows], 8.0 if windows else 1.0)])
             put(1999000000, [] if m in ASIDE else None)
             for anim, windows in SHOWN.get(m, {}).items(): put(1900000000 + anim, windows)
@@ -459,8 +509,66 @@ def main():
                     out.append([fid, f"{folder}\\{stem}\\{leaf}", data])
                 jobs.append((mod / f"parts/bd_{sex}_{er:04}{suffix}.partsbnd.dcx", template.read_bytes(), head, out))
         return names, jobs
+    def creature(pair):
+        """Creature de Nightreign (« c3703:c3709:c3703 » : la sienne, son numero ici, celle d'Elden Ring dont elle prend le graphe)."""
+        nr, er, twin = pair.split(":"); names, jobs = set(), []
+        def renamed(d):
+            for enc in ("ascii", "utf-16-le"):
+                for old in {nr, twin}: d = d.replace(old.encode(enc), er.encode(enc))
+            return d
+        for part in (".chrbnd", ".behbnd", ".anibnd", "_h.texbnd", "_l.texbnd"):
+            dest = f"chr/{er}{part}.dcx"; template = ref / f"chr/{twin}{part}.dcx"; assert not (ref / dest).exists(), dest
+            head, original = read_bnd(a.undcx(undo, template.read_bytes())); ours = {f[0]: f for f in original}; out = []
+            for fid, name, data in load(src / f"chr/{nr}{part}.dcx")[1]:
+                leaf, kind = name.rsplit("\\", 1)[1], name.lower().rsplit(".", 1)[1]
+                if part == ".anibnd" and fid != 1000000 and kind != "hkx": continue
+                if kind == "flver":
+                    used = set(a.flver(data)["materials"]); names |= used
+                    data = complete_gx(align_textures(unmask(flver.to_elden_ring(data)), found.get, material), material)
+                elif kind == "tpf": data = complete(data, part[:2], used)
+                elif kind == "hkx" and part == ".behbnd": data = renamed(data if leaf.lower() != "c9997.hkx" else ours[fid][2])
+                elif leaf.lower().endswith("_c.hkx"): data = data.replace(CLOTH_NR, CLOTH_ER)
+                path = ours[fid][1] if fid in ours else original[0][1].rsplit("\\", 1)[0] + "\\" + leaf
+                out.append([fid, path.replace(twin, er), data])
+            jobs.append((mod / dest, template.read_bytes(), head, out))
+        return names, jobs
+    (mod / "chr").mkdir(exist_ok=True)
+    def effect_models(_):
+        """Modeles d'effets renumerotes, ranges dans _work/sfx ou skills.py les prend."""
+        names, wanted, taken = set(), {f"s{k:05}.flver": f"s{v:05}.flver" for k, v in SFX_MODELS.items()}, set()
+        for q in (ref / "sfx").glob("*.dcx"): taken |= {leaf_of(f[1]) for f in load(q)[1]}
+        assert not taken & set(wanted.values()); (o.root / "_work/sfx").mkdir(exist_ok=True)
+        for q in sorted((src / "sfx").glob("*.dcx")):
+            for f in load(q)[1]:
+                new = wanted.pop(leaf_of(f[1]), None)
+                if new: names |= set(a.flver(f[2])["materials"]); (o.root / "_work/sfx" / new).write_bytes(model(f[2]))
+        assert not wanted, wanted
+        return names, []
+    def thing(name):
+        """Objet du decor que cree une competence (« aeg302_000 ») : modele, animations, collision et textures."""
+        home = lambda p: p.replace("W:\\CL\\data\\Target\\", "N:\\GR\\data\\")
+        model_, names, jobs = "aeg300_001", set(), []; place = lambda n, k: f"asset/{k}/{k}{n[3:6]}/{k}{n[3:]}"
+        (mod / place(name, "aeg")).parent.mkdir(parents=True, exist_ok=True); (mod / place(name, "aet")).parent.mkdir(parents=True, exist_ok=True)
+        template = ref / f"{place(model_, 'aeg')}.geombnd.dcx"; sample = read_bnd(next(f[2] for f in load(template)[1] if f[0] == 400))
+        for end in (".geombnd.dcx", "_l.geomhkxbnd.dcx"):                # les collisions ont exactement le meme format dans les deux jeux
+            template = ref / f"{place(model_, 'aeg')}{end}"; head, original = read_bnd(a.undcx(undo, template.read_bytes())); out = []
+            for fid, path, data in load(src / f"{place(name, 'aeg')}{end}")[1]:
+                if path.lower().endswith(".flver"): names |= set(a.flver(data)["materials"]); data = model(data)
+                if path.lower().endswith(".anibnd"):
+                    # le jeu n'anime pas l'objet d'un projectile : il le figerait sur la premiere image, enfoui sous terre. Le squelette seul (et le compendium qui en decrit les types) le laisse dresse.
+                    anims = [f for f in read_bnd(data)[1] if f[1].lower().endswith(("skeleton.hkx", ".compendium"))]; assert len(anims) == 2
+                    for f in anims: f[1] = home(f[1])
+                    data = write_bnd(sample[0], anims)
+                out.append([fid, home(path), data])
+            jobs.append((mod / f"{place(name, 'aeg')}{end}", template.read_bytes(), head, out))
+        for suffix in ("", "_l"):
+            template = (ref / f"{place(model_, 'aet')}{suffix}.tpf.dcx").read_bytes()
+            files = complete(a.undcx(undo, (src / f"{place(name, 'aet')}{suffix}.tpf.dcx").read_bytes()), suffix, names)
+            packed = dcx(template, files); assert a.undcx(undo, packed) == files; (mod / f"{place(name, 'aet')}{suffix}.tpf.dcx").write_bytes(packed)
+        return names, jobs
+    kinds = {"wp": lambda i: weapon(int(i[2:])), "c": creature, "sfx": effect_models, "aeg": thing}
     with ThreadPoolExecutor(4) as pool:
-        for names, new in pool.map(lambda i: weapon(int(i[2:])) if i.startswith("wp") else outfit(i), o.ids): needed |= names; jobs += new
+        for names, new in pool.map(lambda i: next((f for k, f in kinds.items() if i.startswith(k)), outfit)(i), o.ids): needed |= names; jobs += new
 
     def build(job):
         dest, dcx_head, head, out = job
