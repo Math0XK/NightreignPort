@@ -566,7 +566,17 @@ def main():
             files = complete(a.undcx(undo, (src / f"{place(name, 'aet')}{suffix}.tpf.dcx").read_bytes()), suffix, names)
             packed = dcx(template, files); assert a.undcx(undo, packed) == files; (mod / f"{place(name, 'aet')}{suffix}.tpf.dcx").write_bytes(packed)
         return names, jobs
-    kinds = {"wp": lambda i: weapon(int(i[2:])), "c": creature, "sfx": effect_models, "aeg": thing}
+    def bare(name):
+        """Jambes nues d'Elden Ring (« lg_f_0000 ») : une piece du sous-vetement n'a pas de numero de masque, et depasse des tenues ajustees. Elle prend celui des autres."""
+        path = f"parts/{name}.partsbnd.dcx"; template = (ref / path).read_bytes(); head, files = read_bnd(a.undcx(undo, template))
+        for f in files:
+            if not f[1].lower().endswith(".flver"): continue
+            d = bytearray(f[2]); n, at = flver.tables(d)["material"]; rows = [at + 32 * k for k in range(n)]
+            called = lambda r: a.wstr(d, struct.unpack_from("<i", d, r)[0])
+            bad, good = [r for r in rows if not called(r).startswith("#")], [r for r in rows if called(r).startswith("#55#")]; assert len(bad) == 1 and good
+            d[bad[0]:bad[0] + 4] = d[good[0]:good[0] + 4]; f[2] = bytes(d)
+        return set(), [(mod / path, template, head, files)]
+    kinds = {"wp": lambda i: weapon(int(i[2:])), "lg": bare, "c": creature, "sfx": effect_models, "aeg": thing}
     with ThreadPoolExecutor(4) as pool:
         for names, new in pool.map(lambda i: next((f for k, f in kinds.items() if i.startswith(k)), outfit)(i), o.ids): needed |= names; jobs += new
 
