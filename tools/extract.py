@@ -8,7 +8,8 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
-KEYS = Path(__file__).resolve().parent / "keys"
+KEYS = Path(__file__).resolve().parent / "keys"          # listes completes des chemins, facultatives
+PATHS = Path(__file__).resolve().parent / "chemins.txt"    # chemins utiles au mod : suffisent pour install.py
 ARCHIVES = {"nr": ["data0", "data1", "data2", "data3", "dlc01"],
             "er": ["Data0", "Data1", "Data2", "Data3", "DLC"]}
 
@@ -17,6 +18,24 @@ def decrypt_header(raw, pem):
     size = (n.n.bit_length() + 7) // 8
     return b"".join(pow(int.from_bytes(raw[i:i + size], "big"), n.e, n.n).to_bytes(size, "big")[1:]
                     for i in range(0, len(raw), size))
+
+def keys(gamedir):
+    """Cles de lecture des archives : le jeu les porte en clair dans son executable."""
+    exe = next(p for p in (Path(gamedir) / "eldenring.exe", Path(gamedir) / "nightreign.exe") if p.exists()).read_bytes()
+    return [m.group() for m in re.finditer(rb"-----BEGIN RSA PUBLIC KEY-----.{200,700}?-----END RSA PUBLIC KEY-----", exe, re.S)]
+
+def archive(gamedir, name, pems=None):
+    """(entete dechiffree, {empreinte de chemin: entree}, fichier ouvert) de l'archive `name` (« data0 », « sd/sd »...)."""
+    raw = (Path(gamedir) / f"{name}.bhd").read_bytes()
+    pem = next(k for k in pems or keys(gamedir) if decrypt_header(raw[:512], k)[:4] == b"BHD5")
+    bhd = decrypt_header(raw, pem)
+    return bhd, read_entries(bhd), open(Path(gamedir) / f"{name}.bdt", "rb")
+
+def listing(game, name):
+    """Chemins connus d'une archive."""
+    full = KEYS / f"{game}_{name}.txt"
+    if full.exists(): return full.read_text("utf-8").splitlines()
+    return [l.split(" ", 2)[2] for l in PATHS.read_text("utf-8").splitlines() if l.startswith(f"{game} {name} ")]
 
 def path_hash(path):
     h = 0
@@ -62,15 +81,14 @@ def main():
     out = a.out.resolve()
     if out.is_relative_to(a.gamedir.resolve()):
         sys.exit("Refus : la sortie ne doit pas etre dans le dossier du jeu.")
+    pems = keys(a.gamedir)
     rx, found, missing = re.compile(a.pattern, re.I), 0, []
     for name in ARCHIVES[a.game]:
-        listing = (KEYS / f"{a.game}_{name}.txt").read_text("utf-8").splitlines()
-        wanted = sorted({l.strip() for l in listing if l.startswith("/") and rx.search(l)})
+        wanted = sorted({l.strip() for l in listing(a.game, name) if l.startswith("/") and rx.search(l)})
         if not wanted:
             continue
-        bhd = decrypt_header((a.gamedir / f"{name}.bhd").read_bytes(), (KEYS / f"{a.game}_{name}.pem").read_bytes())
-        entries = read_entries(bhd)
-        with open(a.gamedir / f"{name}.bdt", "rb") as bdt:
+        bhd, entries, file = archive(a.gamedir, name, pems)
+        with file as bdt:
             for w in wanted:
                 e = entries.get(path_hash(w))
                 if e is None:
