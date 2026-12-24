@@ -876,6 +876,8 @@ function Update()
     env0(9526, floor)
   end
   if dll then NF.burden(h) end
+  -- repos rapide : la DLL soigne et remplit les fioles pres d'un site de grace decouvert, sans ennemi a cote ; s'asseoir reste le repos long
+  if NF.mine and on(REST) and NF.clock > (NF.sought or 0) then NF.sought = NF.clock + 0.25; if env0(9543) == 1 then NF.rested(); give(BASE + 675) end end
   if h == 0 then return end
   SetVariable("IndexHero", h)
   local dt = math.min(GetDeltaTime(), 0.25); NF.time = NF.time + dt

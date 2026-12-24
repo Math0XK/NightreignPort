@@ -16,6 +16,7 @@ mod essai;
 mod hud;
 mod pad;
 mod relics;
+mod rest;
 use std::ffi::c_void;
 use std::fs;
 use std::path::PathBuf;
@@ -567,6 +568,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9518 => relics::specimens(),
         9519 => relics::wound(arg(2)),
         9525 => allies::spot(arg(2) != 0),
+        9543 => rest::quick(),
         9538 => allies::fly(arg(2), arg(3) as f32 / 10000.0),
         9540 => pad::held(arg(2)),
         9541 => pad::asked(arg(2), arg(3) != 0),
@@ -668,6 +670,9 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = seek("retrait d'effet", "48 83 EC 28 8B C2 48 8B 51 08 48 85 D2 74 ?? 90 39 42 08") { relics::REMOVE.store(p as usize, Relaxed) }
     if let Some(p) = seek("textes", "48 8B 3D ?? ?? ?? ?? 44 0F B6 30 48 85 FF 75") { relics::WORDS.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("lecture des textes", "8B DA 44 8B CA 33 D2 48 8B F9 44 8D 42 6F E8 ?? ?? ?? ?? 48 85 C0 75 41 44 8B CB 44 8D 40 0A") { relics::SAY.store(target(p.add(15)), Relaxed) }
+    if let Some(p) = seek("repos", "48 89 5C 24 08 57 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B 13 48 8B CB 0F B6 F8 FF 92 68 01 00 00 48 85 C0 74 11") { rest::REFILL.store(p as usize, Relaxed) }
+    if let Some(p) = seek("etats de la partie", "48 8B 3D ?? ?? ?? ?? 48 85 FF ?? ?? 32 C0 E9") { rest::FLAGS.store(target(p.add(3)), Relaxed) }
+    if let Some(p) = seek("lecture d'un etat", "48 83 EC 28 8B 12 85 D2") { rest::RAISED.store(p as usize, Relaxed) }
     let critical = seek("critiques", "0F B6 C2 C0 E8 02 40 84 C7 75 27 C0 EA 03 40 84 D7 75 1F");
     let own = seek("aspect", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // la fonction qui dit si un esprit peut etre appele : elle demande s'il y en a deja un, puis regarde l'etat du joueur

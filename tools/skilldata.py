@@ -432,6 +432,7 @@ class Port:
         self.mark(671, source=rows[350300], i0=-1, i780=BASE + 361)                                # un ennemi tue
         self.mark(672, 0.0, i236=500)                                                              # Erudit : runes par specimen
         self.mark(673, f16=0.94); self.mark(674, **{f"f{o}": 1.05 for o in bodies})                # malus de Nightreign dont Elden Ring emploie le numero
+        self.mark(675, 2.0, i368=1642000)                                                          # repos rapide : la lueur du soin
         assert not any(97006 + k in self.er["BehaviorParam_PC"].rows for k in range(3))
         self.shot(5, 97000060, 10660000, [7031202], i0=-1); self.shot(7, 97000070, 10660000, [7036301], i0=-1)      # la famille ; les allies analyses
         for i in (7031202, 7036301): rows[i][696:700] = bytes(4); rows[i][364] = 6
