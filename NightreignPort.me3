@@ -1,0 +1,28 @@
+# Mod Engine 3 profile (me3 >= 0.14.0): this mod + Seamless Co-op, never on the official servers.
+# Paths are relative to this file.
+profileVersion = "v1"
+
+# false = me3 forces the game property Menu.IsEnableOnlineMode to "false".
+# Never set this to true.
+start_online = false
+
+[[supports]]
+game = "eldenring"
+
+# Mod files: never copied into the game folder.
+[[packages]]
+id = "nightfarer-port"
+path = 'mod'
+
+# load_early is required: without it, Seamless Co-op can stop with
+# the error "Method SignIn is not available".
+# optional = false: a failure to load is reported as an error.
+[[natives]]
+path = 'natives/SeamlessCoop/ersc.dll'
+load_early = true
+optional = false
+
+# Companion library: climbing, Revenant's spirits, settings from nightfarer.ini. The mod still works without it, minus those features.
+[[natives]]
+path = 'natives/Nightfarer/nightfarer.dll'
+optional = true
