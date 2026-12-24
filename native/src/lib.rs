@@ -6,8 +6,10 @@
 //!   - lance des rayons contre le decor, pour l'escalade ;
 //!   - appelle les esprits de la Revenante sans stele ni limite, et leur garde leur aspect de fantome ;
 //!   - anime l'affichage de Nightreign (hud.rs) ;
-//!   - lit les touches de la competence et de la technique ultime (pad.rs).
+//!   - lit les touches de la competence et de la technique ultime (pad.rs) ;
+//!   - regarde ce que font les autres joueurs : releve, technique ultime offerte (allies.rs).
 //! Les adresses sont cherchees par motif : si une mise a jour du jeu en deplace une, seule l'option concernee s'eteint.
+mod allies;
 mod hud;
 mod pad;
 use std::ffi::c_void;
@@ -22,6 +24,8 @@ use std::time::Instant;
 extern "system" {
     fn GetModuleHandleW(name: *const u16) -> *mut u8;
     fn GetModuleFileNameW(module: *mut c_void, out: *mut u16, size: u32) -> u32;
+    fn VirtualAlloc(at: *mut c_void, size: usize, kind: u32, protect: u32) -> *mut u8;
+    fn FlushInstructionCache(process: isize, at: *const c_void, size: usize) -> i32;
     fn VirtualProtect(at: *mut c_void, size: usize, new: u32, old: *mut u32) -> i32;
     fn DisableThreadLibraryCalls(module: *mut c_void) -> i32;
     fn AddVectoredExceptionHandler(first: u32, handler: unsafe extern "system" fn(*const *const u8) -> i32) -> *mut c_void;
@@ -366,24 +370,12 @@ unsafe fn mine(state: *mut c_void) -> bool {
     !c.is_null() && !(*c).is_null() && *(*c).add(5) == p
 }
 
-/// Le heros de ce script (celui d'un autre joueur aussi) frappe-t-il un allie a terre ? 1 : oui, il est devant, a portee ; 0 : non, le coup
-/// visait autre chose ; 2 : aucun heros a terre n'est visible dans la liste des personnages.
-const DOWNED: i32 = 9700358;
-unsafe fn fallen(state: *mut c_void) -> i32 {
-    let at = CONTEXT.load(Relaxed); if at == 0 { return 2 }
+/// Personnage de ce script : le joueur de cet ordinateur, un autre joueur, un fantome.
+unsafe fn owner(state: *mut c_void) -> Option<*mut u8> {
+    let at = CONTEXT.load(Relaxed); if at == 0 { return None }
     let c = std::mem::transmute::<usize, unsafe extern "system" fn(*mut c_void) -> *const *const *mut u8>(at)(state);
-    if c.is_null() || (*c).is_null() { return 2 }
-    let me = *(*c).add(5); if me.is_null() { return 2 }
-    let Some(b) = physics(me) else { return 2 }; let p = (b.add(0x70) as *const [f32; 3]).read_unaligned(); let (dx, dz) = facing(b);
-    let mut found = 2;
-    for c in crowd().into_iter().chain(player()) {
-        if c == me || worn(c, |id| id == DOWNED).is_none() { continue }
-        let Some(b) = physics(c) else { continue }; let q = (b.add(0x70) as *const [f32; 3]).read_unaligned(); let (x, y, z) = (q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-        let flat = (x * x + z * z).sqrt();
-        if y.abs() < 2.0 && (flat < 0.8 || flat < 3.0 && x * dx + z * dz > 0.6 * flat) { return 1 }
-        found = 0;
-    }
-    found
+    if c.is_null() || (*c).is_null() { return None }
+    let me = *(*c).add(5); (!me.is_null() && physics(me).is_some()).then_some(me)
 }
 
 /// Position des pieds et direction du regard (vecteur unitaire horizontal).
@@ -423,8 +415,8 @@ unsafe fn plumb(ahead: i32, height: i32, reach: i32) -> i32 {
 const CLIMBS: [(f32, f32, f32); 3] = [(0.35, 0.0, 0.60), (0.90, 1.16, 0.20), (1.45, 1.44, 0.22)];
 const REACH: f32 = 2.4;
 #[derive(Clone, Copy)]
-struct Climb { since: Option<Instant>, kind: usize, from: [f32; 3], hang: [f32; 3], top: [f32; 3] }
-static CLIMB: Mutex<Climb> = Mutex::new(Climb { since: None, kind: 0, from: [0.0; 3], hang: [0.0; 3], top: [0.0; 3] });
+struct Climb { since: Option<Instant>, kind: usize, base: [f32; 3], from: [f32; 3], hang: [f32; 3], top: [f32; 3] }
+static CLIMB: Mutex<Climb> = Mutex::new(Climb { since: None, kind: 0, base: [0.0; 3], from: [0.0; 3], hang: [0.0; 3], top: [0.0; 3] });
 
 /// Longueur, entre `low` et `high`, a partir de laquelle un rayon touche ; rien s'il ne touche jamais.
 unsafe fn reach(from: [f32; 3], way: [f32; 3], mut low: f32, mut high: f32) -> Option<f32> {
@@ -450,9 +442,15 @@ unsafe fn ledge() -> i32 {
     let edge = reach([x, y + h - 0.12, z], front, 0.02, over + 0.3).unwrap_or(near);
     let Some(kind) = (0..3).rev().find(|k| h >= CLIMBS[*k].0) else { return 0 };
     let back = edge - 0.45;
+    // un vrai rebord : aussi large que le heros, a peu pres droit, avec de quoi se tenir debout derriere, et rien entre lui et le heros
+    let level = |side: f32, on: f32| reach([x + dx * on - dz * side, y + REACH, z + dz * on + dx * side], [0.0, -1.0, 0.0], 0.02, REACH - 0.1).is_some_and(|d| (REACH - d - h).abs() < 0.22);
+    if ![(-0.28, over), (0.28, over), (0.0, edge + 0.5)].iter().all(|(s, o)| level(*s, *o)) { return 0 }
+    if !allies::roomy([x + dx * (edge + 0.5), y + h, z + dz * (edge + 0.5)]) { return 0 }
+    if hit([x + dx * back.max(0.0), y + 0.5, z + dz * back.max(0.0)], [0.0, h + 1.2, 0.0]) { return 0 }
+    if [0.45, 1.3].iter().any(|t| hit([x + dx * back, y + h + t, z + dz * back], [dx * 1.2, 0.0, dz * 1.2])) { return 0 }
     let top = if kind == 0 { edge + 0.35 } else { edge + 0.05 };
     if let Ok(mut c) = CLIMB.lock() {
-        *c = Climb { since: None, kind, from: [x, y, z], hang: [x + dx * back, y + h - CLIMBS[kind].1, z + dz * back], top: [x + dx * top, y + h + 0.02, z + dz * top] };
+        *c = Climb { since: None, kind, base: allies::drift(), from: [x, y, z], hang: [x + dx * back, y + h - CLIMBS[kind].1, z + dz * back], top: [x + dx * top, y + h + 0.02, z + dz * top] };
     }
     kind as i32 + 1
 }
@@ -460,6 +458,8 @@ unsafe fn ledge() -> i32 {
 /// Amene le heros au rebord trouve par ledge(). Rend 1 une fois arrive, 0 en chemin.
 unsafe fn climb() -> i32 {
     let (Ok(mut c), Some(b)) = (CLIMB.lock(), body()) else { return 1 };
+    if c.since.is_none() { allies::risk() }
+    let now = allies::drift(); let here = |p| allies::moved(p, c.base, now); let (from, hang, top) = (here(c.from), here(c.hang), here(c.top)); *c = Climb { base: now, from, hang, top, ..*c };
     let since = *c.since.get_or_insert_with(Instant::now); let t = since.elapsed().as_secs_f32() / CLIMBS[c.kind].2;
     let done = t >= 1.0; let mix = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);
     let at = if done { c.top }
@@ -473,7 +473,7 @@ unsafe fn climb() -> i32 {
 // fait surgir d'un coup : le Forban s'eleve juste avant, elle apparait sous ses pieds. Secondes depuis le debut du geste, metres.
 const STELE: (f32, f32, f32) = (2.95, 0.22, 5.0);
 #[derive(Clone, Copy)]
-struct Rise { start: Instant, seen: Instant, from: [f32; 3], aside: Option<[f32; 2]>, settled: i32 }
+struct Rise { start: Instant, seen: Instant, base: [f32; 3], from: [f32; 3], aside: Option<[f32; 2]>, settled: i32 }
 static RISE: Mutex<Option<Rise>> = Mutex::new(None);
 
 /// Sommet de la stele, si le point `at` est pris dedans : de la pierre a portee dans quatre directions, et un dessus.
@@ -486,8 +486,8 @@ unsafe fn summit([x, y, z]: [f32; 3]) -> Option<f32> {
 /// A chaque image du geste : souleve le Forban au moment voulu. Sous un plafond, il s'ecarte. Rend 1 pendant le mouvement.
 unsafe fn rise() -> i32 {
     let (Ok(mut r), Some(b), Some((V4([x, y, z, _]), dx, dz))) = (RISE.lock(), body(), stance()) else { return 0 };
-    let now = Instant::now(); if r.map_or(true, |r| r.seen.elapsed().as_secs_f32() > 0.3) { *r = Some(Rise { start: now, seen: now, from: [x, y, z], aside: None, settled: 0 }) }
-    let r = r.as_mut().unwrap(); r.seen = now; let (birth, run, tall) = STELE; let t = r.start.elapsed().as_secs_f32();
+    let now = Instant::now(); if r.map_or(true, |r| r.seen.elapsed().as_secs_f32() > 0.3) { *r = Some(Rise { start: now, seen: now, base: allies::drift(), from: [x, y, z], aside: None, settled: 0 }) }
+    let r = r.as_mut().unwrap(); r.seen = now; let shift = allies::drift(); r.from = allies::moved(r.from, r.base, shift); r.base = shift; let (birth, run, tall) = STELE; let t = r.start.elapsed().as_secs_f32();
     let place = |at: [f32; 3]| (b.add(0x70) as *mut [f32; 3]).write_unaligned(at);
     if t < birth - run {
         r.from = [x, y, z]; if t < birth - run - 0.1 || r.aside.is_some() || !hit([x, y + 0.5, z], [0.0, tall + 1.8, 0.0]) { return 0 }
@@ -496,6 +496,7 @@ unsafe fn rise() -> i32 {
         return 0;
     }
     if t > birth + 0.5 || r.settled > 2 { return 0 }
+    allies::risk();
     let [fx, fy, fz] = r.from; let s = ((t - birth + run) / run).clamp(0.0, 1.0);
     if let Some(w) = r.aside { if s < 1.0 { place([fx + w[0] * 3.6 * s, y, fz + w[1] * 3.6 * s]) } return 1 }
     match if t > birth - 0.1 { summit(r.from) } else { None } {
@@ -528,26 +529,6 @@ unsafe fn float() -> i32 {
     if start.elapsed().as_secs_f32() < 6.0 { *timer = 0.0; 1 } else { 0 }
 }
 
-// Marquage d'Oeil percant : dans Nightreign l'elan traverse les ennemis, dans Elden Ring il devie autour. Distance parcourue sans
-// obstacle (m), toutes les 1/15 s depuis le debut du geste.
-const DASH: [f32; 16] = [0.0, 0.06, 0.28, 0.52, 1.05, 2.3, 3.8, 5.31, 6.67, 7.6, 8.19, 8.57, 8.93, 9.26, 9.5, 9.65];
-static SLIP: Mutex<Option<(Instant, Instant, f32, [f32; 3])>> = Mutex::new(None);      // debut, derniere image, distance prevue, position
-unsafe fn slip() -> i32 {
-    let (Ok(mut s), Some(b), Some((V4([x, y, z, _]), dx, dz))) = (SLIP.lock(), body(), stance()) else { return 0 };
-    let now = Instant::now(); let (start, seen, before, last) = s.unwrap_or((now, now, 0.0, [x, y, z]));
-    let (start, before, last) = if seen.elapsed().as_secs_f32() > 0.2 { (now, 0.0, [x, y, z]) } else { (start, before, last) };
-    let t = start.elapsed().as_secs_f32() * 15.0; let k = (t as usize).min(DASH.len() - 2);
-    let due = DASH[k] + (DASH[k + 1] - DASH[k]) * (t - k as f32).clamp(0.0, 1.0); let step = due - before; *s = Some((start, now, due, [x, y, z]));
-    if step <= 0.0 || step > 3.0 { return 0 }
-    let (mx, mz) = (x - last[0], z - last[2]);
-    if mx * dx + mz * dz > step * 0.85 && (mx * dz - mz * dx).abs() < step * 0.3 { return 0 }            // rien ne gene
-    let me = player().unwrap_or(std::ptr::null_mut());
-    let close = crowd().into_iter().filter(|c| *c != me).filter_map(|c| physics(c)).any(|c| {
-        let [a, h, d] = (c.add(0x70) as *const [f32; 3]).read_unaligned(); (a - x).hypot(d - z) < 5.0 && (h - y).abs() < 4.0 });
-    if !close || [0.6, 1.4].iter().any(|h| hit([last[0], last[1] + h, last[2]], [dx * (step + 0.4), 0.0, dz * (step + 0.4)])) { return 0 }    // un mur
-    let at = [last[0] + dx * step, y, last[2] + dz * step]; (b.add(0x70) as *mut [f32; 3]).write_unaligned(at); *s = Some((start, now, due, at)); 1
-}
-
 /// Direction du mur touche, en degres par rapport au regard (0 devant, 90 a droite), ou 999.
 unsafe fn wall() -> i32 {
     let near: Vec<i32> = (-7..=8).map(|k| k * 45 / 2).filter(|a| probe(*a, 60, 75) == 1 && probe(*a, 130, 75) == 1).collect();
@@ -562,7 +543,15 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
     match id {
         9500 => VERSION,
         9501 => VALUES.get(arg(2) as usize).map_or(0, |v| v.load(Relaxed)),
-        9503..=9599 if !mine(state) => if matches!(id, 9520 | 9521 | 9540 | 9541) { 0 } else if id == 9514 { fallen(state) } else { 999 },
+        9533 => owner(state).map_or(0, |c| allies::pace(c)),
+        9503..=9599 if !mine(state) => if matches!(id, 9520 | 9521 | 9531 | 9534 | 9540 | 9541) { 0 } else { 999 },
+        9531 => { let what = arg(2); allies::ask(what, if what == 99 { arg(3) } else { 0 }) }
+        9532 => allies::gauge(arg(2), arg(3)),
+        9534 => allies::hook(),
+        9535 => allies::tick(arg(2)),
+        9536 => allies::anchor(arg(2)),
+        9537 => allies::restage(arg(2)),
+        9538 => allies::fly(arg(2), arg(3) as f32 / 10000.0),
         9540 => pad::held(arg(2)),
         9541 => pad::asked(arg(2), arg(3) != 0),
         #[cfg(feature = "essai")]
@@ -583,13 +572,11 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         #[cfg(feature = "essai")]
         9599 => { if let Some(b) = body() { (b.add(0x70) as *mut [f32; 3]).write_unaligned([arg(2) as f32 / 100.0, arg(3) as f32 / 100.0, arg(4) as f32 / 100.0]); 1 } else { 0 } }
         9530 => hud::set(arg(2), arg(3)),
-        9514 => fallen(state),
         9515 => player().map_or(1, |p| { let g = *(p.add(0x580) as *const *mut u8); if g.is_null() { 1 } else { (g.add(0x68) as *const i32).read_unaligned() } }),
         9520 => ledge(),
         9521 => climb(),
         9522 => wall(),
         9523 => float(),
-        9525 => slip(),
         9526 => brand(arg(2)),
         9527 => player().and_then(|p| vitality(p)).map_or(0, |h| { *h = arg(2).clamp(1, *h.add(1)); 1 }),
         9528 => bagcraft(arg(2)),
@@ -622,6 +609,25 @@ unsafe extern "system" fn fault(info: *const *const u8) -> i32 {
     0
 }
 
+/// Dans la fonction du jeu qui dit si un personnage encaisse un coup, remplace la question « est-il la victime d'un critique ? » par la notre
+/// (allies::shielded). Huit octets : lire le drapeau, le comparer, sauter. `p` : ces octets.
+unsafe fn soften(p: *mut u8) -> bool {
+    let mut room = std::ptr::null_mut();
+    for k in 1..2000usize { room = VirtualAlloc((p as usize & !0xFFFF).wrapping_sub(k << 20) as *mut c_void, 0x1000, 0x3000, 0x04); if !room.is_null() { break } }
+    if room.is_null() || (p as isize - room as isize).abs() > 0x7FF0_0000 { return false }
+    let jump = |from: *mut u8, to: *mut u8| ((to as isize - from as isize - 5) as i32).to_le_bytes();
+    let (through, safe) = (p.add(8), p.add(8 + *p.add(7) as usize)); let mut c: Vec<u8> = vec![];
+    c.extend([0xF6, 0xC2, 0x08, 0x74, 0x18]);                                                       // test dl,8 ; je passe (+24)
+    c.extend([0x48, 0x8B, 0xCB, 0x48, 0xB8]); c.extend((allies::shielded as *const () as usize).to_le_bytes());        // mov rcx,rbx ; mov rax,shielded
+    c.extend([0xFF, 0xD0, 0x84, 0xC0, 0x74, 0x05]);                                                 // call rax ; test al,al ; je passe
+    c.push(0xE9); let at = room.add(c.len() - 1); c.extend(jump(at, safe));
+    c.push(0xE9); let at = room.add(c.len() - 1); c.extend(jump(at, through)); 
+    std::ptr::copy_nonoverlapping(c.as_ptr(), room, c.len());
+    let mut old = 0; if VirtualProtect(room as *mut c_void, 0x1000, 0x20, &mut old) == 0 || VirtualProtect(p as *mut c_void, 8, 0x40, &mut old) == 0 { return false }
+    let mut new = [0x90u8; 8]; new[0] = 0xE9; new[1..5].copy_from_slice(&jump(p, room));
+    (p as *mut [u8; 8]).write_unaligned(new); VirtualProtect(p as *mut c_void, 8, old, &mut old); FlushInstructionCache(-1, p as *const c_void, 8); true
+}
+
 unsafe fn install(dir: PathBuf) {
     let base = GetModuleHandleW(std::ptr::null()); let code = code(base); let mut report = String::new();
     let mut seek = |name: &str, pattern: &str| {
@@ -637,6 +643,8 @@ unsafe fn install(dir: PathBuf) {
     }
     if let Some(p) = seek("appel", "48 89 74 24 10 57 48 83 EC 20 8B FA 83 CE FF 8B D6 48 8B D9 E8") { CALL.store(p as usize - 5, Relaxed) } // Seamless Co-op remplace les 5 premiers octets
     if let Some(p) = seek("tables", "48 8B 0D ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 45 33 C0 BA 8D 00 00 00 E8") { TABLES.store(target(p.add(3)), Relaxed) }
+    if let Some(p) = seek("vue des ennemis", "0F B6 05 ?? ?? ?? ?? 88 87 A1 00 00 00") { allies::HIDE.store(target(p.add(3)), Relaxed) }
+    let critical = seek("critiques", "0F B6 C2 C0 E8 02 40 84 C7 75 27 C0 EA 03 40 84 D7 75 1F");
     let own = seek("aspect", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // la fonction qui dit si un esprit peut etre appele : elle demande s'il y en a deja un, puis regarde l'etat du joueur
     if let Some(p) = seek("joueur", "E8 ?? ?? ?? ?? 84 C0 75 0B 83 7B 20 00 7D 05 40 32 FF EB 03 40 B7 01 48 8B 05 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 80") {
@@ -645,6 +653,7 @@ unsafe fn install(dir: PathBuf) {
     #[cfg(feature = "essai")]
     { let ok = pad::intercept(base, |p| { let mut old = 0; VirtualProtect(p, 8, 4, &mut old); }); report += &format!("manette simulee : {ok}\n"); }
     if VALUES[5].load(Relaxed) != 0 { report += &hud::install(base, &code) }
+    if let Some(p) = critical { report += &format!("critiques partages : {}\n", soften(p.add(11))) }
     if let Some(p) = own { report += &format!("tables d'aspect : {}\n", dress(base, p as usize - 5)) }
     if let (Some(setup), Some(argument)) = (setup, argument) {
         ARGUMENT.store(target(argument.add(21)), Relaxed); let first = target(setup.add(3)); let second = target(setup.add(17));
