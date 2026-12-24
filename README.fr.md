@@ -1,0 +1,97 @@
+# Nightreign Port
+
+*[English version](README.md) (version de référence)*
+
+> ## À lire avant tout
+> - **Il faut posséder sa propre copie des deux jeux**, installée sur l'ordinateur : *Elden Ring* (avec *Shadow of the Erdtree*) **et**
+>   *Elden Ring Nightreign*. En coop, c'est vrai pour **chaque joueur**.
+> - **Ce dépôt ne contient aucun fichier des jeux** : ni modèle, ni texture, ni son, ni donnée. L'installateur fabrique le mod sur votre
+>   ordinateur, à partir de vos copies, sans modifier les dossiers des jeux et sans rien envoyer.
+> - **Ne partagez pas le dossier `mod/` une fois fabriqué** : il contient des données tirées des jeux. Partagez plutôt le projet ; chacun
+>   fabrique le sien.
+> - **Jamais sur les serveurs officiels.** Le mod se joue hors ligne ou avec Seamless Co-op, Easy Anti-Cheat éteint, en lançant toujours
+>   `2-play.bat`. Un jeu modifié connecté aux serveurs de FromSoftware peut faire bannir le compte.
+> - **Projet de fan, gratuit et non officiel**, sans lien avec FromSoftware, Bandai Namco ni l'auteur de Seamless Co-op, et sans leur
+>   approbation. *Elden Ring* et *Nightreign* sont des marques de leurs propriétaires.
+> - **Fourni tel quel, sans garantie, à vos risques.** `launch.ps1` copie vos sauvegardes dans `_backup/` à chaque lancement ; gardez-en
+>   aussi une à part.
+
+Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
+Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
+compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo ; **la coop n'a pas encore été
+testée**.
+
+## Installation
+Il faut vos propres copies d'Elden Ring (avec Shadow of the Erdtree) et d'Elden Ring Nightreign, installées et à jour, 16 Go libres,
+[Python](https://www.python.org) 3.12+ (cocher « Add Python to PATH ») et [Node.js](https://nodejs.org) 22.15+.
+1. Installer [me3](https://github.com/garyttierney/me3/releases) 0.14.0 ou plus récent.
+2. Copier le dossier `SeamlessCoop` (Seamless Co-op) dans `natives/` et définir `cooppassword` dans son `ersc_settings.ini`.
+3. Fabriquer le mod : `python -m pip install cryptography pillow numpy`, puis double-cliquer `1-install.bat` (ou
+   `python tools/install.py`). Les jeux sont trouvés par Steam (sinon `--er "<dossier Game>"` et `--nr "<dossier Game>"`) et ne sont jamais
+   modifiés. À la fin, le résultat est comparé à celui des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
+4. Jouer : double-cliquer `2-play.bat` (ou `.\launch.ps1`). `.\launch.ps1 -CheckOnly` contrôle tout sans lancer le jeu.
+
+Toujours passer par `2-play.bat` ou `launch.ps1`, pas par un double-clic sur le `.me3` : le script ajoute `--no-boot-boost`, sans quoi me3
+0.14.0 plante au démarrage avec Elden Ring 1.17.2. `start_online = false` doit rester dans `NightreignPort.me3`.
+
+Quand le mod est chargé, l'écran titre affiche le lettrage de Nightreign, « Nightreign Port », la version et l'auteur. Le lettrage vient de
+la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel et le mod fonctionne quand même.
+
+## En jeu
+- **Compétence** : maintenir la touche d'action et presser la gâchette gauche (A + LT), ou **T** au clavier.
+- **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
+- **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
+- Les jauges rondes de Nightreign montrent ce qui est prêt. Celle de l'ultime se remplit en combattant.
+- **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant.
+- **Escalade** : sauter contre un rebord pour s'y hisser, contre un mur pour y rebondir.
+- **Chutes** : aucune ne blesse ni ne tue sur un sol normal, à toute hauteur. Les gouffres du jeu restent mortels.
+- Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
+
+Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
+`unlimited_spirits`, `infinite_arrows`, `gauges`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
+
+| Personnage | Compétence | Ultime | Passif |
+|---|---|---|---|
+| Rôdeur (Wylder) | Grappin | Pieu brutal | Sixième sens |
+| Gardien (Guardian) | Tourbillon | Ailes salvatrices | Garde d'acier |
+| Œil perçant (Ironeye) | Marque | Tir unique | Vision d'aigle |
+| Duchesse (Duchess) | Répétition | Grand final | Pose grandiose |
+| Forban (Raider) | Riposte | Stèle totémique | Hargne guerrière |
+| Revenante (Revenant) | Invocation d'esprit | Marche immortelle | Nécromancie |
+| Anachorète (Recluse) | Cocktail magique | Aria sanglante | Défense élémentaire |
+| Exécuteur (Executor) | Épée maudite | Aspects du Creuset : bête | Ténacité |
+| Érudit (Scholar) | Analyse | Communion | Artisanat |
+| Fossoyeuse (Undertaker) | Transe | Malédiction abjecte | Confluence |
+
+### Bon à savoir
+- **Rôdeur** : une fois par repos, un coup mortel déclenche sa vraie esquive de Nightreign, et il garde la vie qu'il avait.
+- **Œil perçant** : flèches illimitées, tirs rapides en visée verrouillée. Sa marque est la croix rouge ; elle retient les dégâts reçus, puis
+  se brise. Son ultime frappe deux fois.
+- **Forban** : la stèle reste 20 s, on peut monter dessus.
+- **Revenante** : son ultime rend ses alliés proches immortels et relève d'un coup ceux qui sont à terre (30 m).
+- **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture.
+- **Érudit** : plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
+  zéro à chaque lancement du jeu.
+- **Fossoyeuse** : transe de 8 s ; avec la jauge pleine, tenir la compétence puis presser la gâchette droite donne une transe améliorée de
+  15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 4 s (45 m), sans vider sa jauge.
+
+## Jouer en coop (Seamless Co-op)
+- Tous les joueurs doivent avoir la même version du mod, le même dossier `natives/Nightfarer` (réglages compris) et la même version de
+  Seamless Co-op.
+- Le mod ne modifie aucune ligne de données que Seamless Co-op modifie : c'est vérifié dans la mémoire du jeu en cours.
+- Chaque ordinateur ne calcule que pour son propre joueur. Les effets posés sur les ennemis et les alliés passent par le jeu, comme ceux
+  d'Elden Ring.
+- À regarder en priorité lors d'un premier essai : la relève, l'ultime de la Revenante sur un allié à terre, l'ultime offert à la Fossoyeuse,
+  la marque d'Œil perçant frappée à plusieurs, la Communion de l'Érudit, les esprits de la Revenante vus par un allié, un allié sur la stèle.
+
+## Écarts connus avec Nightreign
+- La coop n'a pas été testée (voir plus haut ce qu'il faut regarder).
+- Nécromancie : l'ennemi vaincu est remplacé par un spectre, au lieu de se relever lui-même pendant une minute.
+- La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,
+  celles de Nightreign n'ont pas été trouvées dans ses données.
+- La forme de bête dure 25 s (durée choisie, celle de Nightreign n'a pas été trouvée). Un nouvel ultime, ou L2, y met fin.
+- Quelques effets visuels demandent des shaders absents d'Elden Ring (s82040, s82045, s83220, s83250, s84150) et peuvent manquer.
+- Les niveaux restent ceux d'Elden Ring : les runes montent les attributs un à un, et non tout le personnage d'un coup.
+- Les armes communes aux deux jeux gardent les temps d'enchaînement d'Elden Ring ; les armes de départ ont ceux de Nightreign.
+
+Les outils et la liste des IDs ajoutés sont décrits dans la [version anglaise](README.md#tools-python-312).
