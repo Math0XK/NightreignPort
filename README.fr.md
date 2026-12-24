@@ -44,7 +44,8 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - Les jauges rondes de Nightreign montrent ce qui est prêt. Celle de l'ultime se remplit en combattant.
 - **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant.
 - **Escalade** : sauter contre un rebord pour s'y hisser, contre un mur pour y rebondir.
-- **Chutes** : aucune ne blesse ni ne tue sur un sol normal, à toute hauteur. Les gouffres du jeu restent mortels.
+- **Chutes** : elles blessent et tuent comme dans Elden Ring. Avec `fall_damage = no`, aucune ne fait mal sur un sol normal, à toute
+  hauteur, comme dans Nightreign ; les gouffres du jeu restent mortels.
 - Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
 
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
