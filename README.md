@@ -70,14 +70,16 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Quick rest** (off by default, `quick_rest = yes`): walking up to a site of grace you have discovered heals you and refills your
   flasks, with no need to sit, as long as no enemy is within 15 metres. Enemies you killed stay dead. Sitting down is still the long rest
   that brings them back.
+- **Spells**: a staff or a seal carries two spells of its own, as in Nightreign: light attack for the first, heavy attack for the second.
+  Nothing to memorize. The [guide](docs/GUIDE.md#staffs-seals-and-spells) lists them all.
 - **Climbing**: jump at a ledge to pull yourself up, or at a wall to jump off it.
 - **Falls**: they hurt and kill as in Elden Ring. With `fall_damage = no`, falling is harmless on normal ground from any height, as in
   Nightreign; the game's bottomless pits are still deadly.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
 
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
-`infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `extra_talisman_slots`, `armor_scaling`, `quick_rest`, `skill_key`,
-`ultimate_key` and `log`. In co-op, every player must have the same file.
+`infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `extra_talisman_slots`, `armor_scaling`, `carried_spells`,
+`quick_rest`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
 
 | Character | Skill | Ultimate art | Passive ability |
 |---|---|---|---|
@@ -105,8 +107,8 @@ further its merchant; the strongest ones of most characters also have a drawback
 
 **The 40 relics, the way to each merchant and how to use the Grail are in the [guide](docs/GUIDE.md).**
 
-**Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three more talisman slots. Elden Ring's equipment screen only has
-room for four, so the extra ones work differently: put on the talismans you want to keep, use the Grail, then put on others. The Grail
+**Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three more talisman slots, shown in a row of their own in the
+equipment screen. They are not filled like the others: put on the talismans you want to keep, use the Grail, then put on others. The Grail
 keeps the effects of up to three talismans (the oldest one leaves first); its description lists them. Use it with no talisman on to empty
 it. Two talismans of the same family do not add up. Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 
@@ -165,7 +167,7 @@ it. Two talismans of the same family do not add up. Its content is saved per cha
 - `tools/relics.py`: relics, Grail and their merchants (used by `skills.py`).
 - `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds.
 - `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows,
-  the Grail. It needs
+  the Grail, the spells carried by staffs. It needs
   [Rust](https://rustup.rs); `native/build.ps1` compiles it and puts it in `natives/Nightfarer/`.
 - `tools/regulation.py`: reads and writes `regulation.bin` and the texts (needs Node.js 22.15+).
 

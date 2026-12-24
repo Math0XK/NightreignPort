@@ -69,14 +69,16 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Repos rapide** (désactivé par défaut, `quick_rest = yes`) : s'approcher d'un site de grâce découvert soigne le personnage et remplit
   ses fioles, sans s'asseoir, tant qu'aucun ennemi n'est à moins de 15 mètres. Les ennemis tués ne reviennent pas. S'asseoir reste le repos
   long, qui les ramène.
+- **Sorts** : un bâton ou un sceau porte ses deux sorts, comme dans Nightreign : attaque légère pour le premier, lourde pour le second. Rien à
+  mémoriser. La [soluce](docs/SOLUCE.fr.md#bâtons-sceaux-et-sorts) les donne tous.
 - **Escalade** : sauter contre un rebord pour s'y hisser, contre un mur pour y rebondir.
 - **Chutes** : elles blessent et tuent comme dans Elden Ring. Avec `fall_damage = no`, aucune ne fait mal sur un sol normal, à toute
   hauteur, comme dans Nightreign ; les gouffres du jeu restent mortels.
 - Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
 
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
-`unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `extra_talisman_slots`, `armor_scaling`, `quick_rest`,
-`skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
+`unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `extra_talisman_slots`, `armor_scaling`,
+`carried_spells`, `quick_rest`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
 
 | Personnage | Compétence | Ultime | Passif |
 |---|---|---|---|
@@ -104,8 +106,8 @@ forte, plus son marchand est loin ; la plus forte a pour la plupart des personna
 
 **La liste des 40 reliques, le chemin vers chaque marchand et le mode d'emploi du Graal sont dans la [soluce](docs/SOLUCE.fr.md).**
 
-**Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de talismans de plus. L'écran d'équipement
-d'Elden Ring n'en montre que quatre ; les autres marchent donc autrement : porter les talismans à garder, utiliser le Graal, puis en porter
+**Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de talismans de plus, sur une rangée à part dans
+l'écran d'équipement. Ils ne se remplissent pas comme les autres : porter les talismans à garder, utiliser le Graal, puis en porter
 d'autres. Le Graal garde les effets de trois talismans au plus (le plus ancien part le premier) et sa description les énumère. L'utiliser
 sans talisman porté le vide. Deux talismans de la même famille ne s'ajoutent pas. Son contenu est noté par nom de personnage dans
 `natives/Nightfarer/vessels.txt`.

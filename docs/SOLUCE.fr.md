@@ -112,6 +112,8 @@ Il garde l'effet de talismans qu'on ne porte plus : trois au plus, en comptant r
 2. Utiliser le Graal depuis l'inventaire. Sa description donne la liste de ce qu'il garde.
 3. Retirer ces talismans et en porter d'autres.
 
+Une fois le Graal obtenu, l'écran d'équipement montre ses trois emplacements sur une rangée à part, sous les talismans portés.
+
 - Au-delà de trois, le plus ancien part.
 - L'utiliser sans aucun talisman porté le vide.
 - Deux talismans de la même famille ne s'ajoutent pas.
@@ -136,6 +138,59 @@ jusqu'à +25, et sa compétence d'arme ne se change pas.
 
 **Touches** : compétence avec A + LT ou **T** ; technique ultime avec A + RT ou **G**. Le détail de chaque personnage est dans
 [« Bon à savoir »](../README.fr.md#bon-à-savoir).
+
+### Bâtons, sceaux et sorts
+Comme dans Nightreign, un bâton ou un sceau porte deux sorts, prêts dès qu'un héros le tient : rien à acheter ni à mémoriser à un site de grâce,
+et aucune intelligence, foi ni ésotérisme demandés pour eux.
+- **Attaque légère** de la main qui le tient : le sort choisi dans la liste. Quand on prend un bâton en main, c'est son premier sort.
+- **Attaque lourde** de cette main (RT à droite, LT à gauche) : son second sort. Elle remplace l'attaque lourde du bâton lui-même.
+- Les deux apparaissent aussi dans la liste de sorts habituelle. Les sorts mémorisés à la manière d'Elden Ring marchent toujours, viennent en
+  tête de cette liste et gardent leurs exigences.
+- Le bâton ou le sceau garde ses propres exigences : en dessous, il reste utilisable, mais ses sorts sont faibles.
+
+Le second sort est **Arc de pierre d'éclat** pour tous les bâtons et **Embrasement** pour tous les sceaux ; seul le Sceau des Doigts de la
+Revenante a **Soin** à la place. Le Bâton d'Anachorète commence par la Flèche de pierre d'éclat. Les premiers sorts sont ceux de Nightreign, sauf
+aux cinq dernières lignes : ces bâtons et sceaux viennent de Shadow of the Erdtree et n'existent pas dans Nightreign, ils ont donc reçu un sort
+qui leur ressemble.
+
+| Bâton ou sceau | Premier sort |
+|---|---|
+| Bâton d'éclat | Flèche de pierre d'éclat |
+| Bâton de cristal | Cristal brisé |
+| Bâton d'éclat de Gelmir | Tir de magma |
+| Bâton de la reine semi-humaine | Flèche de pierre d'éclat |
+| Sceptre royal de Caria | Pleine lune de Rennala |
+| Bâton d'excavateur | Brise-terre |
+| Bâton d'astrologue | Flèche de pierre d'éclat |
+| Bâton-laméclat de Caria | Laméclat magique |
+| Bâton du Prince de la Mort | Invocation vindicative |
+| Bâton d'Albinaurique | Flèche de pierre d'éclat |
+| Bâton d'éclat de l'Académie | Flèche de pierre d'éclat |
+| Bâton d'éclat de Caria | Trancheuse de Caria |
+| Bâton d'éclat d'Azur | Comète d'Azur |
+| Bâton d'éclat de Lusat | Étoiles de la perdition |
+| Bâton météorique | Puits gravitationnel |
+| Bâton de culpabilité | Ronces du châtiment |
+| Bâton de cristal putréfié | Explosion de cristal |
+| Bâton de revers | Comète nocturne |
+| Sceau des Doigts | Rejet |
+| Sceau du déicide | Boule de feu noire |
+| Sceau des Géants | Grande boule de feu |
+| Sceau de granite | Lance de foudre |
+| Sceau de griffure | Fronde bestiale |
+| Sceau de l'Ordre d'or | Disque de lumière |
+| Sceau de l'Arbre-Monde | Courroux doré |
+| Sceau de communion draconique | Flamme draconique |
+| Étincelle exaltée | Flamme exaltée |
+| Bâton de l'au-delà | Microcosme fugace |
+| Bâton maternel | Clou de pierre d'éclat |
+| Sceau de Mortefeuille | Halos de lumière superposés |
+| Sceau de chevalier de Feu | Serpent de feu |
+| Sceau de l'arbre-spirale | Arcs dorés |
+
+### Œil perçant : coups critiques à l'arc
+Comme dans Nightreign, l'Arc de l'Œil perçant porte des coups critiques à bout portant : dans le dos d'un ennemi, ou sur un ennemi à la
+posture brisée. Se placer contre l'ennemi et tirer. Seul son arc en est capable.
 
 ### Revenante : appeler la famille
 La compétence sort la lyre, puis une touche choisit qui vient. Un seul esprit à la fois ; tombé au combat, il revient après 30 secondes.
@@ -181,6 +236,7 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 | `quick_rest = yes` | s'approcher d'un site de grâce découvert soigne et remplit les fioles (désactivé d'origine) |
 | `fall_damage = no` | les chutes ne blessent plus |
 | `extra_talisman_slots` | nombre de talismans que garde le Graal, de 0 à 3 |
+| `carried_spells = no` | les bâtons et sceaux n'apportent plus leurs deux sorts : ils s'achètent et se mémorisent, comme dans Elden Ring |
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
 
 ## Sources
