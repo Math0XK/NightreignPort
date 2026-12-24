@@ -39,19 +39,19 @@ assert len(RELICS) == len(ICONS) == len(set(ICONS)) == len({r[0] for r in RELICS
 
 ROOM = 260                            # place gardee dans la description du reliquaire pour la liste que la DLL y ecrit
 VESSEL_TEXT = {
-    "engus": ("Keeps the effects of talismans you no longer wear", "Use it while wearing talismans: their effects remain once you take them off.\nUse it with none worn to empty it."),
-    "frafr": ("Garde les effets de talismans que vous ne portez plus", "À utiliser en portant des talismans : leurs effets demeurent une fois retirés.\nL'utiliser sans talisman porté le vide."),
-    "deude": ("Bewahrt die Wirkung abgelegter Talismane", "Beim Tragen von Talismanen benutzen: Ihre Wirkung bleibt nach dem Ablegen bestehen.\nOhne angelegten Talisman benutzen, um es zu leeren."),
-    "itait": ("Conserva gli effetti dei talismani non più indossati", "Usalo indossando dei talismani: i loro effetti restano anche dopo averli tolti.\nUsalo senza talismani per svuotarlo."),
-    "spaes": ("Conserva los efectos de talismanes que ya no llevas", "Úsalo con talismanes equipados: sus efectos permanecen al quitártelos.\nÚsalo sin ninguno equipado para vaciarlo."),
-    "spaar": ("Conserva los efectos de talismanes que ya no llevas", "Úsalo con talismanes equipados: sus efectos permanecen al quitártelos.\nÚsalo sin ninguno equipado para vaciarlo."),
-    "porbr": ("Mantém os efeitos de talismãs que você não usa mais", "Use-o com talismãs equipados: os efeitos continuam após removê-los.\nUse-o sem nenhum equipado para esvaziá-lo."),
-    "polpl": ("Zachowuje działanie zdjętych talizmanów", "Użyj, nosząc talizmany: ich działanie pozostanie po zdjęciu.\nUżyj bez talizmanów, aby opróżnić."),
-    "rusru": ("Сохраняет эффекты снятых талисманов", "Используйте с надетыми талисманами: их эффекты останутся после снятия.\nИспользуйте без талисманов, чтобы опустошить."),
-    "jpnjp": ("外したタリスマンの効果を留める", "タリスマンを装備して使うと、外した後も効果が残る\n何も装備せずに使うと、空になる"),
-    "korkr": ("벗은 탈리스만의 효과를 간직한다", "탈리스만을 장착한 채 사용하면 벗은 뒤에도 효과가 남는다.\n아무것도 장착하지 않고 사용하면 비워진다."),
-    "zhocn": ("保留已卸下护符的效果", "装备护符时使用，卸下后效果依然存在。\n未装备护符时使用则会清空。"),
-    "zhotw": ("保留已卸下護符的效果", "裝備護符時使用，卸下後效果依然存在。\n未裝備護符時使用則會清空。")}
+    "engus": ("Keeps the effects of relics you no longer wear", "Use it while wearing relics: their effects remain once you take them off.\nUse it with no relic worn to empty it."),
+    "frafr": ("Garde les effets de reliques que vous ne portez plus", "À utiliser en portant des reliques : leurs effets demeurent une fois retirées.\nL'utiliser sans relique portée le vide."),
+    "deude": ("Bewahrt die Wirkung abgelegter Relikte", "Beim Tragen von Relikten benutzen: Ihre Wirkung bleibt nach dem Ablegen bestehen.\nOhne angelegtes Relikt benutzen, um es zu leeren."),
+    "itait": ("Conserva gli effetti delle reliquie non più indossate", "Usalo indossando delle reliquie: i loro effetti restano anche dopo averle tolte.\nUsalo senza reliquie per svuotarlo."),
+    "spaes": ("Conserva los efectos de reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nÚsalo sin ninguna equipada para vaciarlo."),
+    "spaar": ("Conserva los efectos de reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nÚsalo sin ninguna equipada para vaciarlo."),
+    "porbr": ("Mantém os efeitos de relíquias que você não usa mais", "Use-o com relíquias equipadas: os efeitos continuam após removê-las.\nUse-o sem nenhuma equipada para esvaziá-lo."),
+    "polpl": ("Zachowuje działanie zdjętych relikwii", "Użyj, nosząc relikwie: ich działanie pozostanie po zdjęciu.\nUżyj bez relikwii, aby opróżnić."),
+    "rusru": ("Сохраняет эффекты снятых реликвий", "Используйте с надетыми реликвиями: их эффекты останутся после снятия.\nИспользуйте без реликвий, чтобы опустошить."),
+    "jpnjp": ("外した遺物の効果を留める", "遺物を装備して使うと、外した後も効果が残る\n遺物を装備せずに使うと、空になる"),
+    "korkr": ("벗은 유물의 효과를 간직한다", "유물을 장착한 채 사용하면 벗은 뒤에도 효과가 남는다.\n유물을 장착하지 않고 사용하면 비워진다."),
+    "zhocn": ("保留已卸下遗物的效果", "装备遗物时使用，卸下后效果依然存在。\n未装备遗物时使用则会清空。"),
+    "zhotw": ("保留已卸下遺物的效果", "裝備遺物時使用，卸下後效果依然存在。\n未裝備遺物時使用則會清空。")}
 
 def rows(files):
     """Talismans, reliquaire et etalages. Chaque marchand possede une plage de 25 lignes dont une partie est libre : les notres s'y ajoutent, et

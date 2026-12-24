@@ -7,6 +7,9 @@ use std::collections::HashMap;
 pub static SHOWN: [AtomicI32; 20] = [const { AtomicI32::new(0) }; 20];
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 static OWN: AtomicUsize = AtomicUsize::new(0);
+static BENCH: AtomicUsize = AtomicUsize::new(0);
+static UP: AtomicUsize = AtomicUsize::new(0);
+static BOARD: Mutex<Option<(Memory, Instant, u32)>> = Mutex::new(None);
 static FIND: AtomicUsize = AtomicUsize::new(0);
 static FREE: AtomicUsize = AtomicUsize::new(0);
 static SHOW: AtomicUsize = AtomicUsize::new(0);
@@ -20,6 +23,8 @@ static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
 /// Marques affichees en meme temps (« Mark_0 » et suivantes, dans tools/hud.py).
 const BRANDS: usize = 4;
 struct Memory { root: usize, values: HashMap<String, i32>, flash: Option<Instant>, ready: bool, ring: Option<(bool, Instant)>, brands: [Option<(usize, Instant)>; BRANDS] }
+
+impl Memory { fn new(root: usize) -> Self { Memory { root, values: HashMap::new(), flash: None, ready: false, ring: None, brands: [None; BRANDS] } } }
 
 pub fn set(slot: i32, value: i32) -> i32 {
     let Some(s) = SHOWN.get(slot as usize) else { return 0 }; s.store(value, Relaxed);
@@ -52,6 +57,12 @@ unsafe fn with<R>(screen: *mut u8, path: &str, use_it: impl FnOnce(*mut u8) -> R
     let r = (kind == 10).then(|| use_it(value));                                        // 10 : element anime
     std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8)>(FREE.load(Relaxed))(value); r
 }
+/// L'element qui contient `screen`, prete a `use_it` le temps de s'en servir.
+unsafe fn above(screen: *mut u8, use_it: impl FnOnce(*mut u8)) {
+    let up = UP.load(Relaxed); if up == 0 { return }
+    let mut place = [0u128; 8]; let out = std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8) -> *mut u8>(up)(screen, place.as_mut_ptr() as *mut u8);
+    use_it(out); std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8)>(FREE.load(Relaxed))(out.add(0x28));
+}
 unsafe fn operation(value: *mut u8, k: usize) -> (usize, *mut u8, *mut u8) {
     let table = *(value.add(0x18) as *const *mut u8); (*((*(table as *const *mut u8)).add(k) as *const usize), table, *(value.add(0x28) as *const *mut u8))
 }
@@ -73,6 +84,14 @@ pub unsafe fn icon(n: i32) -> String {
     keyed(code.as_ptr(), |t| { let n = (0..512).take_while(|k| *t.add(*k) != 0).count(); String::from_utf16_lossy(std::slice::from_raw_parts(t, n)) })
 }
 
+/// Change la place d'un element : fiche d'affichage du jeu, des reels doubles (x, y, angle, largeur et hauteur en centiemes, opacite), et a
+/// +0xD4 les champs a prendre en compte, un bit chacun.
+unsafe fn arrange(value: *mut u8, card: &[f64], fields: u16) {
+    #[repr(align(16))] struct Card([u8; 0x100]);
+    let mut c = Card([0; 0x100]); let d = c.0.as_mut_ptr(); for (k, x) in card.iter().enumerate() { *(d as *mut f64).add(k) = *x } *(d.add(0xD4) as *mut u16) = fields;
+    let (f, table, object) = operation(value, 0xE0); std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, *const u8) -> bool>(f)(table, object, d);
+}
+
 struct Pen<'a> { screen: *mut u8, memory: &'a mut Memory }
 impl Pen<'_> {
     fn changed(&mut self, kind: char, path: &str, value: i32) -> bool { self.memory.values.insert(format!("{kind}{path}"), value) != Some(value) }
@@ -85,12 +104,7 @@ impl Pen<'_> {
         with(self.screen, path, |v| { let (f, table, object) = operation(v, 0x148);
             std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, u32, bool) -> bool>(f)(table, object, n as u32, stop) });
     }
-    /// Deplace l'element : fiche d'affichage du jeu, deux reels doubles, et a +0xD4 les champs a prendre en compte.
-    unsafe fn place(&mut self, path: &str, at: (f64, f64)) {
-        #[repr(align(16))] struct Card([u8; 0x100]);
-        let mut card = Card([0; 0x100]); let d = card.0.as_mut_ptr(); *(d as *mut [f64; 2]) = [at.0, at.1]; *(d.add(0xD4) as *mut u16) = 3;
-        with(self.screen, path, |v| { let (f, table, object) = operation(v, 0xE0); std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, *const u8) -> bool>(f)(table, object, d) });
-    }
+    unsafe fn place(&mut self, path: &str, at: (f64, f64)) { with(self.screen, path, |v| arrange(v, &[at.0, at.1], 3)); }
     /// Marques d'Oeil percant : une croix rouge sur la cible, qui s'assombrit avec les degats, clignote quand elle va s'eteindre et eclate.
     unsafe fn brands(&mut self, shown: bool) {
         let mut seen: Vec<_> = if shown { brands().into_iter().map(|(who, at, part, left)| (who, at, part, left, None)).collect() } else { vec![] };
@@ -198,8 +212,38 @@ unsafe extern "system" fn update(view: *mut u8, time: f32) {
     let screen = view.add(0xA38);
     let Some(root) = with(screen, "NF", |v| *(v.add(0x28) as *const usize)) else { return };          // ecran d'origine : rien a animer
     let Ok(mut memory) = MEMORY.try_lock() else { return };
-    if memory.as_ref().map_or(true, |m| m.root != root) { *memory = Some(Memory { root, values: HashMap::new(), flash: None, ready: false, ring: None, brands: [None; BRANDS] }) }
+    if memory.as_ref().map_or(true, |m| m.root != root) { *memory = Some(Memory::new(root)) }
     draw(screen, memory.as_mut().unwrap());
+}
+
+/// Ecran d'equipement : une rangee de plus pour les reliques du reliquaire (tools/charms.py), entre les talismans portes et les objets.
+/// La grille se resserre pour lui faire de la place. Sans reliquaire, rien ne bouge.
+const TIGHT: f64 = 0.875;
+const STEP: f64 = 126.1;
+unsafe extern "system" fn bench(view: *mut u8, time: f32, more: *mut u8) {
+    std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, f32, *mut u8)>(BENCH.load(Relaxed))(view, time, more);
+    let front = view.add(0x1200); let Ok(mut board) = BOARD.try_lock() else { return };
+    let Some(root) = with(front, "NF", |v| *(v.add(0x28) as *const usize)) else { return };
+    let (mut memory, age) = match board.take() { Some((m, last, n)) if m.root == root && last.elapsed().as_secs_f32() < 0.25 => (m, n + 1), _ => (Memory::new(root), 0) };
+    if age < 20 { memory.values.clear() }                                                  // les elements d'une image n'existent qu'a la suivante
+    let shown = relics::shown();
+    let cells = shown.as_ref().map_or(1, |s| s.0 as i32 + 2); let on = shown.is_some(); let tight = [-33.0, -43.75, 0.0, 100.0 * TIGHT, 100.0 * TIGHT];
+    if age < 20 { above(front, |all| {
+        with(all, "BackItemList/NF", |v| { let (f, table, object) = operation(v, 0x148);
+            std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, u32, bool) -> bool>(f)(table, object, cells as u32, true) });
+        if on { for list in ["BackItemList", "ItemList"] { with(all, list, |v| arrange(v, &tight, 0x1B)); } with(all, "BackItemList/NF_Low", |v| arrange(v, &[0.0, STEP], 3)); }
+    }) }
+    let mut p = Pen { screen: front, memory: &mut memory }; if p.changed('g', "", on as i32) { p.go("NF", if on { 3 } else { 1 }, true) }
+    if let Some((_, kept)) = shown {
+        if age < 20 {
+            for row in [4, 5] { for k in 0..5 { p.place(&format!("Item_{row}_{k}"), ([-204.35, -84.7, 34.95, 154.6, 274.35][k], 212.4 + STEP * (row - 3) as f64)) } }
+        }
+        for k in 0..3 {
+            let own = format!("NF/Slot_{k}"); let (n, works) = kept.get(k).map_or((1, true), |c| (c.0 + 2, c.1)); p.frame(&own, n);
+            if p.changed('a', &own, works as i32) { with(front, &own, |v| arrange(v, &[0.0, 0.0, 0.0, 0.0, 0.0, if works { 100.0 } else { 35.0 }], 0x20)); }
+        }
+    }
+    *board = Some((memory, Instant::now(), age.min(1000)));
 }
 
 /// S'intercale dans la table d'adresses de FrontEndView ; aucune fonction du jeu n'est modifiee.
@@ -223,5 +267,9 @@ pub unsafe fn install(base: *mut u8, code: &[(*mut u8, usize)]) -> String {
     // camera : le meme texte sert a d'autres objets du jeu, seul l'ecart du dernier appel la distingue
     if let Some(p) = find(code, "48 8B 0D ?? ?? ?? ?? 48 8B D7 E8 ?? ?? ?? ?? 80 BB B4 00 00 00 00 74 08 48 8B CB E8 64 00 00 00") { CAMERA.store(target(p.add(3)), Relaxed) }
     let n = swap(base, own as usize, update as *const () as usize);
+    // une autre fenetre commence pareil : seule la derniere adresse du motif les distingue
+    let equip = find(code, &format!("48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 30 4C 8B F1 0F 29 74 24 20 48 81 C1 38 0A 00 00 49 8B D8 0F 28 F1 E8{} 49 8D 8E 60 30 00 00", " ??".repeat(104)));
+    let up = find(code, "48 8B C4 48 89 50 10 57 48 83 EC 70 48 C7 40 B0 FE FF FF FF 48 89 58 18 48 8B FA 48 8B D9 C7 40 A8 00 00 00 00 48 83 C1 28 48 8D 50 B8").map_or(0, |p| p as usize); UP.store(up, Relaxed);
+    let n = n + 10 * equip.filter(|_| up != 0).map_or(0, |p| { BENCH.store(p as usize, Relaxed); swap(base, p as usize, bench as *const () as usize) });
     format!("affichage : {n} table, textes {:x}, touches {:x}, menus {:x}, camera {:x}\n", WORDS.load(Relaxed).wrapping_sub(base as usize), KEYS.load(Relaxed).wrapping_sub(base as usize), MENUS.load(Relaxed).wrapping_sub(base as usize), CAMERA.load(Relaxed).wrapping_sub(base as usize))
 }

@@ -74,13 +74,13 @@ function NF.ult_ready() return NF.hero > 0 and NF.gauge >= 100 and not NF.due en
 
 -- options de nightfarer.ini, lues par la DLL (native/src/lib.rs) ; sans elle, ce qui en depend est coupe
 local FALL, CLIMB, RESCUE, SPIRITS, ARROWS, GAUGE, SPRINT = 0, 1, 2, 3, 4, 5, 6
-local SAFE, SLOTS, RELICS, ARMOR, REST = 8, 9, 10, 11, 12
+local SAFE, SLOTS, RELICS, ARMOR, REST, SPELLS = 8, 9, 10, 11, 12, 13
 local dll = env0(9500) == 1
 function direct(id, a, used) return dll and env0(id, a == SKILL and 0 or 1, used or 0) or 0 end
 for _, k in ipairs({"ResetRequest", "SetAIActionState"}) do      -- une action part, ou les demandes sont effacees : l'appui a servi
   local ours = ER[k]; ER[k] = function(...) direct(9541, SKILL, 1); direct(9541, ULTRA, 1); return ours(...) end
 end
-local options = {[FALL] = 0, [CLIMB] = 0, [RESCUE] = 1, [SPIRITS] = 0, [ARROWS] = 1, [GAUGE] = 1, [SPRINT] = 1, [SAFE] = 0, [SLOTS] = 0, [RELICS] = 0, [ARMOR] = 0, [REST] = 0}
+local options = {[FALL] = 0, [CLIMB] = 0, [RESCUE] = 1, [SPIRITS] = 0, [ARROWS] = 1, [GAUGE] = 1, [SPRINT] = 1, [SAFE] = 0, [SLOTS] = 0, [RELICS] = 0, [ARMOR] = 0, [REST] = 0, [SPELLS] = 0}
 local function choose() if env0(9500) == 1 then dll = true; for k in pairs(options) do options[k] = env0(9501, k) end end end
 local function on(k) return options[k] ~= 0 end
 NF.options, NF.on = options, on
@@ -821,9 +821,49 @@ local function hoisted()
 end
 -- un repos rend le Sixieme sens
 function NF.rested() NF.saved, NF.called, NF.falls = nil, nil, nil; NF.lost = {[0] = 0, 0, 0}; NF.life = {[0] = 1000, 1000, 1000} end
-for _, id in ipairs({67000, 67010, 68010, 68110}) do
-  local k = "Event" .. id .. "_onUpdate"; local old = rawget(ER, k)
-  if old then ER[k] = function(...) NF.rested(); return old(...) end end
+-- assis a un site de grace : ces gestes n'ont pas tous leur fonction dans le script du jeu
+local REPOSE = {[67000] = true, [67010] = true, [67011] = true, [68010] = true, [68011] = true, [68110] = true, [68111] = true}
+function NF.sitting()
+  if REPOSE[env0(9531, 5)] then if not NF.seated then NF.rested() end; NF.seated = NF.clock
+  elseif NF.seated and NF.clock - NF.seated > 0.5 then NF.seated = nil end
+end
+-- Sorts portes par le baton ou le sceau (native/src/spells.rs), comme dans Nightreign : l'attaque legere de la main qui le tient lance le premier,
+-- la lourde le second. Les sorts memorises restent la : ils precedent ceux du catalyseur dans la liste, et la legere lance celui qui y est choisi.
+do
+  local HEAVY, ASKS = {[ACTION_ARM_MAGIC_R] = ACTION_ARM_R2, [ACTION_ARM_MAGIC_L] = ACTION_ARM_L2}, {[1106] = true, [1108] = true, [1122] = true}
+  local engine = env
+  function env(id, a, ...)      -- le script d'Elden Ring ne lance un sort que par l'attaque legere : pour le second, la lourde en tient lieu
+    if NF.second and a == NF.second and ASKS[id] then return env0(id, HEAVY[a]) end
+    if a == nil then return engine(id) end
+    return engine(id, a, ...)
+  end
+  for _, k in ipairs({"ExecMagic", "ExecJumpMagic", "ExecFallMagic"}) do
+    local cast = ER[k]
+    ER[k] = function(...)
+      if not NF.casts or c_HasActionRequest == FALSE then return cast(...) end
+      local before = NF.second; NF.second = nil
+      local hand, heavy
+      for _, a in ipairs({ACTION_ARM_MAGIC_R, ACTION_ARM_MAGIC_L}) do
+        local h = a == ACTION_ARM_MAGIC_L and (c_Style == HAND_RIGHT and 0 or nil) or a == ACTION_ARM_MAGIC_R and (c_Style == HAND_LEFT_BOTH and 0 or 1) or nil
+        if h and not hand then
+          if env0(1106, a) == TRUE then hand = h
+          elseif env0(1106, HEAVY[a]) == TRUE and env0(1108, ACTION_ARM_ACTION) <= 0 then hand, heavy = h, a end
+        end
+      end
+      if not hand then NF.second = before; return cast(...) end
+      if env0(9545, hand, heavy and 1 or 0, NF.hero) ~= 1 then return cast(...) end
+      NF.second = heavy
+      local r = cast(...)
+      if r ~= TRUE then NF.second = nil end
+      return r
+    end
+  end
+  function NF.let_go() if NF.second and env0(1108, HEAVY[NF.second]) <= 0 then NF.second = nil end end
+end
+function NF.spells(h)
+  NF.let_go()
+  local seated = NF.seated ~= nil; NF.casts = h > 0 and on(SPELLS) and not seated
+  if NF.clock > (NF.lent or 0) or seated ~= NF.lent_seated then NF.lent, NF.lent_seated = NF.clock + 0.25, seated; env0(9544, NF.casts and h or 0) end
 end
 -- affichage de Nightreign, dessine par la DLL (native/src/hud.rs) : une valeur par numero
 local function drawn() return dll and on(GAUGE) end
@@ -876,6 +916,7 @@ function Update()
     env0(9526, floor)
   end
   if dll then NF.burden(h) end
+  if NF.mine then NF.sitting(); NF.spells(h) end
   -- repos rapide : la DLL soigne et remplit les fioles pres d'un site de grace decouvert, sans ennemi a cote ; s'asseoir reste le repos long
   if NF.mine and on(REST) and NF.clock > (NF.sought or 0) then NF.sought = NF.clock + 0.25; if env0(9543) == 1 then NF.rested(); give(BASE + 675) end end
   if h == 0 then return end

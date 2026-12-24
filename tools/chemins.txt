@@ -15,6 +15,7 @@ er Data0 /material/allmaterial.matbinbnd.dcx
 er Data0 /material/allmaterial_dlc01.matbinbnd.dcx
 er Data0 /material/allmaterial_dlc02.matbinbnd.dcx
 er Data0 /menu/01_000_fe.gfx
+er Data0 /menu/02_010_equiptop.gfx
 er Data0 /menu/04_200_chrmake_basechrselect.gfx
 er Data0 /menu/05_000_title.gfx
 er Data0 /menu/05_001_title_logo.gfx

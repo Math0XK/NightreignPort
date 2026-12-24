@@ -1,6 +1,7 @@
-//! Le reliquaire : jusqu'a trois talismans dont les effets demeurent sans qu'ils soient portes. Aussi ce que le script demande pour les reliques.
+//! Le reliquaire : jusqu'a trois reliques dont les effets demeurent sans qu'elles soient portees. Aussi ce que le script demande pour les reliques.
 //!
-//! Elden Ring n'a que quatre emplacements a l'ecran d'equipement. Utiliser le reliquaire y range les talismans portes ; le script donne ensuite
+//! Elden Ring n'a que quatre emplacements a l'ecran d'equipement. Utiliser le reliquaire y range les reliques portees, jamais les
+//! talismans du jeu ; le script donne ensuite
 //! leurs effets au heros. Son contenu est note par personnage dans vessels.txt, a cote de la DLL, et inscrit dans sa description en jeu.
 use super::*;
 
@@ -18,25 +19,31 @@ static HELD: Mutex<Option<Vessel>> = Mutex::new(None);
 
 unsafe fn sheet() -> Option<*mut u8> { let d = *(player()?.add(0x580) as *const *mut u8); (!d.is_null()).then_some(d) }
 unsafe fn worn_charms() -> Vec<i32> { sheet().map_or(vec![], |d| (0..4).map(|k| (d.add(WORN + 4 * k) as *const i32).read_unaligned()).filter(|i| *i > 0).collect()) }
-unsafe fn owned(id: i32) -> bool {
-    let Some(d) = sheet() else { return false }; let (list, room) = (*(d.add(0x418) as *const *mut u8), (d.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return false }
-    (0..room as usize).any(|k| { let e = list.add(0x18 * k); (e as *const u32).read_unaligned() != 0 && (e.add(4) as *const i32).read_unaligned() == id | 0x2000_0000 })
+/// Numeros donnes aux quarante reliques par tools/relics.py ; tout autre talisman vient d'Elden Ring.
+fn relic(id: &i32) -> bool { (7_700_000..7_700_400).contains(id) }
+unsafe fn owned(id: i32) -> bool { carried(id | 0x2000_0000) }
+/// L'inventaire contient l'objet ; son numero porte son genre : 0x2 pour un talisman, 0x4 pour un objet.
+unsafe fn carried(id: i32) -> bool { bag().is_some_and(|b| b.contains(&id)) }
+/// Numeros de tous les objets de l'inventaire ; rien s'il ne peut pas etre lu.
+pub unsafe fn bag() -> Option<Vec<i32>> {
+    let d = sheet()?; let (list, room) = (*(d.add(0x418) as *const *mut u8), (d.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return None }
+    Some((0..room as usize).map(|k| list.add(0x18 * k)).filter(|e| (*e as *const u32).read_unaligned() != 0).map(|e| (e.add(4) as *const i32).read_unaligned()).collect())
 }
-/// Ligne d'un talisman dans la table du jeu : ses effets, et le groupe dont on ne porte qu'un membre a la fois.
-unsafe fn charm(id: i32) -> Option<([i32; 5], i16)> {
+/// Effets d'un talisman, lus dans la table du jeu.
+unsafe fn charm(id: i32) -> Option<[i32; 5]> {
     let t = rows(2)?; let count = (t.add(10) as *const u16).read_unaligned() as usize;
     let row = (0..count).map(|k| t.add(0x40 + 24 * k)).find(|e| (*e as *const i32).read_unaligned() == id).map(|e| t.add((e.add(8) as *const usize).read_unaligned()))?;
     let read = |o: usize| (row.add(o) as *const i32).read_unaligned();
-    Some(([read(4), read(76), read(80), read(84), read(88)], (row.add(72) as *const i16).read_unaligned()))
+    Some([read(4), read(76), read(80), read(84), read(88)])
 }
-unsafe fn who() -> Option<String> {
+pub unsafe fn who() -> Option<String> {
     let at = sheet()?.add(NAME) as *const u16; let name: Vec<u16> = (0..16).map(|k| at.add(k).read_unaligned()).take_while(|c| *c != 0).collect();
     (!name.is_empty()).then(|| String::from_utf16_lossy(&name).replace(['=', '\n', '\r'], " "))
 }
 fn file() -> Option<PathBuf> { HOME.lock().ok()?.as_ref().map(|d| d.join("vessels.txt")) }
 fn read(who: &str) -> Vec<i32> {
     let text = file().and_then(|f| fs::read_to_string(f).ok()).unwrap_or_default();
-    text.lines().filter_map(|l| l.rsplit_once('=')).find(|(n, _)| *n == who).map_or(vec![], |(_, v)| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+    text.lines().filter_map(|l| l.rsplit_once('=')).find(|(n, _)| *n == who).map_or(vec![], |(_, v)| v.split(',').filter_map(|x| x.trim().parse().ok()).filter(relic).collect())
 }
 fn write(who: &str, kept: &[i32]) {
     let Some(f) = file() else { return }; let text = fs::read_to_string(&f).unwrap_or_default();
@@ -63,32 +70,40 @@ unsafe fn tell(kept: &[i32]) -> Option<usize> {
     Some(text as usize)
 }
 
-/// Range les talismans portes dans le reliquaire de `room` places, les plus anciens cedant la leur ; n'en porter aucun le vide. Rend leur nombre.
+/// Range les reliques portees dans le reliquaire de `room` places, les plus anciennes cedant la leur ; n'en porter aucune le vide. Rend leur nombre.
 pub unsafe fn store(room: i32) -> i32 {
     let (Ok(mut held), Some(me)) = (HELD.lock(), who()) else { return 0 }; let room = room.clamp(0, 3) as usize;
-    let mut kept = held.take().filter(|v| v.who == me).map_or_else(|| read(&me), |v| v.kept); let new = worn_charms();
+    let mut kept = held.take().filter(|v| v.who == me).map_or_else(|| read(&me), |v| v.kept); let new: Vec<i32> = worn_charms().into_iter().filter(relic).collect();
     if new.is_empty() { kept.clear() }
-    for id in new {
-        let Some((_, group)) = charm(id) else { continue };
-        kept.retain(|k| *k != id && !(group >= 0 && charm(*k).is_some_and(|c| c.1 == group))); kept.push(id);
-    }
+    for id in new { kept.retain(|k| *k != id); kept.push(id) }
     while kept.len() > room { kept.remove(0); }
     write(&me, &kept); let n = kept.len() as i32; *held = Some(Vessel { who: me, kept, told: None }); n
 }
-/// Effet `j` du talisman range a la place `slot`, ou 0 : place vide, talisman perdu, porte, ou double par un autre du meme groupe.
+unsafe fn works(id: i32) -> bool { owned(id) && !worn_charms().contains(&id) }
+/// Pour l'ecran d'equipement, si le heros possede le reliquaire : (places, [(rang de l'image de la relique, son effet agit)]).
+pub unsafe fn shown() -> Option<(usize, Vec<(i32, bool)>)> {
+    let room = VALUES[9].load(Relaxed).clamp(0, 3) as usize; if room == 0 || !carried(VESSEL as i32 | 0x4000_0000) { return None }
+    let me = who()?; let kept = { let held = HELD.try_lock().ok()?; held.as_ref().filter(|v| v.who == me).map(|v| v.kept.clone()) }.unwrap_or_else(|| read(&me));
+    let t = rows(2)?; let count = (t.add(10) as *const u16).read_unaligned() as usize;
+    let all: Vec<(i32, u16)> = (0..count).map(|k| t.add(0x40 + 24 * k)).map(|e| ((e as *const i32).read_unaligned(), (t.add((e.add(8) as *const usize).read_unaligned() + 38) as *const u16).read_unaligned())).collect();
+    let mut icons: Vec<u16> = all.iter().map(|a| a.1).filter(|i| *i != 0).collect(); icons.sort(); icons.dedup();
+    let rank = |id: i32| all.iter().find(|a| a.0 == id).and_then(|a| icons.binary_search(&a.1).ok());
+    Some((room, kept.iter().take(room).filter_map(|id| Some((rank(*id)? as i32, works(*id)))).collect()))
+}
+/// Effet `j` de la relique rangee a la place `slot`, ou 0 : place vide, relique perdue ou portee.
 pub unsafe fn stored(slot: i32, j: i32) -> i32 {
     let (Ok(mut held), Some(me)) = (HELD.lock(), who()) else { return 0 };
     if held.as_ref().map_or(true, |v| v.who != me) { let kept = read(&me); *held = Some(Vessel { who: me, kept, told: None }) }
     let v = held.as_mut().unwrap();
     if slot == 0 && j == 0 { let at = say(&[24], VESSEL).map_or(0, |p| p as usize); if at != 0 && v.told.as_ref().map_or(true, |t| t.0 != at || t.1 != v.kept) { v.told = tell(&v.kept).map(|p| (p, v.kept.clone())) } }
-    let Some(id) = v.kept.get(slot as usize).copied() else { return 0 }; let Some((effects, group)) = charm(id) else { return 0 };
-    if !owned(id) || worn_charms().iter().any(|w| *w == id || group >= 0 && charm(*w).is_some_and(|c| c.1 == group)) { return 0 }
+    let Some(id) = v.kept.get(slot as usize).copied() else { return 0 }; let Some(effects) = charm(id) else { return 0 };
+    if !works(id) { return 0 }
     effects.get(j as usize).copied().unwrap_or(0).max(0)
 }
 /// Retire l'effet `id` de `c`, sauf si un talisman porte le donne. Rend 1 s'il etait la.
 pub unsafe fn remove(c: *mut u8, id: i32) -> i32 {
     let at = REMOVE.load(Relaxed); if at == 0 || worn(c, |e| e == id).is_none() { return 0 }
-    if player() == Some(c) && worn_charms().iter().any(|w| charm(*w).is_some_and(|c| c.0.contains(&id))) { return 0 }
+    if player() == Some(c) && worn_charms().iter().any(|w| charm(*w).is_some_and(|c| c.contains(&id))) { return 0 }
     let list = *(c.add(0x178) as *const *mut u8); std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, i32) -> bool>(at)(list, id) as i32
 }
 /// Le heros perd `part` centiemes de sa vie, sans en mourir.

@@ -63,6 +63,7 @@ CLAWS_CORRECT = 9500100  # ligne AttackElementCorrectParam ajoutee : la foi comp
 MOVES = {3750000: (270, 350), 18750000: (271, 1850), 1750000: (273, 150), 23750000: (274, 2350), 21750000: (275, 2150),
          9750000: (277, 950), 5750000: (279, 550), 11750000: (280, 1150)}
 BOW = 41750000
+CRITICAL = range(500, 600)     # coups critiques : attaque dans le dos, riposte, ennemi dont la posture est brisee
 COPY = [(16, 4), (36, 16), (412, 4), (188, 4)]        # poids, caracteristiques, modele et icone
 GUARD = [(52, 16), (392, 4), (216, 2)]                # reductions de degats et stabilite
 ORIGIN = [*range(96, 160, 4), *range(592, 632, 4)]   # arme d'origine de chaque niveau de renforcement
@@ -88,6 +89,25 @@ def beast(prot, hero):
 
 TIPS = {6303: 335, 7303: 336}       # bout des griffes de la Revenante : points du corps ajoutes par skills.py (CLAW_TIPS)
 
+def criticals(er, nr, effects):
+    """Coups critiques des arcs. Elden Ring les leur interdit : sa table n'a que des lignes vides, remplacees par celles de Nightreign."""
+    table, = struct.unpack_from("<i", nr[2].rows[BOW], 4); count = 0
+    for i, r in nr[0].rows.items():
+        kind, hit = struct.unpack_from("<2i", r)
+        source, = struct.unpack_from("<i", r, 12)
+        if kind == table and hit in CRITICAL and r[8] == 1 and source in nr[1].rows:      # quelques renvois sont morts dans Nightreign
+            er[0].rows[i] = bytearray(r); attack(source, er[1].rows[100000 + hit // 10 * 10], er, nr, effects); count += 1
+    assert count >= 9, f"{count} coups critiques pour les arcs"
+
+def attack(n, model, er, nr, effects):
+    """Reprend une ligne d'AtkParam_Pc de Nightreign ; `model` donne les champs propres a Elden Ring."""
+    src = nr[1].rows[n]; new = er[1].rows[n] = bytearray(src[:len(model)])
+    new[79] = model[79]; new[129] &= 0x7F; new[394] &= 0xEF        # champs ou drapeaux propres a chaque jeu
+    new[438:446] = model[438:446]; new[454:456] = model[454:456]
+    for o in range(24, 44, 4):
+        if struct.unpack_from("<i", new, o)[0] not in effects: struct.pack_into("<i", new, o, -1)
+    for o in range(44, 60, 2): v, = struct.unpack_from("<h", new, o); struct.pack_into("<h", new, o, TIPS.get(v, v)); assert v < 1000 or v in TIPS or v >= 10000, (n, v)
+
 def moves(table, er, nr, effects):
     """Copie la table des coups d'un heros. `er` et `nr` : BehaviorParam_PC et AtkParam_Pc. Les coups absents de la table
     sont cherches par le jeu dans celle de la categorie d'arme (350 -> 300)."""
@@ -99,14 +119,8 @@ def moves(table, er, nr, effects):
         if read(r)[0] != table or read(r)[5] not in nr[1].rows: continue      # quelques renvois sont morts dans Nightreign
         assert i not in er[0].rows and read(r)[3] == 0
         er[0].rows[i] = bytearray(r)
-        attack, model = read(r)[5], er[1].rows[common.get(read(r)[1], common[0])]
-        if attack in er[1].rows: continue
-        src = nr[1].rows[attack]; new = er[1].rows[attack] = bytearray(src[:len(model)])
-        new[79] = model[79]; new[129] &= 0x7F; new[394] &= 0xEF        # champs ou drapeaux propres a chaque jeu
-        new[438:446] = model[438:446]; new[454:456] = model[454:456]
-        for o in range(24, 44, 4):
-            if struct.unpack_from("<i", new, o)[0] not in effects: struct.pack_into("<i", new, o, -1)
-        for o in range(44, 60, 2): v, = struct.unpack_from("<h", new, o); struct.pack_into("<h", new, o, TIPS.get(v, v)); assert v < 1000 or v in TIPS or v >= 10000, (attack, v)
+        hit = read(r)[5]
+        if hit not in er[1].rows: attack(hit, er[1].rows[common.get(read(r)[1], common[0])], er, nr, effects)
 
 # objets de competence joints a l'arme : {arme: (ligne libre de WepAbsorpPosParam, {morceau: point du corps})}, voir convert.GRAFTS
 HELD = {3750000: (3, {1: 450, 2: 451}), 41750000: (4, {1: 21, 2: 21, 3: 470}), 1750000: (5, {2: 21, 3: 20}), 23750000: (6, {1: 20}),
@@ -127,7 +141,8 @@ def weapon(new, old, er, nr):
     if art in er[1].rows: struct.pack_into("<i", row, 408, art)
     if new in MOVES: struct.pack_into("<i", row, 4, MOVES[new][1]); struct.pack_into("<H", row, 238, MOVES[new][0])
     elif struct.unpack_from("<iH", bytes(src[4:8] + src[238:240])) in known: row[4:8], row[238:240] = src[4:8], src[238:240]
-    if new == BOW: struct.pack_into("<H", row, 238, 272)              # tirs d'Oeil percant ; degats et fleches restent ceux des arcs
+    if new == BOW:                                                     # tirs et coups critiques d'Oeil percant ; degats des fleches : ceux des arcs
+        struct.pack_into("<H", row, 238, 272); row[265] |= src[265] & 0x10
     grip, = struct.unpack_from("<i", src, 372)                         # points d'attache sur le corps
     if grip not in er[2].rows:
         r = er[2].add(grip, 410); r[:] = nr[2].rows[grip]
@@ -166,6 +181,7 @@ def params(er, nr, out, heroes):
     er_hits, nr_hits = ([reg.Param(find(fs, k)[2]) for k in hits] for fs in (files, source))
     effects = set(reg.Param(find(files, "SpEffectParam")[2]).rows)
     for _, table in MOVES.values(): moves(table, er_hits, nr_hits, effects)
+    criticals(er_hits, nr_hits + nr_arms[:1], effects)
     for new, old in WEAPONS.items():
         weapon(new, old, er_arms, nr_arms)
         assert (out / f"parts/wp_a_{struct.unpack_from('<H', er_arms[0].rows[new], 188)[0]}.partsbnd.dcx").exists(), f"arme {new} non convertie"
