@@ -1,16 +1,16 @@
 personnage;tenue;id_nightreign;id_elden_ring;version_l;materiaux;materiaux_a_ajouter;materiaux_introuvables;os;statut
-Wylder;base;5000;5000;oui;7;7;0;245;a tester en jeu
-Guardian;base;5010;5010;oui;5;5;0;251;a tester en jeu
-Ironeye;base;5020;5020;oui;14;13;0;205;a tester en jeu
+Wylder;base;5000;5000;oui;7;7;0;245;verifie en jeu
+Guardian;base;5010;5010;oui;5;5;0;251;verifie en jeu
+Ironeye;base;5020;5020;oui;14;13;0;205;verifie en jeu
 Ironeye;base;5025;5025;oui;5;5;0;195;a tester en jeu
-Duchess;base;5030;5030;oui;18;16;0;200;a tester en jeu
+Duchess;base;5030;5030;oui;18;16;0;200;verifie en jeu
 Duchess;base;5031;5031;oui;17;15;0;228;a tester en jeu
-Raider;base;5040;5040;oui;18;16;0;247;a tester en jeu
-Revenant;base;5050;5050;oui;14;13;0;257;a tester en jeu
-Recluse;base;5060;5060;oui;17;15;0;272;a tester en jeu
-Executor;base;5070;5070;oui;8;7;0;215;a tester en jeu
-Scholar;base;5080;5080;oui;17;16;0;203;a tester en jeu
-Undertaker;base;5090;5090;oui;13;11;0;179;a tester en jeu
+Raider;base;5040;5040;oui;18;16;0;247;verifie en jeu
+Revenant;base;5050;5050;oui;14;13;0;257;verifie en jeu
+Recluse;base;5060;5060;oui;17;15;0;272;verifie en jeu
+Executor;base;5070;5070;oui;8;7;0;215;verifie en jeu
+Scholar;base;5080;5080;oui;17;16;0;203;verifie en jeu
+Undertaker;base;5090;5090;oui;13;11;0;179;verifie en jeu
 Wylder;variante;5100;5100;oui;8;8;0;241;a tester en jeu
 Guardian;variante;5110;5110;oui;8;8;0;284;a tester en jeu
 Ironeye;variante;5120;5120;oui;17;16;0;234;a tester en jeu
@@ -62,3 +62,4 @@ Recluse;variante;5660;5660;oui;17;15;0;223;a tester en jeu
 Executor;variante;5670;5670;oui;10;10;0;156;a tester en jeu
 Scholar;variante;5680;5680;oui;8;8;0;198;a tester en jeu
 Undertaker;variante;5690;5690;oui;12;12;0;228;a tester en jeu
+Executor;bete (c0010);c0010;5971;oui;;;0;;verifie en jeu
