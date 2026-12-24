@@ -18,8 +18,8 @@
 
 Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
 Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
-compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo ; **la coop n'a pas encore été
-testée**.
+compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo. Une première session de coop a
+eu lieu ; les problèmes relevés sont corrigés dans la version 0.1.1, **qui n'a pas encore été jouée en coop**.
 
 ## Progression
 **`██████████████████████████░░░░` 88 %**
@@ -36,7 +36,7 @@ Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des
 | Déplacements et règles | `██████████` | 4/4 | sprint, escalade, relève, chutes |
 | Interface | `██████████` | 4/4 | jauges, marque, barres des esprits, écran titre |
 | Installateur et documentation | `██████████` | 2/2 |  |
-| Essais en coop et à la manette | `░░░░░░░░░░` | 0/8 | les 7 points de coop listés plus bas, et une manette ; première session en préparation |
+| Essais en coop et à la manette | `░░░░░░░░░░` | 0/8 | les 7 points de coop listés plus bas, et une manette ; corrections de la première session à confirmer en coop |
 
 ## Installation
 Il faut vos propres copies d'Elden Ring (avec Shadow of the Erdtree) et d'Elden Ring Nightreign, installées et à jour, 16 Go libres,
@@ -60,6 +60,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
 - Les jauges rondes de Nightreign montrent ce qui est prêt. Celle de l'ultime se remplit en combattant.
 - **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant.
+- **Coups critiques** : un ennemi pris dans un coup critique encaisse aussi les coups des autres ; aucun ultime n'est perdu sur lui.
 - **Escalade** : sauter contre un rebord pour s'y hisser, contre un mur pour y rebondir.
 - **Chutes** : elles blessent et tuent comme dans Elden Ring. Avec `fall_damage = no`, aucune ne fait mal sur un sol normal, à toute
   hauteur, comme dans Nightreign ; les gouffres du jeu restent mortels.
@@ -83,8 +84,11 @@ Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_
 
 ### Bon à savoir
 - **Rôdeur** : une fois par repos, un coup mortel déclenche sa vraie esquive de Nightreign, et il garde la vie qu'il avait.
+- **Grappin du Rôdeur** : il attire les petits ennemis, et emmène le Rôdeur vers ceux qui sont trop gros, si la voie est libre.
 - **Œil perçant** : flèches illimitées, tirs rapides en visée verrouillée. Sa marque est la croix rouge ; elle retient les dégâts reçus, puis
   se brise. Son ultime frappe deux fois.
+- **Duchesse** : Répétition inflige de nouveau la moitié de ce que les ennemis à moins de 6 m ont perdu depuis trois secondes, quel qu'en
+  soit l'auteur. Le Grand final la cache aux ennemis, elle et ses alliés, pendant 15 s.
 - **Forban** : la stèle reste 20 s, on peut monter dessus.
 - **Revenante** : son ultime rend ses alliés proches immortels et relève d'un coup ceux qui sont à terre (30 m).
 - **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture.
@@ -103,7 +107,8 @@ Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_
   la marque d'Œil perçant frappée à plusieurs, la Communion de l'Érudit, les esprits de la Revenante vus par un allié, un allié sur la stèle.
 
 ## Écarts connus avec Nightreign
-- La coop n'a pas été testée (voir plus haut ce qu'il faut regarder).
+- Les corrections de la 0.1.1 n'ont pas encore été jouées en coop (voir plus haut ce qu'il faut regarder).
+- Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont : limites choisies.
 - Nécromancie : l'ennemi vaincu est remplacé par un spectre, au lieu de se relever lui-même pendant une minute.
 - La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,
   celles de Nightreign n'ont pas été trouvées dans ses données.

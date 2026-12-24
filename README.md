@@ -18,7 +18,8 @@
 
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
-All of them have been created and played in game, offline and solo; **co-op has not been tested yet**.
+All of them have been created and played in game, offline and solo. A first co-op session took place;
+the problems it showed are fixed in version 0.1.1, **which has not been played in co-op yet**.
 
 ## Progress
 **`██████████████████████████░░░░` 88 %**
@@ -35,7 +36,7 @@ Average of the areas below. Everything is playable solo; what is left is mostly 
 | Movement and rules | `██████████` | 4/4 | sprint, climbing, revive, falls |
 | Interface | `██████████` | 4/4 | gauges, mark, spirit health bars, title screen |
 | Installer and documentation | `██████████` | 2/2 |  |
-| Co-op and controller testing | `░░░░░░░░░░` | 0/8 | the 7 co-op points listed below, and a controller; first session being set up |
+| Co-op and controller testing | `░░░░░░░░░░` | 0/8 | the 7 co-op points listed below, and a controller; fixes from the first session still to be confirmed in co-op |
 
 ## Installation
 You need your own copies of Elden Ring (with Shadow of the Erdtree) and Elden Ring Nightreign, installed and up to date, 16 GB of free
@@ -61,6 +62,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Sprint**: click the left stick while running; click again, or stop, to end it.
 - Nightreign's round gauges show what is ready. The ultimate gauge fills as you fight.
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them.
+- **Critical hits**: an enemy caught in a critical hit still takes the blows of everyone else, so no ultimate is wasted on it.
 - **Climbing**: jump at a ledge to pull yourself up, or at a wall to jump off it.
 - **Falls**: they hurt and kill as in Elden Ring. With `fall_damage = no`, falling is harmless on normal ground from any height, as in
   Nightreign; the game's bottomless pits are still deadly.
@@ -84,8 +86,11 @@ Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damag
 
 ### Good to know
 - **Wylder**: once per rest, a fatal blow triggers his real Nightreign dodge, and he keeps the health he had.
+- **Wylder's hook** brings small enemies to him, and takes him to those too big to be pulled, if the way is clear.
 - **Ironeye**: unlimited arrows and fast locked-on shots. The mark is the red cross; it stores the damage dealt, then breaks. The ultimate
   hits twice.
+- **Duchess**: Restage deals again half of what enemies within 6 m lost in the last three seconds, whoever dealt it. Finale hides her and her
+  allies from enemies for 15 s.
 - **Raider**: the stela stays for 20 s and can be climbed.
 - **Revenant**: the ultimate makes nearby allies immortal and instantly revives those who are down (30 m).
 - **Executor**: parrying earns points; at 50, the cursed sword is unleashed. L2 ends the stance.
@@ -103,7 +108,8 @@ Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damag
   Ironeye's mark hit by several players, the Scholar's Communion, the Revenant's spirits seen by an ally, an ally on the stela.
 
 ## Known differences from Nightreign
-- Co-op has not been tested (see above for what to look at).
+- The 0.1.1 fixes have not been played in co-op yet (see above for what to look at).
+- An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does: these limits were chosen.
 - Necromancy: the defeated enemy is replaced by a spectre instead of rising again for a minute.
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's
   could not be found in its data.
