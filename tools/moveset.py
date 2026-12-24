@@ -82,6 +82,11 @@ class Tae:
         self.d += bytes(-len(self.d) % 16); at = len(self.d); self.d += raw
         struct.pack_into("<I", self.d, 12, len(self.d)); return at
 
+    def delay(self, entry, seconds):
+        """Retarde un evenement (position de l'entete donnee par events)."""
+        a, b = (struct.unpack_from("<f", self.d, struct.unpack_from("<q", self.d, entry + k)[0])[0] + seconds for k in (0, 8))
+        times = self.append(struct.pack("<2f", a, b)); struct.pack_into("<2q", self.d, entry, times, times + 4)
+
     def add(self, anim, start, end, kind, params):
         """Ajoute un evenement, seul dans son groupe."""
         o = self.anims[anim]; first, groups, times = struct.unpack_from("<3q", self.d, o); n, ng, nt = struct.unpack_from("<3i", self.d, o + 32)
@@ -107,6 +112,10 @@ class Tae:
 SOURCE = {1: 13, 2: 19}
 BOW, ARROW = 58, 600       # tir a l'arc ; les tirs 0..199 de Nightreign prennent les numeros 600..799 (libres pour les fleches)
 
+# Effets de statut qui portent le meme numero dans les deux jeux et n'ont rien a voir : 102000, un instant de sprint dans Nightreign,
+# donne 300 s de parades parfaites dans Elden Ring. Ceux de Nightreign sont recopies sous un autre numero (skilldata.markers).
+SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 102300: 9700544}
+
 def convert_tae(raw, version, kinds, effects, port=None):
     """Evenements lisibles par Elden Ring : ceux qu'il ne connait pas sont retires (vibrations de manette, passifs des
     reliques, projectiles et effets dont la donnee n'existe pas). `port` (skilldata.Port) apporte ces donnees."""
@@ -118,8 +127,10 @@ def convert_tae(raw, version, kinds, effects, port=None):
             if kind not in kinds: gone.add(at)
             # arme dont vient l'attaque : 3 et 4 (« arme du heros ») n'existent que dans Nightreign, le coup serait porte a mains nues
             elif kind in SOURCE and t.d[p + SOURCE[kind]] in (3, 4): t.d[p + SOURCE[kind]] = 0
-            if kind not in kinds: pass
-            elif port:
+            if kind not in kinds: continue
+            if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] in SHARED:
+                struct.pack_into("<i", t.d, p, SHARED[struct.unpack_from("<i", t.d, p)[0]]); continue
+            if port:
                 value = lambda o: struct.unpack_from("<i", t.d, p + o)[0]
                 if kind in (1, 2):
                     new = port.behaviour(value(8))
@@ -153,18 +164,26 @@ def selectors(t):
 def behaviour(er, nr, taes, lost):
     """Declare les animations des heros dans les selecteurs d'attaque du meme nom."""
     ours, theirs = selectors(er), selectors(nr)
+    added, missing = {}, set()
+    for name, (_, anim, hand, clips) in theirs.items():
+        new = [k for k in clips if int(k[1:4]) in HEROES and int(k[5:]) == anim and anim in taes[int(k[1:4])].anims
+               and (int(k[1:4]), anim) not in lost]
+        if not new: continue
+        if name not in ours or ours[name][1:3] != (anim, hand) or not ours[name][3]: missing.add((name, anim)); continue
+        added[name] = {k: clips[k][1] for k in new}
+    declare(er, ours, added)
+    return added, missing
+
+def declare(er, ours, wanted):
+    """Ajoute des animations a des selecteurs existants. wanted : {selecteur : {animation : mode de lecture}}"""
     c, s = er.offsets(CLIP), er.offsets(CMSG)
     strings = er.objects("hkbBehaviorGraphStringData")[0]
     field = er.at(strings, er.offsets("hkbBehaviorGraphStringData")["animationNames"])
     files = [er.text(p) for p in er.pointers(er.pointer(field))]
     number, model = {leaf(n)[:-4].lower(): k for k, n in enumerate(files)}, er.pointers(er.pointer(field))[0]
     folder = files[0][:files[0].index("a000\\")]
-    names, added, missing = [], {}, set()
-    for name, (_, anim, hand, clips) in theirs.items():
-        new = [k for k in clips if int(k[1:4]) in HEROES and int(k[5:]) == anim and anim in taes[int(k[1:4])].anims
-               and (int(k[1:4]), anim) not in lost]
-        if not new: continue
-        if name not in ours or ours[name][1:3] != (anim, hand) or not ours[name][3]: missing.add((name, anim)); continue
+    names = []
+    for name, new in wanted.items():
         target, _, _, existing = ours[name]
         assert not set(new) & set(existing)
         copies = []
@@ -174,13 +193,11 @@ def behaviour(er, nr, taes, lost):
             source = next(iter(existing.values()))[0]
             clip = er.clone(source); o = er.at(clip)
             for f, text in (("name", f"{k}.hkx"), ("animationName", k)): struct.pack_into("<Q", er.data, o + c[f], er.string(text, model))
-            struct.pack_into("<h", er.data, o + c["animationInternalId"], number[k]); er.data[o + c["mode"]] = clips[k][1]
+            struct.pack_into("<h", er.data, o + c["animationInternalId"], number[k]); er.data[o + c["mode"]] = new[k]
             copies.append(clip)
         er.extend(er.at(target, s["generators"]), copies)
-        added[name] = new
     assert len(files) + len(names) < 1 << 15
     er.extend(field, names)
-    return added, missing
 
 def main():
     game, root = Path(sys.argv[1]), Path(sys.argv[2])

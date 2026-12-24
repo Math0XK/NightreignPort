@@ -16,25 +16,25 @@ from convert import read_bnd, write_bnd, compressor
 # Stats : niveau 2 de Nightreign, avec un minimum jouable dans Elden Ring. Ordre : vig esp end for dex int foi esot.
 # Aucune stat au-dessus de 20 au depart. Armes et sorts : ceux de Nightreign (voir WEAPONS).
 HEROES = {
-    1: dict(model=5000, stats=(16, 8, 8, 18, 15, 7, 7, 10), weight=15.0,    # Wylder
+    1: dict(model=5000, stats=(16, 9, 11, 15, 13, 9, 9, 7), weight=15.0,    # Wylder
             right=3750000, left=30750000),                                  # Espadon et petit bouclier de Rodeur
-    2: dict(model=5010, stats=(19, 8, 12, 14, 12, 7, 7, 10), weight=18.0,   # Guardian
+    2: dict(model=5010, stats=(18, 8, 13, 14, 11, 8, 10, 7), weight=18.0,   # Guardian
             right=18750000, left=32750000),                                 # Hallebarde et pavois de Gardien
-    3: dict(model=5020, stats=(12, 8, 8, 9, 20, 7, 7, 13), weight=10.0,     # Ironeye
+    3: dict(model=5020, stats=(15, 9, 12, 10, 19, 7, 9, 8), weight=10.0,     # Ironeye
             right=41750000, right2=1000000, arrows=(50000000, 99)),         # Arc ; dague d'Elden Ring en secours, les fleches s'epuisent
-    4: dict(model=5030, stats=(13, 10, 9, 8, 14, 9, 8, 11), weight=9.0,     # Duchess
+    4: dict(model=5030, stats=(14, 11, 9, 8, 15, 14, 11, 7), weight=9.0,     # Duchess
             right=1750000),                                                 # Dague de Duchesse
-    5: dict(model=5040, stats=(17, 7, 11, 20, 10, 7, 7, 10), weight=13.0,   # Raider
+    5: dict(model=5040, stats=(17, 8, 13, 20, 10, 6, 8, 7), weight=13.0,   # Raider
             right=23750000),                                                # Grande hache de Forban (a deux mains)
-    6: dict(model=5050, stats=(11, 11, 8, 8, 8, 7, 15, 12), weight=8.0,     # Revenant
+    6: dict(model=5050, stats=(13, 12, 10, 10, 10, 12, 15, 7), weight=8.0,     # Revenant
             right=21750000, left=34000000, spells=(6400, 6421)),            # Griffes ; Sceau des Doigts, commun aux deux jeux ; Rejet, Soin
-    7: dict(model=5060, stats=(10, 12, 8, 8, 8, 15, 15, 10), weight=8.0,    # Recluse
+    7: dict(model=5060, stats=(12, 12, 10, 8, 9, 16, 15, 7), weight=8.0,    # Recluse
             right=33750000, spells=(4000, 4070)),                           # Baton d'Anachorete ; Fleche et Arc de pierre d'eclat
-    8: dict(model=5070, stats=(14, 8, 8, 11, 18, 7, 7, 15), weight=14.0,    # Executor
+    8: dict(model=5070, stats=(15, 8, 11, 11, 19, 7, 7, 11), weight=14.0,    # Executor
             right=9750000),                                                 # Lame d'Executeur
-    9: dict(model=5080, stats=(14, 8, 8, 8, 12, 8, 7, 20), weight=9.0,      # Scholar
+    9: dict(model=5080, stats=(14, 10, 11, 9, 9, 11, 9, 16), weight=9.0,      # Scholar
             right=5750000),                                                 # Epee d'estoc de l'Erudit
-    10: dict(model=5090, stats=(14, 8, 8, 18, 8, 7, 16, 10), weight=12.0,   # Undertaker
+    10: dict(model=5090, stats=(16, 9, 10, 16, 9, 7, 15, 7), weight=12.0,   # Undertaker
              right=11750000),                                               # Marteau de la Fossoyeuse
 }
 for _n, _h in HEROES.items(): _h["slot"] = 11 + _n
@@ -55,6 +55,7 @@ WEAPONS = {
     3750000: 3000000, 30750000: 30000000, 18750000: 18000000, 32750000: 32290000, 41750000: 41000000, 1750000: 1000000,
     23750000: 23040000, 21750000: 21000000, 33750000: 33000000, 9750000: 9000000, 5750000: 5020000, 11750000: 11000000,
 }
+DAGGER = 1056                  # SwordArtsParam ; ses animations sont en 600 + 257 (voir skills.py)
 SHIELDS = (30750000, 32750000)
 CLAWS = 21750000       # degats surtout magiques, lies a la foi
 CLAWS_CORRECT = 9500100  # ligne AttackElementCorrectParam ajoutee : la foi compte pour les degats magiques
@@ -85,6 +86,8 @@ def beast(prot, hero):
         row = prot.rows[BEAST + 100 * k] = bytearray(prot.rows[naked or ARMOR + 10000 * (hero - 1)])
         if naked is None: struct.pack_into("<H", row, 164, BEAST_MODEL)
 
+TIPS = {6303: 335, 7303: 336}       # bout des griffes de la Revenante : points du corps ajoutes par skills.py (CLAW_TIPS)
+
 def moves(table, er, nr, effects):
     """Copie la table des coups d'un heros. `er` et `nr` : BehaviorParam_PC et AtkParam_Pc. Les coups absents de la table
     sont cherches par le jeu dans celle de la categorie d'arme (350 -> 300)."""
@@ -103,10 +106,11 @@ def moves(table, er, nr, effects):
         new[438:446] = model[438:446]; new[454:456] = model[454:456]
         for o in range(24, 44, 4):
             if struct.unpack_from("<i", new, o)[0] not in effects: struct.pack_into("<i", new, o, -1)
+        for o in range(44, 60, 2): v, = struct.unpack_from("<h", new, o); struct.pack_into("<h", new, o, TIPS.get(v, v)); assert v < 1000 or v in TIPS or v >= 10000, (attack, v)
 
 # objets de competence joints a l'arme : {arme: (ligne libre de WepAbsorpPosParam, {morceau: point du corps})}, voir convert.GRAFTS
 HELD = {3750000: (3, {1: 450, 2: 451}), 41750000: (4, {1: 21, 2: 21, 3: 470}), 1750000: (5, {2: 21, 3: 20}), 23750000: (6, {1: 20}),
-        33750000: (7, {1: 453}), 9750000: (8, {2: 2454}), 5750000: (9, {2: 454}), 11750000: (10, {1: 20})}
+        33750000: (7, {1: 453}), 9750000: (8, {2: 2454}), 5750000: (9, {2: 454}), 11750000: (10, {1: 20}), 21750000: (11, {2: 454})}
 
 def weapon(new, old, er, nr):
     """`er` et `nr` : tables EquipParamWeapon, SwordArtsParam, WepAbsorpPosParam, AttackElementCorrectParam de chaque jeu."""
@@ -118,6 +122,8 @@ def weapon(new, old, er, nr):
     for o in ORIGIN: struct.pack_into("<i", row, o, new)
     row[265] |= 0x80; row[577] = 0                                     # competence fixe, comme dans Nightreign
     art, = struct.unpack_from("<i", src, 408)
+    if art == DAGGER and art not in er[1].rows:                         # Dague magique : absente d'Elden Ring, sur le modele de la Lame sacree
+        r = er[1].add(art, 119); assert all(x[24:26] != struct.pack("<H", 257) for x in er[1].rows.values()); struct.pack_into("<H", r, 24, 257)
     if art in er[1].rows: struct.pack_into("<i", row, 408, art)
     if new in MOVES: struct.pack_into("<i", row, 4, MOVES[new][1]); struct.pack_into("<H", row, 238, MOVES[new][0])
     elif struct.unpack_from("<iH", bytes(src[4:8] + src[238:240])) in known: row[4:8], row[238:240] = src[4:8], src[238:240]
@@ -195,23 +201,27 @@ def texts(er, root, heroes, story):
             for _, _, d in read_bnd(a.undcx(undo, f.read_bytes()))[1]:
                 for k, v in reg.fmg_read(d).items():
                     if v: src.setdefault(k, v)
-        arms = {11: {}, 25: {}}                                       # noms et descriptions des armes
+        arms = {11: {}, 25: {}, 42: {}, 43: {}}                                       # noms et descriptions des armes
         for f in (root / f"_work/nr/msg/{lang}").glob("item*.dcx"):
             for i, _, d in read_bnd(a.undcx(undo, f.read_bytes()))[1]:
                 i = {426: 11, 428: 25}.get(i, i)                         # textes du DLC de Nightreign
-                if i in arms: arms[i] |= {k: v for k, v in reg.fmg_read(d).items() if k in WEAPONS and v}
-        assert all(set(v) == set(WEAPONS) for v in arms.values()), f"{lang} : textes d'armes manquants"
+                if i in arms: arms[i] |= {k: v for k, v in reg.fmg_read(d).items() if (k in WEAPONS if i < 40 else k == DAGGER) and v}
+        assert all(set(v) == (set(WEAPONS) if i < 40 else {DAGGER}) for i, v in arms.items()), f"{lang} : textes d'armes manquants"
         name = {n: src[288049 + n] for n in heroes}
+        family = [re.sub(r"<[^>]*>", "", src[k]).strip() for k in (332002, 332001, 332003)]   # Helen, Frederick, Sebastian
+        spirits = {270000 + 1000 * k + level: v for k, v in enumerate(family) for level in range(11)}
+        spell = lambda text, key: re.sub(r"<\?keyicon@\d+\?>\s*", f"<?keyicon@{key}?> ", text)              # touches d'Elden Ring : R1, R2, L1, L2
+        spirits |= {274000 + k: spell(src[n], 22 + k) for k, n in enumerate((332002, 332001, 332003, 332004))}       # affiches par la DLL
         full = {n: src[story[n]] for n in heroes}
         for file, want in (("menu_dlc02", {200: [(MENU_NAME, name), (TEXT, name)], 201: [(TEXT, {n: short(t, lang) for n, t in full.items()})]}),
-                           ("item_dlc02", {12: name, 22: name, 26: full, **arms})):
+                           ("item_dlc02", {12: name, 22: name, 26: full, 46: spirits, **arms})):
             raw = (folder / f"{file}.msgbnd.dcx").read_bytes()
             head, files = read_bnd(a.undcx(undo, raw))
             for f in files:
                 if f[0] not in want: continue
                 t = reg.fmg_read(f[2])
                 add = ({b + heroes[n]["slot"]: v for b, d in want[f[0]] for n, v in d.items()} if file[0] == "m"
-                       else want[f[0]] if f[0] in arms else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()})
+                       else want[f[0]] if f[0] in arms or f[0] == 46 else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()})
                 assert not any(t.get(k) for k in add), f"{lang} {file} : texte deja utilise"
                 f[2] = reg.fmg_write(f[2], t | add)
                 assert reg.fmg_read(f[2]) == t | add
