@@ -510,23 +510,27 @@ def main():
                 jobs.append((mod / f"parts/bd_{sex}_{er:04}{suffix}.partsbnd.dcx", template.read_bytes(), head, out))
         return names, jobs
     def creature(pair):
-        """Creature de Nightreign (« c3703:c3709:c3703 » : la sienne, son numero ici, celle d'Elden Ring dont elle prend le graphe)."""
+        """Creature de Nightreign (« c3703:c3709:c3703 » : la sienne, son numero ici, sa jumelle d'Elden Ring). Son graphe est celui, universel,
+        de c3703 : lui seul nomme les gestes de toutes les variantes ; avec celui de sa jumelle, les siens ne se joueraient jamais."""
         nr, er, twin = pair.split(":"); names, jobs = set(), []
+        graph = next(f[2] for f in read_bnd(a.undcx(undo, (ref / "chr/c3703.behbnd.dcx").read_bytes()))[1] if f[1].lower().endswith("c9997.hkx"))
         def renamed(d):
             for enc in ("ascii", "utf-16-le"):
-                for old in {nr, twin}: d = d.replace(old.encode(enc), er.encode(enc))
+                for old in {nr, twin, "c3703"}: d = d.replace(old.encode(enc), er.encode(enc))
             return d
         for part in (".chrbnd", ".behbnd", ".anibnd", "_h.texbnd", "_l.texbnd"):
             dest = f"chr/{er}{part}.dcx"; template = ref / f"chr/{twin}{part}.dcx"; assert not (ref / dest).exists(), dest
             head, original = read_bnd(a.undcx(undo, template.read_bytes())); ours = {f[0]: f for f in original}; out = []
             for fid, name, data in load(src / f"chr/{nr}{part}.dcx")[1]:
                 leaf, kind = name.rsplit("\\", 1)[1], name.lower().rsplit(".", 1)[1]
-                if part == ".anibnd" and fid != 1000000 and kind != "hkx": continue
+                if part == ".anibnd":                         # rien que le squelette, au numero et a l'endroit d'une creature fille : sans cela, Elden Ring ne lit pas les gestes de sa parente
+                    if leaf.lower() == "skeleton.hkx": out.append([1000000, f"N:\\GR\\data\\INTERROOT_win64\\chr\\{er}\\hkx\\{leaf}", data])
+                    continue
                 if kind == "flver":
                     used = set(a.flver(data)["materials"]); names |= used
                     data = complete_gx(align_textures(unmask(flver.to_elden_ring(data)), found.get, material), material)
                 elif kind == "tpf": data = complete(data, part[:2], used)
-                elif kind == "hkx" and part == ".behbnd": data = renamed(data if leaf.lower() != "c9997.hkx" else ours[fid][2])
+                elif kind == "hkx" and part == ".behbnd": data = renamed(data if leaf.lower() != "c9997.hkx" else graph)
                 elif leaf.lower().endswith("_c.hkx"): data = data.replace(CLOTH_NR, CLOTH_ER)
                 path = ours[fid][1] if fid in ours else original[0][1].rsplit("\\", 1)[0] + "\\" + leaf
                 out.append([fid, path.replace(twin, er), data])
