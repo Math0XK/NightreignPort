@@ -13,13 +13,14 @@
 >   `2-play.bat`. Connecting a modified game to FromSoftware's servers can get your account banned.
 > - **Free, unofficial fan project**, not affiliated with or endorsed by FromSoftware, Bandai Namco or the author of Seamless Co-op.
 >   *Elden Ring* and *Nightreign* are trademarks of their respective owners.
+> - **Made with the help of AI.** Artificial intelligence was used to create this mod.
 > - **Provided as is, without warranty, at your own risk.** `launch.ps1` copies your saves to `_backup/` every time it starts the game; keep
 >   a separate copy as well.
 
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
 All of them have been created and played in game, offline and solo. A first co-op session took place;
-the problems it showed are fixed in version 0.1.1, **which has not been played in co-op yet**.
+the problems it showed are fixed since version 0.1.1. **Neither these fixes nor the relics of 0.2.0 have been played in co-op yet**.
 
 ## Progress
 **`██████████████████████████░░░░` 88 %**
@@ -34,6 +35,7 @@ Average of the areas below. Everything is playable solo; what is left is mostly 
 | Ultimate arts | `██████████` | 10/10 |  |
 | Passive abilities | `█████████░` | 9/10 | Necromancy is only partly like Nightreign's |
 | Movement and rules | `██████████` | 4/4 | sprint, climbing, revive, falls |
+| Relics | `██████████` | 40/40 | four per character, and three more talisman slots |
 | Interface | `██████████` | 4/4 | gauges, mark, spirit health bars, title screen |
 | Installer and documentation | `██████████` | 2/2 |  |
 | Co-op and controller testing | `░░░░░░░░░░` | 0/8 | the 7 co-op points listed below, and a controller; fixes from the first session still to be confirmed in co-op |
@@ -63,13 +65,19 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - Nightreign's round gauges show what is ready. The ultimate gauge fills as you fight.
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them.
 - **Critical hits**: an enemy caught in a critical hit still takes the blows of everyone else, so no ultimate is wasted on it.
+- **Ultimate arts make you invulnerable while you perform them**, as in Nightreign.
+- **Outfits**: a hero's outfit protects better as you level up: 2 % less damage every 12 levels, up to 20 %.
+- **Quick rest** (off by default, `quick_rest = yes`): walking up to a site of grace you have discovered heals you and refills your
+  flasks, with no need to sit, as long as no enemy is within 15 metres. Enemies you killed stay dead. Sitting down is still the long rest
+  that brings them back.
 - **Climbing**: jump at a ledge to pull yourself up, or at a wall to jump off it.
 - **Falls**: they hurt and kill as in Elden Ring. With `fall_damage = no`, falling is harmless on normal ground from any height, as in
   Nightreign; the game's bottomless pits are still deadly.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
 
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
-`infinite_arrows`, `gauges`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
+`infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `extra_talisman_slots`, `armor_scaling`, `quick_rest`, `skill_key`,
+`ultimate_key` and `log`. In co-op, every player must have the same file.
 
 | Character | Skill | Ultimate art | Passive ability |
 |---|---|---|---|
@@ -83,6 +91,35 @@ Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damag
 | Executor | Cursed Sword | Aspects of the Crucible: Beast | Tenacity |
 | Scholar | Analyse | Communion | Bagcraft |
 | Undertaker | Trance | Loathsome Hex | Confluence |
+
+### Relics
+Each character has four of their Nightreign relics, sold as talismans. A relic only works for its own character. The stronger it is, the
+further its merchant; the strongest ones of most characters also have a drawback, as in Nightreign.
+
+| Tier | Merchant | Price |
+|---|---|---|
+| 1 | Nomadic merchant on the west coast of Limgrave, near the Coastal Cave | 2,000 runes |
+| 2 | Nomadic merchant near the Liurnia Lake Shore site of grace | 6,000 runes |
+| 3 | Nomadic merchant by the Forest-Spanning Greatbridge, Altus Plateau | 12,000 runes |
+| 4 | Merchant in the east of the Mountaintops of the Giants, near the Ancient Snow Valley Ruins | 25,000 runes |
+
+| Character | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
+|---|---|---|---|---|
+| Wylder | **Slate Whetstone**: Standard attacks enhanced with fiery follow-ups when using Character Skill (greatsword only) | **Silver Tear**: Art gauge greatly filled when ability is activated | **Grand Burning Scene**: Art activation spreads fire in area | **The Wylder's Earring**: +1 additional Character Skill use. *Drawback: Ultimate Art Charging Impaired* |
+| Guardian | **Witch's Brooch**: Slowly restores nearby allies' HP while Art is active | **Stone Stake**: Increased duration for Character Skill | **Polished Tranquil Scene**: Character Skill Boosts Damage Negation of Nearby Allies | **Third Volume**: Creates whirlwind when charging halberd attacks. *Drawback: Reduced Maximum Stamina* |
+| Ironeye | **Cracked Sealing Wax**: Extends duration of weak point | **Edge of Order**: Boosts thrusting counterattacks after executing Art | **Grand Tranquil Scene**: Art Charge Activation Adds Poison Effect | **Deep Grand Tranquil Scene**: +1 additional Character Skill use. *Drawback: Reduced Flask HP Restoration* |
+| Duchess | **Blessed Iron Coin**: Defeating enemies while Art is active ups attack power | **Crown Medal**: Reprise events upon nearby enemies by landing the final blow of a chain attack with dagger | **Golden Dew**: Improved Character Skill Attack Power | **Deep Grand Luminous Scene**: Use Character Skill for Brief Invulnerability. *Drawback: Reduced Maximum HP* |
+| Raider | **Torn Braided Cord**: Damage taken while using Character Skill improves attack power and stamina | **Black Claw Necklace**: Defeating enemies near Totem Stela restores HP | **Grand Drizzly Scene**: Hit With Character Skill to Reduce Enemy Attack Power | **Deep Grand Burning Scene**: Duration of Ultimate Art extended. *Drawback: Impaired Affinity Damage Negation* |
+| Revenant | **Small Makeup Brush**: Power up while fighting alongside family | **Old Portrait**: Trigger ghostflame explosion during Ultimate Art activation | **Grand Luminous Scene**: Expend own HP to fully heal nearby allies when activating Art | **Deep Grand Drizzly Scene**: Strengthens family and allies when Ultimate Art is activated. *Drawback: Impaired Damage Negation* |
+| Recluse | **Polished Drizzly Scene**: Collect Affinity Residues to Negate Affinity | **Vestige of Night**: Collecting affinity residue activates Terra Magica | **Bone-Like Stone**: Activating Ultimate Art raises Max HP | **Deep Polished Burning Scene**: Suffer blood loss and increase attack power upon Art activation |
+| Executor | **Blessed Flowers**: While Character Skill is active, unlocking use of cursed sword restores HP | **Golden Sprout**: Roaring restores HP while Art is active | **Polished Luminous Scene**: Slowly Restore HP upon Ability Activation | **Deep Polished Drizzly Scene**: Character Skill Boosts Attack but Lowers Damage Negation While Attacking |
+| Scholar | **Note "My Dear Successor"**: Allies targeted by Character Skill gain boosted attack | **Delicate Luminous Scene**: Earn runes for each additional specimen acquired with Character Skill | **Cleansing Tear**: Continuous damage inflicted on targets threaded by Ultimate Art | **Deep Polished Luminous Scene**: Reduced FP consumption when using Character Skill on self. *Drawback: Lower Attack When Below Max HP* |
+| Undertaker | **Leather Monocle Case**: Attack power increased by landing the final blow of a chain attack | **Glass Necklace**: Activating Ultimate Art increases attack power | **Polished Burning Scene**: Contact with allies restores their HP while Ultimate Art is activated | **Deep Polished Tranquil Scene**: Executing Art readies Character Skill. *Drawback: Ultimate Art Charging Impaired* |
+
+**Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three more talisman slots. Elden Ring's equipment screen only has
+room for four, so the extra ones work differently: put on the talismans you want to keep, use the Grail, then put on others. The Grail
+keeps the effects of up to three talismans (the oldest one leaves first); its description lists them. Use it with no talisman on to empty
+it. Two talismans of the same family do not add up. Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 
 ### Good to know
 - **Wylder**: once per rest, a fatal blow triggers his real Nightreign dodge, and he keeps the health he had.
@@ -108,7 +145,8 @@ Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damag
   Ironeye's mark hit by several players, the Scholar's Communion, the Revenant's spirits seen by an ally, an ally on the stela.
 
 ## Known differences from Nightreign
-- The 0.1.1 fixes have not been played in co-op yet (see above for what to look at).
+- Relics are bought and worn as talismans; where to find them and what they cost were chosen for balance.
+- The 0.1.1 fixes and the 0.2.0 relics have not been played in co-op yet (see above for what to look at).
 - An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does: these limits were chosen.
 - Necromancy: the defeated enemy is replaced by a spectre instead of rising again for a minute.
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's
@@ -135,8 +173,10 @@ Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damag
   `skillgraph.py`, game script in `nightfarer.lua`). Run in this order: `moveset.py`, `classes.py`, `skills.py`.
 - `tools/hkx.py`, `tools/tagfile.py`, `tools/fxr.py`: skeletons and animations, behaviour graph, visual effects.
 - `tools/hud.py`: gauges, the Recluse's cocktail, spirit health bars; `tools/title.py`: title screen lettering.
+- `tools/relics.py`: relics, Grail and their merchants (used by `skills.py`).
 - `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds.
-- `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows. It needs
+- `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows,
+  the Grail. It needs
   [Rust](https://rustup.rs); `native/build.ps1` compiles it and puts it in `natives/Nightfarer/`.
 - `tools/regulation.py`: reads and writes `regulation.bin` and the texts (needs Node.js 22.15+).
 
@@ -152,5 +192,8 @@ Skills: `SpEffectParam` 9700000 to 9700544 (540 to 544: Nightreign effects whose
 6xxx/7xxx moved to 8xxx/9xxx, arrows 600-799, beast 9900-9918; `LockCamParam` 1500; `EquipParamProtector` 9690000 to 9690300; visual effect
 9700370; effect icons 20801 to 20834; animations a289 to a299, a382 to a396; attach points 320 to 336 and 998; `PhantomParam` 1000;
 `SwordArtsParam` 1056; `WepAbsorpPosParam` 3 to 11; texts 273000 and 274000 to 274003; effect models 78240 and 78880; images `MENU_NF_*`.
+
+Relics: `EquipParamAccessory` 7700000 to 7700390 (every 10), `EquipParamGoods` 7700000, `SpEffectParam` 9700571 to 9700580 and 9700600 to
+9700675; new rows in `ShopLineupParam` in the free numbers of merchants 100500, 100575, 100625, 100750 and 100900.
 
 Outfit IDs are tracked in `docs/registre_ids.csv`.
