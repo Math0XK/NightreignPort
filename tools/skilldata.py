@@ -436,6 +436,7 @@ class Port:
         self.shot(5, 97000060, 10660000, [7031202], i0=-1); self.shot(7, 97000070, 10660000, [7036301], i0=-1)      # la famille ; les allies analyses
         for i in (7031202, 7036301): rows[i][696:700] = bytes(4); rows[i][364] = 6
         self.bullet(12413000); self.shot(6, 12413000)                                              # Domaine magique
+        for t in range(1, 11): self.mark(570 + t, **{f"f{o}": 1 - 0.02 * t for o in bodies})       # armures : 2 % de degats en moins tous les 12 niveaux
 
     def traces(self):
         """Chaque attaque ou arme a element laisse une trace. Multiplicateurs tous egaux : l'element est celui de l'arme."""
