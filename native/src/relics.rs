@@ -18,6 +18,11 @@ struct Vessel { who: String, kept: Vec<i32>, told: Option<(usize, Vec<i32>)> }
 static HELD: Mutex<Option<Vessel>> = Mutex::new(None);
 
 unsafe fn sheet() -> Option<*mut u8> { let d = *(player()?.add(0x580) as *const *mut u8); (!d.is_null()).then_some(d) }
+/// Heros dont ce joueur porte la tenue (voir classes.py) : le torse est quatre cases avant les talismans.
+pub unsafe fn outfit(sheet: *mut u8) -> Option<i32> {
+    let i = (sheet.add(WORN - 16) as *const i32).read_unaligned() - 9_500_100;
+    if (190_000..200_000).contains(&i) { Some(8) } else { ((0..100_000).contains(&i) && i % 10_000 == 0).then_some(i / 10_000 + 1) }
+}
 unsafe fn worn_charms() -> Vec<i32> { sheet().map_or(vec![], |d| (0..4).map(|k| (d.add(WORN + 4 * k) as *const i32).read_unaligned()).filter(|i| *i > 0).collect()) }
 /// Numeros donnes aux quarante reliques par tools/relics.py ; tout autre talisman vient d'Elden Ring.
 fn relic(id: &i32) -> bool { (7_700_000..7_700_400).contains(id) }
