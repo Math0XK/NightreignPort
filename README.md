@@ -73,8 +73,8 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Spells**: a staff or a seal carries two spells of its own, as in Nightreign: light attack for the first, heavy attack for the second.
   Nothing to memorize. The [guide](docs/GUIDE.md#staffs-seals-and-spells) lists them all.
 - **Climbing**: jump at a ledge to pull yourself up, or at a wall to jump off it.
-- **Falls**: they hurt and kill as in Elden Ring. With `fall_damage = no`, falling is harmless on normal ground from any height, as in
-  Nightreign; the game's bottomless pits are still deadly.
+- **Falls**: as in Nightreign, falling is harmless on normal ground from any height; the game's bottomless pits are still deadly. With
+  `fall_damage = yes`, falls hurt and kill as in Elden Ring.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
 
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,

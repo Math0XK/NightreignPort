@@ -233,7 +233,7 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 | Setting | Effect |
 |---|---|
 | `quick_rest = yes` | walking up to a discovered site of grace heals you and refills your flasks (off by default) |
-| `fall_damage = no` | falls no longer hurt |
+| `fall_damage = yes` | falls hurt and kill, as in Elden Ring (harmless by default, as in Nightreign) |
 | `grail_relic_slots` | how many relics the Grail keeps, from 0 to 3 |
 | `carried_spells = no` | staffs and seals no longer bring their two spells: spells are bought and memorized, as in Elden Ring |
 | `relics = no` | relics are still sold but do nothing |
