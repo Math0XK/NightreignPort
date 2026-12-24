@@ -1,0 +1,72 @@
+# Validation tests
+
+*[Version française](TESTING.fr.md)* · [Back to the overview](../README.md)
+
+To go through before publishing a version. A version is validated when **every line of parts A to F passes**, and part G with at least two players.
+Tick what works; for anything else, note the character, what you did, what you saw, and join `natives/Nightfarer/nightfarer.log` (`log = yes` in
+`nightfarer.ini`).
+
+"Checked" means the author's computer already passed the test for 0.2.1, solo and offline. It still has to be confirmed by a player.
+
+## A. Installation (each tester, about 15 minutes)
+- [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
+- [ ] A2. `1-install.bat` ends with "All 134 files are identical to those of the other players". *(checked)*
+- [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.2.1 by Math0XK". *(checked)*
+- [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
+- [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
+  *(checked: loading, moving, a skill, separate save)*
+
+## B. Each character, solo (5 minutes each)
+Do these seven checks for Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, Recluse, Executor, Scholar and Undertaker.
+- [ ] B1. Creation: right illustration and description; body, face and voice cannot be changed.
+- [ ] B2. In game: outfit, face and starting weapon are right, with no missing or black part.
+- [ ] B3. Voice: the hero shouts with their own voice when attacking, hurt and dying.
+- [ ] B4. Light, heavy, charged, running and jumping attacks are Nightreign's, and all deal damage.
+- [ ] B5. Skill: right animation, visual effect and sound; the gauge empties, then comes back. *(cast checked for all ten)*
+- [ ] B6. Ultimate art: same, and no damage taken during the move. *(cast checked for all ten)*
+- [ ] B7. Passive ability: works as in the [guide](GUIDE.md).
+
+Particular points:
+- [ ] B8. Revenant: Helen, Frederick and Sebastian come, attack, leave; a killed enemy sometimes rises.
+- [ ] B9. Duchess: the phantom replays her moves, also after a weapon change and two-handed.
+- [ ] B10. Scholar: L2 weakens an enemy, R2 helps allies, the skill closes the view.
+- [ ] B11. Recluse: heavy attack casts the second spell, on foot, on horseback, and with the staff held in both hands.
+- [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
+
+## C. Rules shared by all
+- [ ] C1. Sprint with the left stick; it stops with a second click or when stopping.
+- [ ] C2. Climb a ledge, run up a wall, fall from high ground without damage. *(checked)*
+- [ ] C3. Bottomless pits still kill.
+- [ ] C4. Travel, die and load a save: the hero always stands on the ground. *(checked)*
+- [ ] C5. Critical hit on an enemy while a spirit hits it: its health drops and the move ends normally. *(checked on soldiers, not on a boss)*
+- [ ] C6. One hour of play without a crash.
+
+## D. Relics
+- [ ] D1. The merchants of the four tiers sell ten relics each, at the prices of the guide.
+- [ ] D2. The Grail keeps three relics once taken off, shows them on the equipment screen, and a fourth replaces the oldest.
+- [ ] D3. Using it with no relic on empties it.
+- [ ] D4. A relic of another character does nothing.
+
+## E. Languages
+- [ ] E1. In each language you can read: class names, weapons, relics, Grail. Nothing in another language, no cut text.
+  *(the 249 added texts exist in all 15 languages; only French was read in game)*
+- [ ] E2. The installer, the launcher and the settings file are entirely in English. *(checked)*
+
+## F. Settings and controller
+- [ ] F1. With a controller: skill (action + LT), ultimate (action + RT), and quick items still work.
+- [ ] F2. Each line of `nightfarer.ini` set to the opposite value does what it says.
+- [ ] F3. `skill_key` and `ultimate_key` accept another key.
+
+## G. Co-op (two players at least, three if possible)
+- [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
+- [ ] G2. A downed hero is revived by an ally's blows; heavy attacks go twice as fast; an ultimate is enough.
+- [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
+- [ ] G4. The Revenant's ultimate revives a downed ally at once.
+- [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds.
+- [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.
+- [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
+- [ ] G8. The Revenant's spirits are seen by the others, at the same place.
+- [ ] G9. An ally standing on the Raider's stela is lifted with it.
+- [ ] G10. An ally's ultimate damages a boss during another player's critical hit.
+- [ ] G11. Two hours of play together, boss included, without a crash or a disconnection.
