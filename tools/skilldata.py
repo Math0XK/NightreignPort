@@ -207,6 +207,13 @@ class Port:
         b = self.er["BehaviorParam_PC"].rows; assert row_of(8019) not in b
         n = b[row_of(8019)] = bytearray(b[2100]); struct.pack_into("<i", n, 12, 97000050); assert n[9] == 1
         for anim in (500000, 505000): t.add(anim, 0.17, 0.27, 2, struct.pack("<8i", 220, 0, 8019, 0, 16711680, 0, 0, 0))
+        # The enemy that is pulled staggers as if pushed: an invisible hit without damage, as Nightreign's own does not reach that far here
+        r = rows[97000051] = bytearray(rows[97000050]); hit = self.attack(600000005); a = self.er["AtkParam_Pc"].rows[hit]; assert hit > 0
+        a[114] = 5; struct.pack_into("<f", a, 16, 0.0)
+        struct.pack_into("<i", r, 0, hit); struct.pack_into("<2f", r, 16, 0.16, 23.0); struct.pack_into("<3f", r, 40, 150.0, 0.0, 0.0); struct.pack_into("<2f", r, 52, 150.0, 150.0)
+        struct.pack_into("<i", r, 104, -1); assert row_of(8018) not in b
+        n = b[row_of(8018)] = bytearray(b[2100]); struct.pack_into("<i", n, 12, 97000051)
+        for anim in (500005, 505005): t.add(anim, 0.03, 0.13, 2, struct.pack("<8i", 220, 0, 8018, 0, 16711680, 0, 0, 0))
 
     def arrows(self):
         """Shots of Ironeye's bow: for each Elden Ring arrow, one projectile per kind of shot, with Nightreign's flight and

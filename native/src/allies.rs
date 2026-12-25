@@ -125,12 +125,13 @@ pub unsafe fn girth(c: *mut u8) -> (f32, f32) { physics(c).map_or((1.5, 0.4), |b
 pub unsafe fn team(c: *mut u8) -> u8 { *c.add(0x6C) }
 pub unsafe fn foe(c: *mut u8) -> bool { !matches!(team(c), 0 | 1 | 2 | 26 | 47) && !FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 unsafe fn large(c: *mut u8) -> bool { let (tall, wide) = girth(c); tall > 2.65 || wide > 0.75 || team(c) == 7 }
-/// The enemy in front of `hero`, within reach of the chain.
+/// The enemy in front of `hero`, within reach of the chain: 21 m, like the scenery (skilldata.hook), and as high as one can aim.
+const CHAIN: f32 = 21.0;
 unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> {
     let (p, b) = (place(hero)?, physics(hero)?); let (dx, dz) = facing(b); let mut best = None;
     for c in crowd() {
         if c == hero || !foe(c) { continue } let Some(q) = place(c) else { continue }; let (x, z) = (q[0] - p[0], q[2] - p[2]); let flat = x.hypot(z).max(0.01);
-        let front = (x * dx + z * dz) / flat; let wide = girth(c).1; if flat - wide > 15.0 || (q[1] - p[1]).abs() > 6.0 || (x * dz - z * dx).abs() > wide + 1.2 || front < 0.5 { continue }
+        let front = (x * dx + z * dz) / flat; let wide = girth(c).1; if flat - wide > CHAIN || (q[1] - p[1]).abs() > 3.0 + flat * 0.6 || (x * dz - z * dx).abs() > wide + 1.2 || front < 0.5 { continue }
         if RAY.load(Relaxed) != 0 && PHYSICS.load(Relaxed) != 0 && hit([p[0], p[1] + 1.2, p[2]], [x * 0.95, q[1] - p[1] + girth(c).0 * 0.6 - 1.2, z * 0.95]) { continue }        // a wall in between
         let rank = flat * (3.0 - 2.0 * front); if best.map_or(true, |(r, _)| rank < r) { best = Some((rank, c)) }
     }
@@ -138,8 +139,10 @@ unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> {
 }
 /// Kind of catch, as in Nightreign: 21 the enemy is pulled, 20 it is too heavy and the hero goes to it, 0 nobody.
 static PREY: AtomicUsize = AtomicUsize::new(0);
-pub unsafe fn hook() -> i32 {
-    let Some(c) = player().and_then(|p| hooked(p)) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { 21 }
+/// `t`: time since the throw (ms). The chain leaves the hand at 0.17 s and covers its 21 m in 0.3 s: a close enemy is caught at once.
+pub unsafe fn hook(t: i32) -> i32 {
+    let near = |c: &*mut u8| player().and_then(|p| Some((place(p)?, place(*c)?))).is_some_and(|(p, q)| (q[0] - p[0]).hypot(q[2] - p[2]) - girth(*c).1 <= (t - 170) as f32 / 300.0 * CHAIN + 0.5);
+    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { 21 }
 }
 
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.
@@ -154,15 +157,19 @@ unsafe fn floor(p: [f32; 3], down: f32) -> bool { hit([p[0], p[1] + 0.6, p[2]], 
 unsafe fn haul(dt: f32) {
     let Some(me) = player() else { return };
     for hero in session().into_iter().chain([me]) {
-        if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.6) { continue }
+        if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.8) { continue }
         let Some(c) = hooked(hero) else { continue }; if large(c) { continue }
         let (Some(p), Some(q), Some(b)) = (place(hero), place(c), physics(c)) else { continue };
-        let (x, z) = (p[0] - q[0], p[2] - q[2]); let flat = x.hypot(z); let (_, wide) = girth(c); let left = flat - wide - 1.1; if left < 0.05 { continue }
-        let step = (30.0 * dt).min(left); let to = [q[0] + x / flat * step, q[1] + ((p[1] - q[1]) * step / flat).max(0.0), q[2] + z / flat * step];
+        let (x, z) = (p[0] - q[0], p[2] - q[2]); let flat = x.hypot(z); let (_, wide) = girth(c); let left = flat - (wide + 1.3).max(2.2); if left < 0.02 { continue }          // Nightreign stops it 2.5 m away, at sword's length
+        let step = (left * (1.0 - (-9.0 * dt).exp())).min(45.0 * dt); let to = [q[0] + x / flat * step, q[1] + ((p[1] - q[1]) * step / flat).max(0.0), q[2] + z / flat * step];
         if passes(q, to, wide.min(0.4)) && (floor(p, 1.0) || floor(to, 2.5)) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to) }
     }
 }
-/// The hero rushes to the enemy that is too heavy, if the way is clear and there is ground, then stays in contact: the momentum would carry them through.
+/// Way covered by the move at each quarter of a second (m): Nightreign's own rush, slow to start, then faster and faster.
+const RUSH: [f32; 7] = [0.0, 0.55, 3.86, 9.6, 14.25, 16.33, 17.29];
+fn rush(t: f32) -> f32 { let k = (t * 4.0).clamp(0.0, 5.999); let i = k as usize; RUSH[i] + (RUSH[i + 1] - RUSH[i]) * (k - i as f32) }
+/// The hero rushes to the enemy that is too heavy, if the way is clear and there is ground, then stays in contact: the momentum would carry them
+/// through. The move itself carries the body straight ahead; what is added here only bends it towards the enemy.
 /// `t`: time into the move (ms), `dt`: 0 while paused. Returns 1 once arrived.
 pub unsafe fn fly(t: i32, dt: f32) -> i32 {
     let c = PREY.load(Relaxed) as *mut u8; if c.is_null() || !crowd().contains(&c) || t < 150 && dt > 0.0 { return 0 }
@@ -171,7 +178,9 @@ pub unsafe fn fly(t: i32, dt: f32) -> i32 {
     if left < 0.1 && flat > 0.1 { (b.add(0x70) as *mut [f32; 3]).write_unaligned([q[0] - x / flat * near, p[1], q[2] - z / flat * near]); return 1 }
     if t > 1100 || dt <= 0.0 { return 0 }
     let stop = [p[0] + x / flat * left, q[1], p[2] + z / flat * left]; if !floor(stop, 4.0) { PREY.store(0, Relaxed); return 1 }
-    let step = (24.0 * dt).min(left); let to = [p[0] + x / flat * step, p[1] + (q[1] - p[1]).clamp(-0.5, 3.0) * step / flat, p[2] + z / flat * step];
+    let now = t as f32 / 1000.0; let own = rush(now) - rush(now - dt); let far = (flat - near) / (17.0 - rush(now)).max(1.0);     // farther than the move carries: a little faster
+    let step = (own * far.clamp(1.0, 1.6)).min(left); let (dx, dz) = facing(b);
+    let to = [p[0] + x / flat * step - dx * own, p[1] + (q[1] - p[1]) * step / left.max(step).max(0.1), p[2] + z / flat * step - dz * own];
     if passes(p, stop, 0.3) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); risk(); 0 } else { PREY.store(0, Relaxed); 1 }
 }
 
