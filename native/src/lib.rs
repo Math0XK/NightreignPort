@@ -46,12 +46,12 @@ extern "system" {
 
 const VERSION: i32 = 1;
 /// Options of nightfarer.ini, in the order of the numbers seen by the script: (name, default value).
-const OPTIONS: [(&str, i32); 14] = [
+const OPTIONS: [(&str, i32); 15] = [
     ("fall_damage", 0), ("climbing", 1), ("revive", 1), ("unlimited_spirits", 1),
     ("infinite_arrows", 1), ("gauges", 1), ("sprint", 1), ("log", 0),
     ("ultimate_invincibility", 1), ("grail_relic_slots", 3), ("relics", 1), ("armor_scaling", 1), ("quick_rest", 0),
-    ("carried_spells", 1)];
-static VALUES: [AtomicI32; 14] = [const { AtomicI32::new(0) }; 14];
+    ("carried_spells", 1), ("nightreign_boss_scaling", 1)];
+static VALUES: [AtomicI32; 15] = [const { AtomicI32::new(0) }; 15];
 
 type Callback = unsafe extern "system" fn(*mut c_void) -> i32;
 type Argument = unsafe extern "system" fn(*mut c_void, i32) -> i32;
@@ -800,7 +800,7 @@ unsafe fn install(dir: PathBuf) {
 extern "system" fn DllMain(module: *mut c_void, reason: u32, _: *mut c_void) -> i32 {
     if reason == 1 {
         unsafe { DisableThreadLibraryCalls(module); }
-        let dir = folder(module); options(&dir);
+        let dir = folder(module); options(&dir); bosses::read(&dir);
         #[cfg(feature = "trial")] VALUES[7].store(1, Relaxed);
         if let Ok(mut h) = HOME.lock() { *h = Some(dir.clone()) }
         if VALUES[7].load(Relaxed) != 0 {

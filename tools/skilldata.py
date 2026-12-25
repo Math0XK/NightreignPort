@@ -411,6 +411,10 @@ class Port:
         for i in SCRIPT_EFFECTS: self.effect(i)
         for i, new in SHARED.items(): self.borrow(i, new)
         for k in (340, 341): add(k, 0.9, source=rows[8541], f220=0.0, H342=464)                                                  # fall without damage, from any height
+        # bosses as tough as Nightreign's with several players (native/src/bosses.rs): posture damage and ailments received, health
+        for k in range(15): add(750 + k, f604=0.95 - 0.05 * k)
+        for k, v in enumerate((0.85, 0.70)): add(770 + k, **{f"f{o}": v for o in range(864, 892, 4)})
+        for k in range(20): add(780 + k, f16=1.1 + 0.1 * k)
         add(332, 0.0, f156=100.0)                                                                   # the end: no health left
         # skills
         add(310, 0.5); struct.pack_into("<i", self.er["Bullet"].rows[40000019], 96, BASE + 310)    # claw shot caught
