@@ -235,6 +235,10 @@ def texts(er, root, heroes, story):
         spirits = {270000 + 1000 * k + level: v for k, v in enumerate(family) for level in range(11)}
         spell = lambda text, key: re.sub(r"<\?keyicon@\d+\?>\s*", f"<?keyicon@{key}?> ", text)              # Elden Ring's keys: R1, R2, L1, L2
         spirits |= {274000 + k: spell(src[n], 22 + k) for k, n in enumerate((332002, 332001, 332003, 332004))}       # shown by the DLL
+        # Analyse's key guide, also shown by the DLL: enemy (L2), self (R2), cancel (action + L2)
+        lines = re.split(r"\s*<\?keyicon@[^>]*>", src[144891])[1:]                         # not by line: one language lacks a line break
+        for k, (line, key) in enumerate(zip(lines, ("<?keyicon@25?>", "<?keyicon@23?>", "<?keyicon@26?> + <?keyicon@25?>"), strict=True)):
+            spirits[274004 + k] = key + line
         full = {n: src[story[n]] for n in heroes}
         relic = src[136036].replace("\u200b", "").strip()                              # "Relic": title of the grail's slots, see native/src/grail.rs
         for file, want in (("menu_dlc02", {200: [(MENU_NAME, name), (TEXT, name)], 201: [(TEXT, {n: short(t, lang) for n, t in full.items()})]}),

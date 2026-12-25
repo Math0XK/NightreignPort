@@ -24,15 +24,18 @@ SKILLS = [f"MenuIcon_{41150 + k}" for k in range(10)]
 ULTS = [f"MenuIcon_{41200 + k}" for k in range(11)]
 SPIRITS = ["MenuIcon_41401", "MenuIcon_41400", "MenuIcon_41402"]    # Helen, Frederick, Sebastian
 MIXES = [f"ItemIcon_{k - 1200:05}" for k in COCKTAILS]
-KEEP = {518, 529, 356, 349, 350, 436, 284, 259, 264, 269, 635, 354, 389, 390, 213, 214, 215, 216, 30, 32, 33, 34, 39, 45, 49}       # gauges and image choices: all the frames
-LOOPS = {510, 513, 528, 533, 629, 36, 37, 42, 43, 47}                                  # effects: they play by themselves
+KEEP = {518, 529, 356, 349, 350, 436, 284, 259, 264, 269, 635, 354, 389, 390, 213, 214, 215, 216, 30, 32, 33, 34, 37, 39, 43, 45, 47, 49, 52, 654, 690}       # gauges and image choices: all the frames
+LOOPS = {510, 513, 528, 533, 629, 36, 42}                                  # effects: they play by themselves
 # (name, Nightreign sprite, position on screen, icon frames)
 PARTS = (("Ult", 527, (960, 994), ULTS), ("Skill", 538, (834, 996.65), SKILLS), ("Mix", 638, (835, 997.4), [None, *MIXES]),
          ("Family", 359, (564, 926), SPIRITS), ("Stance", 369, (56, 766), SPIRITS), ("Rescue", 439, (904, 240), []))
 
 MARK, MARKS = 391, 4                                               # ScratchedPartsList, Ironeye's cross on his targets: one copy per target
 
-DIAL, DIALS = 51, 6                                                  # AnalyzeTarget, the Analyse dial on each observed character
+DIAL, DIALS = 52, 8                                                  # AnalyzeTarget, the Analyse dial on each observed character
+LENS, LENS_IMAGE = 690, "MENU_FE_AnalyzeGauge_07"                    # the Analyse lens, across the whole screen
+SMALLER = {LENS_IMAGE: 0.7, "MENU_In_bg_05": 0.25}                   # images shown much smaller than they are, stored smaller: the lens, the shadow behind the key guide
+GUIDE, GUIDES = 654, 3                                               # ActionGuide: one line of the key guide, on the right of the screen
 
 def rect(d, o): return o + (5 + 4 * (d[o] >> 3) + 7) // 8
 def _bits(d, o, n): return int.from_bytes(d[o // 8:o // 8 + 9].ljust(9, b"\0"), "big") >> 72 - o % 8 - n & (1 << n) - 1
@@ -152,8 +155,9 @@ def screen(er, nr, sizes):
         parts[10 * k + 1] = place(10 * k + 1, g.copy(root, done), matrix(1, 1, *at), name)
     (mark,), done = frames(g.defs[MARK][1])[0][0].values(), {}         # with its halo
     for k in range(MARKS): parts[100 + k] = {**mark, "depth": struct.pack("<H", 100 + k), "id": struct.pack("<H", g.copy(struct.unpack("<H", mark["id"])[0], done)), "name": b"Mark_%d\0" % k}
-    dial = g.copy(DIAL, {})
+    dial, line = g.copy(DIAL, {}), g.copy(GUIDE, {}); parts[109] = place(109, g.copy(LENS, {}), matrix(1, 1, 960, 540), "Lens")
     for k in range(DIALS): parts[110 + k] = place(110 + k, dial, matrix(1, 1, 0, 0), f"Dial_{k}")
+    for k in range(GUIDES): parts[130 + k] = place(130 + k, line, matrix(1, 1, 1900, 918 + 44 * (k + 1 - GUIDES)), f"Guide_{k}")
     root = g.sprite([parts]); start = rect(er, 8) + 4; out, done = bytearray(er[:start]), False
     used = [struct.unpack_from("<H", d)[0] for _, c, d, _ in tags(er, start) if c in (SPRITE, SUBIMAGE, TEXT, *SHAPES)]
     assert max(used) < FIRST
@@ -176,21 +180,25 @@ def atlas(nr, undo):
 
 def pack(names, where, pages):
     """Lays the images out on a sheet, by height: (sheet, [(name, x, y, width, height)])."""
-    opened, page, rows = {}, Image.new("RGBA", (WIDE, 2048)), []; x = y = line = 0
-    for n in sorted(names, key=lambda n: (-where[n][4], n)):
+    opened, page, rows = {}, Image.new("RGBA", (WIDE, 2048)), []; x = y = line = 0; beside = (0, 0)      # size of the lens: rows start to its right, then below
+    for n in sorted(names, key=lambda n: (n != LENS_IMAGE, -where[n][4] * SMALLER.get(n, 1), n)):
         sheet, sx, sy, w, h = where[n]
         if sheet not in opened: opened[sheet] = Image.open(io.BytesIO(pages[sheet])).convert("RGBA")
+        piece = opened[sheet].crop((sx, sy, sx + w, sy + h))
+        if n in SMALLER: w, h = int(w * SMALLER[n]), int(h * SMALLER[n]); piece = piece.resize((w, h), Image.LANCZOS)
         assert w <= 2048
-        if x + w > WIDE: x, y, line = 0, y + line, 0
-        page.paste(opened[sheet].crop((sx, sy, sx + w, sy + h)), (x, y)); rows.append((n, x, y, w, h)); x += w + 4 + -w % 4; line = max(line, h + 4 + -h % 4)
-    used = y + line; assert used <= 2048
+        if n == LENS_IMAGE: page.paste(piece, (0, 0)); rows.append((n, 0, 0, w, h)); x, beside = w + 4 + -w % 4, (w + 4 + -w % 4, h + 4 + -h % 4); continue
+        if x + w > WIDE: x, y, line = beside[0] if y + line < beside[1] else 0, y + line, 0
+        if x and x == beside[0] and y < beside[1] < y + h: x, y, line = 0, beside[1], 0
+        page.paste(piece, (x, y)); rows.append((n, x, y, w, h)); x += w + 4 + -w % 4; line = max(line, h + 4 + -h % 4)
+    used = max(y + line, beside[1]); assert used <= 2048
     return page.crop((0, 0, WIDE, 512 * -(-used // 512))), rows
 
 def main():
     er, root = Path(sys.argv[1]), Path(sys.argv[2]); mod, undo, dcx = root / "mod", a.oodle(er), compressor(er); work = root / "_work"
     where, pages = atlas(work / "nr", undo); nr = (work / "nr" / GFX).read_bytes()
     out, names = screen((work / "er" / GFX).read_bytes(), nr, {k: v[3:] for k, v in where.items()})
-    wide = [n for n in names if where[n][3] > 2044]                  # stretched bars of 2890 pixels: cut in the middle, they are plain
+    wide = [n for n in names if where[n][3] > 2044 and n != LENS_IMAGE]                  # stretched bars of 2890 pixels: cut in the middle, they are plain
     for n in wide: s, x, y, w, h = where[n]; where[n] = (s, x + (w - 2040) // 2, y, 2040, h)
     page, rows = pack(names, where, pages); dds = io.BytesIO(); page.save(dds, "DDS", pixel_format="DXT5")
     (mod / GFX).write_bytes(out)
