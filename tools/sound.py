@@ -275,11 +275,13 @@ def merge(er, others, banks, streamed, wanted, choices={}):
 TITLE, TITLE_TRACKS = (1052091937, 534166703), (547411112, 294511973)      # tracks: Elden Ring's, Nightreign's
 
 def title_music(er, night):
-    """Elden Ring's music bank with Nightreign's title music: its length, loop and volume. Returns (bank, recording)."""
+    """Elden Ring's music bank with Nightreign's title music: its length and loop. Returns (bank, recording)."""
     ours, theirs = TITLE_TRACKS; new = {ours: theirs, **{i: i for i in TITLE}}; body = {}
     for i, j in new.items():
         (kind, _, _), (kind2, s, e) = er.nodes[i], night.nodes[j]; assert kind == kind2, f"music object {i}"
         body[i] = night.d[s:e]
+    # Nightreign plays it 4 dB lower than Elden Ring plays its own: same level here
+    quiet = struct.pack("<2Bf", 1, 0, -4); assert body[TITLE[0]].count(quiet) == 1; body[TITLE[0]] = body[TITLE[0]].replace(quiet, struct.pack("<2Bf", 1, 0, 0))
     old = struct.pack("<2I", 1, theirs); assert body[TITLE[1]].count(old) == 1; body[TITLE[1]] = body[TITLE[1]].replace(old, struct.pack("<2I", 1, ours))
     count, plugin, stream, wem = struct.unpack_from("<2IBI", body[ours], 1); assert (count, plugin, stream) == (1, 0x40001, 1), "title recording"
     hirc = b"".join(struct.pack("<BII", kind, len(d) + 4, i) + d for i, (kind, s, e) in er.nodes.items() for d in (body.get(i, er.d[s:e]),))

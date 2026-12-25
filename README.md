@@ -106,7 +106,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
 `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
 `quick_rest`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
-One more is only for fun, and each player chooses it: `nightreign_title_music = yes` plays Nightreign's music on the title screen.
+One more is only for fun, and each player chooses it: `nightreign_title_music = yes` plays Nightreign's music on the title screen and adds its blue smoke.
 
 | Character | Skill | Ultimate art | Passive ability |
 |---|---|---|---|

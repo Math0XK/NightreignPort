@@ -57,7 +57,7 @@ Points particuliers :
 - [ ] F1. À la manette : compétence (action + LT), ultime (action + RT), et les accès rapides marchent toujours.
 - [ ] F2. Chaque ligne de `nightfarer.ini` mise à la valeur opposée fait ce qu'elle annonce.
 - [ ] F3. `skill_key` et `ultimate_key` acceptent une autre touche.
-- [ ] F4. `nightreign_title_music = yes` : musique de Nightreign à l'écran titre. `no` : celle d'Elden Ring. *(vu)*
+- [ ] F4. `nightreign_title_music = yes` : musique de Nightreign, au même volume, et fumée bleue autour du logo à l'écran titre. `no` : ni l'une ni l'autre. *(vu)*
 
 ## G. Coop (deux joueurs au moins, trois si possible)
 - [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.

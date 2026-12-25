@@ -247,7 +247,7 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 | `grail_relic_slots` | how many relics the Grail keeps, from 0 to 3 |
 | `carried_spells = no` | staffs and seals no longer bring their two spells: spells are bought and memorized, as in Elden Ring |
 | `relics = no` | relics are still sold but do nothing |
-| `nightreign_title_music = yes` | Nightreign's music on the title screen (off by default; players may differ) |
+| `nightreign_title_music = yes` | Nightreign's music and blue smoke on the title screen (off by default; players may differ) |
 
 ## Sources
 Shop contents come from the mod itself. The tier 2 and 3 locations were checked in game; those of tiers 1 and 4 come from the Fextralife wiki:
