@@ -462,7 +462,9 @@ end
 local engine = env
 function env(id, a, ...)
   -- fall height: the game script kills beyond 20 m on landing, and 60 m in the air; 19 m give the heaviest landing
-  if id == 224 and NF.hero > 0 and not on(FALL) then return math.min(engine(id), 1900) end
+  -- a bottomless pit (NF.pit) kills at once: the hero has fallen far enough, and nothing softens the fall any more
+  if id == 224 and NF.hero > 0 and not on(FALL) then return NF.pit and 6100 or math.min(engine(id), 1900) end
+  if id == 305 and a == 266 and NF.pit then return FALSE end
   if a == nil then return engine(id) end
   if a == 102000 and id == 1116 and NF.hero == 8 and engine(1116, 707060) == TRUE then return TRUE end
   return engine(id, a, ...)
@@ -1058,7 +1060,7 @@ function Update()
   elseif dll then NF.down = lying(); follow()
   else pacing() end
   if dll then hoisted() end
-  if not on(FALL) then soft(); if dll then env0(9523) end end
+  if not on(FALL) then NF.pit = dll and env0(9523) == 2; if not NF.pit then soft() end end
   if lost > 0 and NF.hits[1] and NF.time - NF.hits[1] < 0.5 then give(BASE + 532) end
   -- icons under the health bars: skill (greyed while recharging) and ultimate art ready
   if not drawn() then

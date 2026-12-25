@@ -86,8 +86,12 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         99 => { let far = |c: *mut u8| place(c).map_or(1e9, |p| apart(p, at)); let mut all: Vec<_> = crowd().into_iter().filter(|c| Some(*c) != player() && ((c.add(0x60) as *const i32).read_unaligned() - _x).abs() < 64).collect();       // the script's numbers are rounded
                 all.sort_by(|a, b| far(*a).total_cmp(&far(*b))); FAKE.store(all.first().map_or(0, |c| *c as usize), Relaxed); all.len() as i32 }
         #[cfg(feature = "trial")]
-        96 => { bosses::PLAYERS.store(_x, Relaxed); 1 }                                                  // pretend to be that many players
+        96 => { bosses::pretend(_x); 1 }                                                  // pretend to be that many players
         #[cfg(feature = "trial")]
+        93 => { WAY.store(_x, Relaxed); 1 }
+        #[cfg(feature = "trial")]
+        94 => { let Some((q, b)) = crowd().into_iter().filter(|c| foe(*c)).filter_map(|c| place(c)).min_by_key(|p| (apart(*p, at) * 100.0) as i32).zip(body()) else { return 0 };       // turn to the nearest enemy
+            let half = (at[0] - q[0]).atan2(at[2] - q[2]) / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]); 1 }
         95 => crowd().into_iter().filter(|c| foe(*c) && bosses::boss(*c)).min_by_key(|c| place(*c).map_or(i32::MAX, |p| (apart(p, at) * 100.0) as i32))      // the nearest boss: health, or the effect of a range it wears
             .map_or(-1, |c| if _x == 0 { vitality(c).map_or(0, |h| *h.add(1)) } else if _x == 1 { vitality(c).map_or(0, |h| *h) } else { worn(c, |e| (_x.._x + 20).contains(&e)).map_or(0, |e| e.1) }),
         #[cfg(feature = "trial")]
@@ -142,12 +146,27 @@ unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> {
     }
     best.map(|b| b.1)
 }
+/// Turns the hero towards the enemy that is caught, by `most` degrees at once: the blow that comes with the chain goes straight ahead.
+unsafe fn aim(c: *mut u8, most: f32) {
+    let (Some(p), Some(q), Some(b)) = (player().and_then(|p| place(p)), place(c), body()) else { return }; let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]);
+    let gap = x.atan2(z) - dx.atan2(dz); let most = most.to_radians(); let gap = gap.sin().atan2(gap.cos()).clamp(-most, most);
+    let half = (-dx).atan2(-dz) / 2.0 + gap / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]);
+}
+#[cfg(feature = "trial")]
+pub static WAY: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
+/// Tilt of the blow, from the hand to the middle of the enemy.
+unsafe fn slope(c: *mut u8) {
+    let (Some(p), Some(q)) = (player().and_then(|p| place(p)), place(c)) else { return };
+    let angle = (q[1] + girth(c).0 * 0.55 - p[1] - 1.2).atan2((q[0] - p[0]).hypot(q[2] - p[2])).to_degrees().round() as i32;
+    #[cfg(feature = "trial")] let angle = angle * WAY.load(Relaxed);
+    bosses::tilt(if angle.abs() < 4 { 0 } else { angle });
+}
 /// Kind of catch, as in Nightreign: 21 the enemy is pulled, 20 it is too heavy and the hero goes to it, 0 nobody.
 static PREY: AtomicUsize = AtomicUsize::new(0);
 /// `t`: time since the throw (ms). The chain leaves the hand at 0.17 s and covers its 21 m in 0.3 s: a close enemy is caught at once.
 pub unsafe fn hook(t: i32) -> i32 {
     let near = |c: &*mut u8| player().and_then(|p| Some((place(p)?, place(*c)?))).is_some_and(|(p, q)| (q[0] - p[0]).hypot(q[2] - p[2]) - girth(*c).1 <= (t - 170) as f32 / 300.0 * CHAIN + 0.5);
-    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { 21 }
+    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
 }
 
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.
@@ -158,16 +177,32 @@ unsafe fn passes(a: [f32; 3], b: [f32; 3], wide: f32) -> bool {
 }
 unsafe fn floor(p: [f32; 3], down: f32) -> bool { hit([p[0], p[1] + 0.6, p[2]], [0.0, -0.6 - down, 0.0]) }
 
+/// Enemy with its guard up, towards `at`. The game notes it on every computer, from the move being played.
+unsafe fn guards(c: *mut u8, at: [f32; 3]) -> bool {
+    let flags = *((*(c.add(0x190) as *const *mut u8)).add(8) as *const *mut u8); if flags.is_null() || *flags.add(0x40) & 0x40 == 0 { return false }
+    let (Some(q), Some(b)) = (place(c), physics(c)) else { return false }; let (dx, dz) = facing(b); (at[0] - q[0]) * dx + (at[2] - q[2]) * dz > 0.0
+}
+/// Throws in progress (hero, enemy, it had its guard up): as in Nightreign, the claw breaks a guard and leaves the enemy where it stands.
+static THROWS: Mutex<Vec<(usize, usize, bool)>> = Mutex::new(vec![]);
 /// During the pulling move, every computer brings the enemy closer to Wylder, wherever they play: the one controlling the enemy decides.
 unsafe fn haul(dt: f32) {
     let Some(me) = player() else { return };
     for hero in session().into_iter().chain([me]) {
-        if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.8) { continue }
+        if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.8) { if let Ok(mut l) = THROWS.lock() { l.retain(|t| t.0 != hero as usize) } continue }
         let Some(c) = hooked(hero) else { continue }; if large(c) { continue }
+        if hero == me && moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.2) { aim(c, 20.0) }
+        let Ok(mut l) = THROWS.lock() else { continue }; let key = (hero as usize, c as usize);
+        if !l.iter().any(|t| (t.0, t.1) == key) { l.push((key.0, key.1, place(hero).is_some_and(|p| guards(c, p)))) }
+        let Some(throw) = l.iter_mut().find(|t| (t.0, t.1) == key) else { continue };
+        let early = moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.08);       // the chain tightens: the blow lands first
+        throw.2 |= early && place(hero).is_some_and(|p| guards(c, p)) || moves(c).iter().take(3).any(|(n, _, _, t)| (matches!(*n % 1_000_000, 8200..=8229 | 8410)) && *t < 0.5);
+        if throw.2 || early { continue } drop(l);
         let (Some(p), Some(q), Some(b)) = (place(hero), place(c), physics(c)) else { continue };
         let (x, z) = (p[0] - q[0], p[2] - q[2]); let flat = x.hypot(z); let (_, wide) = girth(c); let left = flat - (wide + 1.3).max(2.2); if left < 0.02 { continue }          // Nightreign stops it 2.5 m away, at sword's length
         let step = (left * (1.0 - (-9.0 * dt).exp())).min(45.0 * dt); let to = [q[0] + x / flat * step, q[1] + ((p[1] - q[1]) * step / flat).max(0.0), q[2] + z / flat * step];
-        if passes(q, to, wide.min(0.4)) && (floor(p, 1.0) || floor(to, 2.5)) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to) }
+        // debris or a bump in the way: the chain lifts the enemy over it
+        let Some(to) = [0.0, 0.3, 0.7, 1.1].iter().map(|up| [to[0], to[1] + up, to[2]]).find(|to| passes([q[0], to[1].max(q[1]), q[2]], *to, wide.min(0.4))) else { continue };
+        if floor(p, 1.0) || floor(to, 3.6) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to) }
     }
 }
 /// Way covered by the move at each quarter of a second (m): Nightreign's own rush, slow to start, then faster and faster.
