@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.2.1 by Math0XK". *(checked)*
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.2.2 by Math0XK". *(checked)*
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
@@ -67,7 +67,7 @@ Particular points:
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.
-- [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds.
+- [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds. Their own gauge is the same before and after, for the ultimate art and for the enhanced trance.
 - [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.
 - [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.
