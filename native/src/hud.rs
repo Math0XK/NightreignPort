@@ -242,20 +242,28 @@ unsafe extern "system" fn bench(view: *mut u8, time: f32, more: *mut u8) {
     let Some(root) = with(front, "NF", |v| *(v.add(0x28) as *const usize)) else { return };
     let (mut memory, age) = match board.take() { Some((m, last, n)) if m.root == root && last.elapsed().as_secs_f32() < 0.25 => (m, n + 1), _ => (Memory::new(root), 0) };
     if age < 20 { memory.values.clear() }                                                  // the elements of a frame only exist at the next one
-    let shown = relics::shown();
-    let cells = shown.as_ref().map_or(1, |s| s.0 as i32 + 2); let on = shown.is_some(); let tight = [-33.0, -43.75, 0.0, 100.0 * TIGHT, 100.0 * TIGHT];
+    if VALUES[9].load(Relaxed) != 0 { grail::sort() }
+    let shown = relics::shown(); let room = shown.as_ref().map_or(0, |s| s.room); let (own, below) = if VALUES[9].load(Relaxed) != 0 { grail::steer(view, room) } else { (4, false) };
+    let on = shown.is_some(); let tight = [-33.0, -43.75, 0.0, 100.0 * TIGHT, 100.0 * TIGHT];
     if age < 20 { above(front, |all| {
         with(all, "BackItemList/NF", |v| { let (f, table, object) = operation(v, 0x148);
-            std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, u32, bool) -> bool>(f)(table, object, cells as u32, true) });
-        if on { for list in ["BackItemList", "ItemList"] { with(all, list, |v| arrange(v, &tight, 0x1B)); } with(all, "BackItemList/NF_Low", |v| arrange(v, &[0.0, STEP], 3)); }
+            std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8, u32, bool) -> bool>(f)(table, object, if on { room as u32 + 2 } else { 1 }, true) });
+        if on {
+            for list in ["BackItemList", "ItemList"] { with(all, list, |v| arrange(v, &tight, 0x1B)); } with(all, "BackItemList/NF_Low", |v| arrange(v, &[0.0, STEP], 3));
+            for k in own..4 { with(all, &format!("BackItemList/Item_3_{k}"), |v| std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, bool) -> usize>(SHOW.load(Relaxed))(v, false)); }
+        }
     }) }
     let mut p = Pen { screen: front, memory: &mut memory }; if p.changed('g', "", on as i32) { p.go("NF", if on { 3 } else { 1 }, true) }
-    if let Some((_, kept)) = shown {
-        if age < 20 {
-            for row in [4, 5] { for k in 0..5 { p.place(&format!("Item_{row}_{k}"), ([-204.35, -84.7, 34.95, 154.6, 274.35][k], 212.4 + STEP * (row - 3) as f64)) } }
+    if let Some(row) = shown {
+        const COLUMNS: [f64; 5] = [-204.35, -84.7, 34.95, 154.6, 274.35]; const TOP: f64 = 212.4;
+        if age < 20 { for line in [4, 5] { for k in 0..5 { p.place(&format!("Item_{line}_{k}"), (COLUMNS[k], TOP + STEP * (line - 3) as f64)) } } }
+        // the cells of the talismans are on one row or the other (grail.rs): images stand in for them on the row they left
+        if p.changed('b', "", below as i32) || age < 20 {
+            for k in 0..4 { p.place(&format!("Item_3_{k}"), if below { (COLUMNS[(k + 1).min(4)], TOP) } else { (COLUMNS[k], TOP - STEP) }) }
         }
+        for k in 0..4 { p.frame(&format!("NF/Worn_{k}"), if below { row.worn[k].map_or(1, |n| n + 2) } else { 1 }) }
         for k in 0..3 {
-            let own = format!("NF/Slot_{k}"); let (n, works) = kept.get(k).map_or((1, true), |c| (c.0 + 2, c.1)); p.frame(&own, n);
+            let own = format!("NF/Slot_{k}"); let (n, works) = row.kept[k].filter(|_| !below).map_or((1, true), |c| (c.0 + 2, c.1)); p.frame(&own, n);
             if p.changed('a', &own, works as i32) { with(front, &own, |v| arrange(v, &[0.0, 0.0, 0.0, 0.0, 0.0, if works { 100.0 } else { 35.0 }], 0x20)); }
         }
     }

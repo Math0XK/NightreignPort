@@ -11,7 +11,7 @@ from convert import read_bnd, write_bnd
 
 BASE = 9700000
 RELIC = BASE + 600                    # effect of the talisman of rank k, i.e. 4 x (hero - 1) + tier (0 to 3)
-VESSEL, VESSEL_MARK = 7700000, BASE + 640      # item (EquipParamGoods), and brief effect of its use
+VESSEL = 7700000                      # item (EquipParamGoods)
 ITEM = lambda k: 7700000 + 10 * k     # EquipParamAccessory. The game's inventory loses numbers from 0x800000 (8388608) on
 
 # From weakest to strongest: (merchant, first row of their stall in ShopLineupParam, price in runes)
@@ -39,21 +39,21 @@ assert len(RELICS) == len(ICONS) == len(set(ICONS)) == len({r[0] for r in RELICS
 
 ROOM = 260                            # room kept in the grail's description for the list the DLL writes there
 VESSEL_TEXT = {
-    "engus": ("Keeps up to three relics working once you take them off", "Use it while wearing relics: their effects remain once you take them off.\nIt holds three; a new one takes the place of the oldest. The relics must stay in your possession.\nUse it with no relic worn to empty it."),
-    "frafr": ("Garde actives jusqu'à trois reliques que vous ne portez plus", "À utiliser en portant des reliques : leurs effets demeurent une fois retirées.\nIl en garde trois ; une nouvelle prend la place de la plus ancienne. Les reliques doivent rester en votre possession.\nL'utiliser sans relique portée le vide."),
-    "deude": ("Hält bis zu drei abgelegte Relikte wirksam", "Beim Tragen von Relikten benutzen: Ihre Wirkung bleibt nach dem Ablegen bestehen.\nEr fasst drei; ein neues ersetzt das älteste. Die Relikte müssen in Eurem Besitz bleiben.\nOhne angelegtes Relikt benutzen, um ihn zu leeren."),
-    "itait": ("Mantiene attive fino a tre reliquie non più indossate", "Usalo indossando delle reliquie: i loro effetti restano anche dopo averle tolte.\nNe conserva tre; una nuova prende il posto della più vecchia. Le reliquie devono restare in tuo possesso.\nUsalo senza reliquie per svuotarlo."),
-    "spaes": ("Mantiene activas hasta tres reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nGuarda tres; una nueva ocupa el lugar de la más antigua. Debes conservar las reliquias.\nÚsalo sin ninguna equipada para vaciarlo."),
-    "porbr": ("Mantém ativas até três relíquias que você não usa mais", "Use-o com relíquias equipadas: os efeitos continuam após removê-las.\nEle guarda três; uma nova toma o lugar da mais antiga. Você precisa manter as relíquias consigo.\nUse-o sem nenhuma equipada para esvaziá-lo."),
-    "polpl": ("Podtrzymuje działanie do trzech zdjętych relikwii", "Użyj, nosząc relikwie: ich działanie pozostanie po zdjęciu.\nMieści trzy; nowa zajmuje miejsce najstarszej. Relikwie muszą pozostać w twoim posiadaniu.\nUżyj bez relikwii, aby opróżnić."),
-    "rusru": ("Сохраняет действие до трёх снятых реликвий", "Используйте с надетыми реликвиями: их эффекты останутся после снятия.\nВмещает три; новая занимает место самой старой. Реликвии должны оставаться у вас.\nИспользуйте без реликвий, чтобы опустошить."),
-    "jpnjp": ("外した遺物の効果を、三つまで留める", "遺物を装備して使うと、外した後も効果が残る\n留められるのは三つまでで、新しい遺物は最も古いものと入れ替わる\n遺物を手放すと、その効果は失われる\n遺物を装備せずに使うと、空になる"),
-    "korkr": ("벗은 유물의 효과를 세 개까지 간직한다", "유물을 장착한 채 사용하면 벗은 뒤에도 효과가 남는다.\n세 개까지 간직하며, 새 유물은 가장 오래된 것을 대신한다. 유물은 계속 소지하고 있어야 한다.\n유물을 장착하지 않고 사용하면 비워진다."),
-    "zhocn": ("最多保留三件已卸下遗物的效果", "装备遗物时使用，卸下后效果依然存在。\n最多保留三件，新的遗物会取代最早的一件。遗物必须仍在持有之中。\n未装备遗物时使用则会清空。"),
-    "zhotw": ("最多保留三件已卸下遺物的效果", "裝備遺物時使用，卸下後效果依然存在。\n最多保留三件，新的遺物會取代最早的一件。遺物必須仍在持有之中。\n未裝備遺物時使用則會清空。"),
-    "araae": ("يُبقي تأثير ما يصل إلى ثلاثة آثار بعد نزعها", "استخدمه وأنت ترتدي الآثار: يبقى تأثيرها بعد نزعها.\nيحفظ ثلاثة، ويحل الأثر الجديد محل الأقدم. يجب أن تظل الآثار بحوزتك.\nاستخدمه دون ارتداء أي أثر لإفراغه."),
-    "thath": ("คงผลของวัตถุโบราณที่ถอดออกแล้วไว้ได้สูงสุดสามชิ้น", "ใช้ขณะสวมวัตถุโบราณ: ผลจะยังคงอยู่แม้ถอดออกแล้ว\nเก็บได้สามชิ้น ชิ้นใหม่จะแทนที่ชิ้นเก่าที่สุด ต้องมีวัตถุโบราณนั้นอยู่ในครอบครอง\nใช้โดยไม่สวมวัตถุโบราณเพื่อล้างให้ว่าง"),
-    "spaar": ("Mantiene activas hasta tres reliquias que ya no llevas", "Úsalo con reliquias equipadas: sus efectos permanecen al quitártelas.\nGuarda tres; una nueva ocupa el lugar de la más antigua. Debes conservar las reliquias.\nÚsalo sin ninguna equipada para vaciarlo.")}
+    "engus": ("Adds up to three relic slots to the equipment screen", "Relics are equipped in its slots, on the row below the talismans.\nTalisman slots do not accept relics."),
+    "frafr": ("Ajoute jusqu'à trois emplacements de reliques à l'écran d'équipement", "Les reliques s'équipent dans ses emplacements, sur la rangée sous les talismans.\nLes emplacements de talismans n'acceptent pas les reliques."),
+    "deude": ("Fügt dem Ausrüstungsmenü bis zu drei Reliktplätze hinzu", "Relikte werden in seinen Plätzen angelegt, in der Reihe unter den Talismanen.\nTalismanplätze nehmen keine Relikte auf."),
+    "itait": ("Aggiunge fino a tre spazi per reliquie alla schermata dell'equipaggiamento", "Le reliquie si equipaggiano nei suoi spazi, nella fila sotto i talismani.\nGli spazi dei talismani non accettano reliquie."),
+    "spaes": ("Añade hasta tres espacios de reliquia a la pantalla de equipo", "Las reliquias se equipan en sus espacios, en la fila bajo los talismanes.\nLos espacios de talismán no admiten reliquias."),
+    "porbr": ("Adiciona até três espaços de relíquia à tela de equipamento", "As relíquias são equipadas nos espaços dele, na fileira abaixo dos talismãs.\nOs espaços de talismã não aceitam relíquias."),
+    "polpl": ("Dodaje do trzech miejsc na relikwie na ekranie ekwipunku", "Relikwie zakłada się w jego miejscach, w rzędzie pod talizmanami.\nMiejsca na talizmany nie przyjmują relikwii."),
+    "rusru": ("Добавляет до трёх ячеек для реликвий на экран снаряжения", "Реликвии надеваются в его ячейки, в ряду под талисманами.\nЯчейки талисманов не принимают реликвии."),
+    "jpnjp": ("装備画面に、遺物の装備枠を三つまで追加する", "遺物は、タリスマンの下の段にある聖杯の枠に装備する\nタリスマンの枠に、遺物を装備することはできない"),
+    "korkr": ("장비 화면에 유물 칸을 세 개까지 추가한다", "유물은 탈리스만 아랫줄에 있는 성배의 칸에 장착한다.\n탈리스만 칸에는 유물을 장착할 수 없다."),
+    "zhocn": ("在装备画面中增加最多三个遗物栏位", "遗物装备在护符下方一行的圣杯栏位中。\n护符栏位无法装备遗物。"),
+    "zhotw": ("在裝備畫面中增加最多三個遺物欄位", "遺物裝備在護符下方一列的聖杯欄位中。\n護符欄位無法裝備遺物。"),
+    "araae": ("يضيف ما يصل إلى ثلاث خانات للآثار في شاشة العتاد", "توضع الآثار في خاناته، في الصف أسفل التعويذات.\nخانات التعويذات لا تقبل الآثار."),
+    "thath": ("เพิ่มช่องสมบัติตกทอดในหน้าจออุปกรณ์ได้สูงสุดสามช่อง", "สวมสมบัติตกทอดในช่องของจอกนี้ ซึ่งอยู่แถวใต้เครื่องราง\nช่องเครื่องรางสวมสมบัติตกทอดไม่ได้"),
+    "spaar": ("Añade hasta tres espacios de reliquia a la pantalla de equipo", "Las reliquias se equipan en sus espacios, en la fila bajo los talismanes.\nLos espacios de talismán no admiten reliquias.")}
 
 def rows(files):
     """Talismans, grail and stalls. Each merchant owns a range of 25 rows, part of which is free: ours are added there, and
@@ -65,8 +65,9 @@ def rows(files):
         r = charms.add(ITEM(k), 1000); price = SHOPS[k % 4][2]
         struct.pack_into("<i", r, 4, RELIC + k); struct.pack_into("<f", r, 12, 0.5); struct.pack_into("<3i", r, 20, 0, price // 10, 408000 + k)       # sorting: the game only lists 400000 and up among talismans
         struct.pack_into("<H", r, 38, ICONS[k]); struct.pack_into("<h", r, 72, 9700 + k)
-    r = goods.add(VESSEL, 2070); assert struct.unpack_from("<i", r, 32)[0] == 7090       # the lantern: a unique item that is not used up
-    struct.pack_into("<2i", r, 4, VESSEL_MARK, -1); struct.pack_into("<i", r, 32, 7089); struct.pack_into("<i", r, 96, -1); struct.pack_into("<H", r, 48, VESSEL_ICON); struct.pack_into("<i", r, 76, -1)
+    r = goods.add(VESSEL, 2070); assert struct.unpack_from("<i", r, 32)[0] == 7090       # the lantern: a unique item
+    struct.pack_into("<2i", r, 4, -1, -1); r[66] = r[72] = 0                            # nothing to use: no effect, no gesture, no quick slot
+    struct.pack_into("<i", r, 32, 7089); struct.pack_into("<i", r, 96, -1); struct.pack_into("<H", r, 48, VESSEL_ICON); struct.pack_into("<i", r, 76, -1)
     def sell(first, item, price, kind):
         i = next(i for i in range(first + 1, first + 25) if i not in shop.rows); r = shop.rows[i] = bytearray(shop.size)
         struct.pack_into("<5ih2B", r, 0, item, price, -1, 0, 0, -1, 0, kind); struct.pack_into("<h", r, 26, 1); struct.pack_into("<f", r, 32, 1.0)

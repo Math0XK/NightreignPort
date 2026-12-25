@@ -46,7 +46,7 @@ de l'observatoire céleste.
 | Palier 4 | Perle cinéraire de marchand ermite (2) |
 
 ## Les reliques
-Elles se portent comme des talismans. Les textes sont ceux de Nightreign : « la technique » y désigne la technique ultime.
+Elles se portent dans les [emplacements du Graal](#le-graal-pas-à-pas). Les textes sont ceux de Nightreign : « la technique » y désigne la technique ultime.
 
 ### Palier 1 : 2 000 runes
 | Personnage | Relique | Effet |
@@ -107,18 +107,17 @@ Les plus fortes. La plupart ont un malus ; pour l'Anachorète et l'Exécuteur, i
 | Fossoyeuse | **Scène nocturne de calme élégante** | L'utilisation de technique réinitialise la compétence de personnage. *Malus : Chargement de la jauge de technique ultime réduit* |
 
 ## Le Graal, pas à pas
-Il garde l'effet de reliques qu'on ne porte plus, trois au plus : les quatre emplacements de talismans restent libres. Il ne prend jamais les
-talismans d'Elden Ring.
-1. Équiper les reliques à garder, dans les emplacements de talismans.
-2. Utiliser le Graal depuis l'inventaire. Sa description donne la liste de ce qu'il garde.
-3. Retirer ces reliques et porter ce qu'on veut : des talismans d'Elden Ring, ou sa quatrième relique.
+Les reliques ont leurs propres emplacements, donnés par le Graal : c'est le premier achat à faire, il est en vente dès le début du jeu. Les
+emplacements de talismans n'acceptent pas les reliques, et le Graal n'accepte pas les talismans d'Elden Ring.
+1. Ouvrir l'écran d'équipement : le Graal y a sa rangée, juste sous les talismans, avec trois emplacements.
+2. Descendre sur cette rangée, choisir un emplacement puis une relique. La liste ne montre que les reliques.
+3. Pour retirer une relique, utiliser la touche « Retirer » du jeu, ou choisir de nouveau la même. En choisir une autre la remplace.
 
-Une fois le Graal obtenu, l'écran d'équipement montre ses trois emplacements sur une rangée à part, sous les talismans portés.
-
-- Avec un seul emplacement de talisman, recommencer pour chaque relique : le Graal ajoute la nouvelle à celles qu'il garde déjà.
-- Au-delà de trois, la plus ancienne part.
-- L'utiliser sans aucune relique portée le vide, même si l'on porte d'autres talismans.
-- Une relique à la fois portée et gardée ne compte qu'une fois.
+- Les trois reliques agissent en même temps, quel que soit le nombre d'emplacements de talismans, et ne pèsent rien dans le Graal.
+- Une relique n'occupe qu'un emplacement : la mettre dans un autre l'y déplace.
+- Les reliques restent dans l'inventaire. Se débarrasser de l'une d'elles vide son emplacement.
+- Les reliques portées comme talismans dans une version précédente passent dans le Graal à l'ouverture de l'écran d'équipement, ou retournent
+  dans l'inventaire s'il est plein ou si on ne le possède pas.
 
 ## Les personnages
 On reconnaît le personnage à sa classe de départ : pour en jouer un autre, il faut créer une nouvelle partie. L'arme de départ n'est vendue
@@ -248,7 +247,7 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 |---|---|
 | `quick_rest = yes` | s'approcher d'un site de grâce découvert soigne et remplit les fioles (désactivé d'origine) |
 | `fall_damage = yes` | les chutes blessent et tuent, comme dans Elden Ring (sans danger d'origine, comme dans Nightreign) |
-| `grail_relic_slots` | nombre de reliques que garde le Graal, de 0 à 3 |
+| `grail_relic_slots` | nombre d'emplacements de reliques que donne le Graal, de 1 à 3. 0 : pas d'emplacements, les reliques se portent comme des talismans |
 | `carried_spells = no` | les bâtons et sceaux n'apportent plus leurs deux sorts : ils s'achètent et se mémorisent, comme dans Elden Ring |
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
 | `nightreign_title_music = yes` | la musique et la fumée bleue de Nightreign à l'écran titre (désactivée d'origine ; chacun choisit) |

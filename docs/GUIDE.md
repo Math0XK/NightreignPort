@@ -45,7 +45,7 @@ it, then take the path on the right that drops slightly. The hermit merchant is 
 | Tier 4 | Hermit Merchant's Bell Bearing [2] |
 
 ## The relics
-They are worn as talismans. The wording is Nightreign's own: "Art" means the ultimate art.
+They are worn in the [Grail's slots](#the-grail-step-by-step). The wording is Nightreign's own: "Art" means the ultimate art.
 
 ### Tier 1: 2,000 runes
 | Character | Relic | Effect |
@@ -106,18 +106,17 @@ The strongest ones. Most have a drawback; for the Recluse and the Executor it is
 | Undertaker | **Deep Polished Tranquil Scene** | Executing Art readies Character Skill. *Drawback: Ultimate Art Charging Impaired* |
 
 ## The Grail, step by step
-It keeps the effect of relics you no longer wear, three at most, so that your four talisman slots stay free. It never takes Elden Ring's own
-talismans.
-1. Put on the relics you want to keep, in the talisman slots.
-2. Use the Grail from the inventory. Its description lists what it holds.
-3. Take those relics off and put on what you like: Elden Ring talismans, or your fourth relic.
+Relics have slots of their own, given by the Grail: buy it first, it is sold from the very beginning. Talisman slots do not accept relics, and
+the Grail does not accept Elden Ring's talismans.
+1. Open the equipment screen: the Grail has its own row, right under the talismans, with three slots.
+2. Move down to that row, pick a slot and choose a relic. The list only shows relics.
+3. To take a relic off, use the game's own "Remove" button, or choose the same relic again. Choosing another one replaces it.
 
-Once you own the Grail, the equipment screen shows its three places in a row of their own, under the worn talismans.
-
-- With a single talisman slot, repeat for each relic: the Grail adds the new one to those it already holds.
-- Beyond three, the oldest one leaves.
-- Using it with no relic on empties it, even if you wear other talismans.
-- A relic both worn and kept counts once.
+- The three relics work at the same time, whatever your number of talisman slots, and they weigh nothing in the Grail.
+- A relic only takes one slot: putting it in another moves it.
+- The relics stay in the inventory. If you get rid of one, its slot is empty.
+- Relics worn as talismans in an earlier version move to the Grail when you open the equipment screen, or go back to the inventory if it is full
+  or if you do not own it.
 
 ## The characters
 A character is recognised by its starting class: to play another one, start a new game. The starting weapon is not sold anywhere, so do not throw
@@ -245,7 +244,7 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 |---|---|
 | `quick_rest = yes` | walking up to a discovered site of grace heals you and refills your flasks (off by default) |
 | `fall_damage = yes` | falls hurt and kill, as in Elden Ring (harmless by default, as in Nightreign) |
-| `grail_relic_slots` | how many relics the Grail keeps, from 0 to 3 |
+| `grail_relic_slots` | how many relic slots the Grail gives, from 1 to 3. 0: no Grail slots, relics are worn as talismans |
 | `carried_spells = no` | staffs and seals no longer bring their two spells: spells are bought and memorized, as in Elden Ring |
 | `relics = no` | relics are still sold but do nothing |
 | `nightreign_title_music = yes` | Nightreign's music and blue smoke on the title screen (off by default; players may differ) |

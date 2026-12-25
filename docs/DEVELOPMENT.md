@@ -43,13 +43,13 @@
 - `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds, voices, and the title music (`mod/title_music`, a package
   `launch.ps1` adds when the setting asks for it).
 - `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows,
-  the Grail, the spells carried by staffs. It needs
+  the Grail and its slots on the equipment screen, the spells carried by staffs. It needs
   [Rust](https://rustup.rs); `native/build.ps1` compiles it and puts it in `natives/Nightfarer/`.
 - `tools/regulation.py`: reads and writes `regulation.bin` and the texts (needs Node.js 22.15+).
 
 ## Added IDs
 For hero n (1 = Wylder), class c = 11 + n: `CharaInitParam` 3000+c, 3100+2c, 3101+2c; `BaseChrSelectMenuParam` 2000+c;
-`CharMakeMenuListItemParam` 100200+c; `EquipParamProtector` 9500100+10000(n-1); texts 288100+c and 298000+c; images `MENU_Ch_13` to
+`CharMakeMenuListItemParam` 100200+c; `EquipParamProtector` 9500100+10000(n-1); texts 288100+c, 298000+c and 298100 to 298102; images `MENU_Ch_13` to
 `MENU_Ch_22` (`imageId` 17+n).
 Items (`EquipParamGoods`): 270000 to 274010 (the Revenant's spirits) and 90000000 + 10 x item + level (Scholar), all new; the game's own are
 not changed in the files, because Seamless Co-op uses them.

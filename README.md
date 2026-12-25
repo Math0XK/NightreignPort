@@ -122,7 +122,7 @@ One more is only for fun, and each player chooses it: `nightreign_title_music = 
 | Undertaker | Trance | Loathsome Hex | Confluence |
 
 ### Relics
-Each character has four of their Nightreign relics, sold as talismans. A relic only works for its own character. The stronger it is, the
+Each character has four of their Nightreign relics, sold by merchants. A relic only works for its own character. The stronger it is, the
 further its merchant; the strongest ones of most characters also have a drawback, as in Nightreign.
 
 | Tier | Merchant | Price |
@@ -134,10 +134,9 @@ further its merchant; the strongest ones of most characters also have a drawback
 
 **The 40 relics, the way to each merchant and how to use the Grail are in the [guide](docs/GUIDE.md).**
 
-**Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three slots for relics, shown in a row of their own in the
-equipment screen, so that your four talisman slots stay free. Put on the relics you want to keep, use the Grail, then put on something else.
-The Grail keeps the effects of up to three relics (the oldest one leaves first); its description lists them. It never takes Elden Ring's own
-talismans. Use it with no relic on to empty it. Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
+**Sacred Erdtree Grail** (1,000 runes, Merchant Kalé, Church of Elleh): gives three slots for relics, in a row of their own in the equipment
+screen. Relics are put on and taken off there, like any equipment; talisman slots do not accept them, and stay free for Elden Ring's talismans.
+Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 
 ### Good to know
 - **Wylder**: once per rest, a fatal blow triggers his real Nightreign dodge, and he keeps the health he had.
@@ -168,7 +167,7 @@ talismans. Use it with no relic on to empty it. Its content is saved per charact
   Ironeye's mark hit by several players, the Scholar's Communion, the Revenant's spirits seen by an ally, an ally on the stela.
 
 ## Known differences from Nightreign
-- Relics are bought and worn as talismans; where to find them and what they cost were chosen for balance.
+- Where to find relics and what they cost were chosen for balance.
 - The 0.1.1 fixes and what later versions add have not been played in co-op yet (see above for what to look at).
 - An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does: these limits were chosen.
 - In co-op, two effects are simplified, because an extra character cannot be shown on every computer: Necromancy calls a spectre instead of

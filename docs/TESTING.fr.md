@@ -44,8 +44,10 @@ Points particuliers :
 
 ## D. Reliques
 - [ ] D1. Les marchands des quatre paliers vendent dix reliques chacun, aux prix de la soluce.
-- [ ] D2. Le Graal garde trois reliques une fois retirées, les montre dans l'écran d'équipement, et une quatrième remplace la plus ancienne.
-- [ ] D3. L'utiliser sans relique portée le vide.
+- [ ] D2. Dans l'écran d'équipement, les trois emplacements du Graal reçoivent chacun une relique ; le titre indique « Relique 1 » à « Relique 3 ».
+  Remplacer, retirer et déplacer une relique fonctionnent au clavier, à la manette et à la souris.
+- [ ] D3. La liste d'un emplacement de talisman ne montre aucune relique, celle d'un emplacement du Graal rien d'autre. Tout est encore là après un
+  rechargement.
 - [ ] D4. Une relique d'un autre personnage ne fait rien.
 
 ## E. Langues
