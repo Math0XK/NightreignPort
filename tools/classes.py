@@ -186,7 +186,6 @@ def params(er, nr, out, heroes):
         weapon(new, old, er_arms, nr_arms)
         assert (out / f"parts/wp_a_{struct.unpack_from('<H', er_arms[0].rows[new], 188)[0]}.partsbnd.dcx").exists(), f"weapon {new} not converted"
     pictures = (out / "menu/04_200_chrmake_basechrselect.gfx").exists()
-    chara(init.add(97000, 3000), 4, heroes[4])                                  # the Duchess's double: the DLL writes its equipment there
     # "Origin" list: the game hides two Elden Ring classes in it (rows 100210 and 100211) but counts them when placing the cursor: everything
     # after them is off by two, and the last class crashes it. So the list gets its own series of rows, without those two; the game's own,
     # which it also uses to write the name of the chosen class, is only completed.

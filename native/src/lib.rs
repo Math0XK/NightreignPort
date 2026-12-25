@@ -134,9 +134,11 @@ unsafe fn spirit() -> i32 {
 /// The Revenant's spirits (NpcParam) and their look (PhantomParam), see skilldata.py.
 const FAMILY: [i32; 3] = [137090000, 143490000, 149610000];
 const GHOST: i32 = 1000;
+const AGAIN: i32 = 1001;                                      // the Restage phantoms
 /// Look of a character. Seamless Co-op gives spirits their master's: we answer before it, for the family only.
 unsafe extern "system" fn look(chr: *mut u8, b: usize, c: usize, d: usize) -> i32 {
-    if FAMILY.contains(&(chr.add(0x60) as *const i32).read_unaligned()) || risen::is(chr) || phantom::is(chr) { return GHOST }
+    if FAMILY.contains(&(chr.add(0x60) as *const i32).read_unaligned()) || risen::is(chr) { return GHOST }
+    if phantom::is(chr) { return AGAIN }
     std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, usize, usize, usize) -> i32>(LOOK.load(Relaxed))(chr, b, c, d)
 }
 /// Replaces address `own` with `new` in the game's address tables; the function itself is not modified.
@@ -568,8 +570,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9501 => VALUES.get(arg(2) as usize).map_or(0, |v| v.load(Relaxed)),
         9533 => owner(state).map_or(0, |c| allies::pace(c)),
         9516 => owner(state).map_or(0, |c| relics::remove(c, arg(2))),
-        9551 => phantom::order(owner(state)),
-        9503..=9599 if !mine(state) => if matches!(id, 9514 | 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550) { 0 } else { 999 },
+        9503..=9599 if !mine(state) => if matches!(id, 9514 | 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550 | 9551) { 0 } else { 999 },
         9531 => { let what = arg(2); allies::ask(what, if what == 99 || what == 9 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
         9534 => allies::hook(),
@@ -730,6 +731,7 @@ unsafe fn install(dir: PathBuf) {
     let critical = seek("criticals", "C0 E9 03 F6 C1 01 74 10 80 BB D9 00 00 00 02 75 5C C6 44 24 20 01 EB 43");
     let group = seek("victim collisions", "40 84 FB B8 2E 00 00 00 0F 44 D8 85 DB 79");
     let blows = seek("hits", "44 0F B6 8C 24 A8 00 00 00 4D 8B C6 49 8B D4 44 88 6C 24 20 48 8B CD E8 ?? ?? ?? ?? 44 0F B6 A4 24");
+    let request = seek("requested move", "48 8B 49 28 E8 ?? ?? ?? ?? 48 8B C8 8B D3 E8 ?? ?? ?? ?? EB");
     let tongue = seek("voices", "48 83 EC 28 48 8B 01 FF 90 68 01 00 00 48 85 C0 74 0C 0F B6 80 C2 00 00 00 48 83 C4 28 C3");
     if let Some(p) = seek("session data", "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 05 48 8B 40 58 C3 C3") { creation::SHEET.store(target(p.add(3)), Relaxed) }
     let body = seek("body type", "4D 8B C5 48 8D 54 24 60 48 8D 4C 24 40 E8 ?? ?? ?? ?? 90 4D 8B C4 49 8B D6 48 8B C8 E8");
@@ -744,6 +746,10 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = critical { report += &format!("shared criticals: {}\n", soften(p)) }
     if let Some(p) = group { report += &format!("victims within reach: {}\n", expose(p)) }
     if let Some(p) = blows { report += &format!("hits followed: {}\n", witness(p.add(23))) }
+    if let Some(p) = request {
+        let turn = target(p.add(15)) as *mut u8; let call = |o: usize| (*turn.add(o) == 0xE8).then(|| target(turn.add(o + 1)));
+        if let (Some(name), Some(send)) = (call(0x4D), call(0x79)) { phantom::NAME.store(name, Relaxed); phantom::SEND.store(send, Relaxed); report += &format!("named moves: {}\n", through(p.add(14), phantom::utter as *const () as usize)) }
+    }
     if let Some(p) = tongue { VOICE.store(p as usize, Relaxed); report += &format!("voice tables: {}\n", swap(base, p as usize, voice as *const () as usize)) }
     report += &creation::install(base, body.map(|p| p.add(13)));
     if let Some(p) = own { report += &format!("look tables: {}\n", dress(base, p as usize - 5)) }
