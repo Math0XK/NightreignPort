@@ -88,6 +88,8 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         #[cfg(feature = "trial")]
         96 => { bosses::pretend(_x); 1 }                                                  // pretend to be that many players
         #[cfg(feature = "trial")]
+        94 => { let Some((q, b)) = crowd().into_iter().filter(|c| foe(*c)).filter_map(|c| place(c)).min_by_key(|p| (apart(*p, at) * 100.0) as i32).zip(body()) else { return 0 };       // turn to the nearest enemy
+            let half = (at[0] - q[0]).atan2(at[2] - q[2]) / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]); 1 }
         95 => crowd().into_iter().filter(|c| foe(*c) && bosses::boss(*c)).min_by_key(|c| place(*c).map_or(i32::MAX, |p| (apart(p, at) * 100.0) as i32))      // the nearest boss: health, or the effect of a range it wears
             .map_or(-1, |c| if _x == 0 { vitality(c).map_or(0, |h| *h.add(1)) } else if _x == 1 { vitality(c).map_or(0, |h| *h) } else { worn(c, |e| (_x.._x + 20).contains(&e)).map_or(0, |e| e.1) }),
         #[cfg(feature = "trial")]
@@ -158,12 +160,24 @@ unsafe fn passes(a: [f32; 3], b: [f32; 3], wide: f32) -> bool {
 }
 unsafe fn floor(p: [f32; 3], down: f32) -> bool { hit([p[0], p[1] + 0.6, p[2]], [0.0, -0.6 - down, 0.0]) }
 
+/// Enemy with its guard up, towards `at`. The game notes it on every computer, from the move being played.
+unsafe fn guards(c: *mut u8, at: [f32; 3]) -> bool {
+    let flags = *((*(c.add(0x190) as *const *mut u8)).add(8) as *const *mut u8); if flags.is_null() || *flags.add(0x40) & 0x40 == 0 { return false }
+    let (Some(q), Some(b)) = (place(c), physics(c)) else { return false }; let (dx, dz) = facing(b); (at[0] - q[0]) * dx + (at[2] - q[2]) * dz > 0.0
+}
+/// Throws in progress (hero, enemy, it had its guard up): as in Nightreign, the claw breaks a guard and leaves the enemy where it stands.
+static THROWS: Mutex<Vec<(usize, usize, bool)>> = Mutex::new(vec![]);
 /// During the pulling move, every computer brings the enemy closer to Wylder, wherever they play: the one controlling the enemy decides.
 unsafe fn haul(dt: f32) {
     let Some(me) = player() else { return };
     for hero in session().into_iter().chain([me]) {
-        if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.8) { continue }
+        if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.8) { if let Ok(mut l) = THROWS.lock() { l.retain(|t| t.0 != hero as usize) } continue }
         let Some(c) = hooked(hero) else { continue }; if large(c) { continue }
+        let Ok(mut l) = THROWS.lock() else { continue }; let key = (hero as usize, c as usize);
+        if !l.iter().any(|t| (t.0, t.1) == key) { l.push((key.0, key.1, place(hero).is_some_and(|p| guards(c, p)))) }
+        let Some(throw) = l.iter_mut().find(|t| (t.0, t.1) == key) else { continue };
+        throw.2 |= moves(c).iter().take(3).any(|(n, _, _, t)| (matches!(*n % 1_000_000, 8200..=8229 | 8410)) && *t < 0.5);
+        if throw.2 { continue } drop(l);
         let (Some(p), Some(q), Some(b)) = (place(hero), place(c), physics(c)) else { continue };
         let (x, z) = (p[0] - q[0], p[2] - q[2]); let flat = x.hypot(z); let (_, wide) = girth(c); let left = flat - (wide + 1.3).max(2.2); if left < 0.02 { continue }          // Nightreign stops it 2.5 m away, at sword's length
         let step = (left * (1.0 - (-9.0 * dt).exp())).min(45.0 * dt); let to = [q[0] + x / flat * step, q[1] + ((p[1] - q[1]) * step / flat).max(0.0), q[2] + z / flat * step];
