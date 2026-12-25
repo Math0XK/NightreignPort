@@ -127,16 +127,18 @@ fn simulated(p: Pad) -> Pad { p }
 
 // Tests: a simulated controller, seen by the game as well as by us.
 #[cfg(feature = "trial")]
-static FAKE: AtomicI32 = AtomicI32::new(0);
+static FAKE: AtomicI32 = AtomicI32::new(0x8_0000);              // the game only polls controllers it saw when it started
 #[cfg(feature = "trial")]
 static REAL: AtomicUsize = AtomicUsize::new(0);
 #[cfg(feature = "trial")]
 fn simulated(mut p: Pad) -> Pad {
     let f = FAKE.load(Relaxed); if f == 0 { return p }
     p.buttons |= f as u16; if f & 0x1_0000 != 0 { p.left = 255 } if f & 0x2_0000 != 0 { p.right = 255 }
-    if f & 0x4_0000 != 0 { p.sticks[1] = 32767 } p
+    if f & 0x4_0000 != 0 { p.sticks[1] = 32767 } if f & 0x10_0000 != 0 { p.sticks[1] = -32767 }
+    if f & 0x20_0000 != 0 { p.sticks[0] = 32767 } if f & 0x40_0000 != 0 { p.sticks[0] = -32767 } if f & 0x80_0000 != 0 { p.sticks[2] = 32767 } p
 }
-/// Bits of an XInput controller; 0x10000 and 0x20000: triggers; 0x40000: left stick forward; 0x80000: merely connected.
+/// Bits of an XInput controller; 0x10000 and 0x20000: triggers; 0x40000: left stick forward; 0x80000: merely connected;
+/// 0x100000, 0x200000, 0x400000: left stick back, right, left; 0x800000: camera to the right.
 #[cfg(feature = "trial")]
 pub fn simulate(bits: i32) -> i32 { FAKE.store(bits, Relaxed); REAL.load(Relaxed) as i32 }
 #[cfg(feature = "trial")]
