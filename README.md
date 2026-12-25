@@ -219,6 +219,7 @@ What to check before a release: [docs/TESTING.md](docs/TESTING.md).
 - Everyone who took part in the test sessions.
 
 ## License
-The code and documentation of this project are under the [MIT license](LICENSE): you may reuse and change them, as long as you keep the copyright notice.
-It does not cover what belongs to FromSoftware and Bandai Namco: names, texts and data of both games, and the `mod/` folder built from your copies,
+The code and documentation of this project are under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use, change and share them for any
+noncommercial purpose, as long as you pass on the license and its notice ("Required Notice"). Selling the mod, or a work based on it, is not allowed.
+Parts that come from other projects keep their own license. It does not cover what belongs to FromSoftware and Bandai Namco: names, texts and data of both games, and the `mod/` folder built from your copies,
 which must not be shared.

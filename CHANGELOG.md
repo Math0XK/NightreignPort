@@ -17,6 +17,7 @@ In co-op, every player must have the same version.
   dodge is held.
 - Falling into a bottomless pit kills about three seconds into the fall instead of thirteen, when falls are harmless.
 - Jumping while sprinting no longer breaks the sprint on landing.
+- License: PolyForm Noncommercial 1.0.0 instead of MIT. The mod can be used, changed and shared, but not for a commercial purpose.
 
 ### Fixed
 - Wylder's Claw Shot: a pulled enemy passes over debris and bumps instead of staying stuck behind them.

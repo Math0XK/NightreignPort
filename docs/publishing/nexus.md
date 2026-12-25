@@ -11,7 +11,7 @@ Text and settings to use when the version is validated. Not included in the ZIP.
 | AI tag | **AI-Generated Content**: most of the code and the Grail's translations were written with an AI. Nexus requires the declaration, and the tag from 2 January 2027 ([AI policy](https://help.nexusmods.com/article/180-ai-policy-changes-2026)) |
 | Requirements | off-site: me3, Python, Node.js. Seamless Co-op (Nexus, Elden Ring, mod 510): needed for co-op, optional solo |
 | DLC | Shadow of the Erdtree |
-| Permissions | MIT license, as in the repository: reuse and changes allowed with credit to Math0XK. The built `mod/` folder must not be shared: it contains game data |
+| Permissions | PolyForm Noncommercial 1.0.0, as in the repository: reuse and changes allowed with credit to Math0XK, never for a commercial purpose. The built `mod/` folder must not be shared: it contains game data |
 | Donations | none (fan project, free) |
 | Images | screenshots taken in game: class selection, each hero, gauges, Grail row, title screen |
 
@@ -22,7 +22,7 @@ with Seamless Co-op. You need your own copy of both games.
 - [ ] [Validation tests](../TESTING.md) passed.
 - [ ] Changelog dated, version and fingerprints up to date.
 - [ ] ZIP made by `git archive`; no `mod/` folder content, no Seamless file, no save.
-- [ ] Repository public (license: MIT).
+- [ ] Repository public (license: PolyForm Noncommercial 1.0.0).
 
 The [submission guidelines](https://help.nexusmods.com/article/28-file-submission-guidelines) forbid uploading game files. The ZIP has none, but the
 rules say nothing about tools that convert a player's own copy of another game: if in doubt, ask the moderators before publishing.
@@ -83,5 +83,5 @@ The README covers the usual problems, updating and uninstalling. docs/GUIDE.md s
 FromSoftware and Bandai Namco for both games; garyttierney for me3; LukeYui for Seamless Co-op; JKAnderson, vswarte and The Grand Archives for their public research; the players of the test sessions.
 
 [size=4][b]Permissions[/b][/size]
-The code and documentation are under the MIT license: reuse and change them freely, with credit. Never share the mod folder built by the installer: it contains data from the games.
+The code and documentation are under the PolyForm Noncommercial License 1.0.0: reuse and change them with credit, but never sell them or a work based on them. Never share the mod folder built by the installer: it contains data from the games.
 ```
