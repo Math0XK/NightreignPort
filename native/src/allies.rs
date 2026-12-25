@@ -167,7 +167,9 @@ unsafe fn haul(dt: f32) {
         let (Some(p), Some(q), Some(b)) = (place(hero), place(c), physics(c)) else { continue };
         let (x, z) = (p[0] - q[0], p[2] - q[2]); let flat = x.hypot(z); let (_, wide) = girth(c); let left = flat - (wide + 1.3).max(2.2); if left < 0.02 { continue }          // Nightreign stops it 2.5 m away, at sword's length
         let step = (left * (1.0 - (-9.0 * dt).exp())).min(45.0 * dt); let to = [q[0] + x / flat * step, q[1] + ((p[1] - q[1]) * step / flat).max(0.0), q[2] + z / flat * step];
-        if passes(q, to, wide.min(0.4)) && (floor(p, 1.0) || floor(to, 2.5)) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to) }
+        // debris or a bump in the way: the chain lifts the enemy over it
+        let Some(to) = [0.0, 0.3, 0.7, 1.1].iter().map(|up| [to[0], to[1] + up, to[2]]).find(|to| passes([q[0], to[1].max(q[1]), q[2]], *to, wide.min(0.4))) else { continue };
+        if floor(p, 1.0) || floor(to, 3.6) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to) }
     }
 }
 /// Way covered by the move at each quarter of a second (m): Nightreign's own rush, slow to start, then faster and faster.
