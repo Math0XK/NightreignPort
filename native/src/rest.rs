@@ -16,7 +16,7 @@ const DANGER: f32 = 15.0;
 const WILD: u8 = 6;                                           // wild animals, which do not attack
 
 /// Is this event of the game's story over? Nothing if it cannot be told.
-unsafe fn raised(flag: i32) -> Option<bool> {
+pub unsafe fn raised(flag: i32) -> Option<bool> {
     let (man, ask) = (FLAGS.load(Relaxed), RAISED.load(Relaxed)); if man == 0 || ask == 0 { return None } let man = *(man as *const *mut u8); if man.is_null() { return None }
     Some(std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *const i32) -> bool>(ask)(man, &flag))
 }

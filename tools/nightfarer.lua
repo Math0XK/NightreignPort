@@ -621,7 +621,7 @@ local function rescue(dt, blessed)
     if blows > 0 then NF.struck = NF.time
     elseif NF.need > 0 and NF.time - NF.struck > 3 then NF.struck = NF.time - 1.5; NF.need = math.min(3 * (NF.falls or 1), NF.need + 1) end      -- without help, the gauge rises again
     NF.need = NF.need - blows
-    if blessed then NF.need = 0 end                                            -- Immortal March: the Revenant revives her allies at once
+    if blessed or env0(9553) == 1 then NF.need = 0 end                         -- Immortal March: the Revenant revives her allies at once; so does a boss's defeat
     if dll and NF.need > 0 then keep(BASE + 700 + 10 * NF.falls + math.min(9, NF.need)) end                  -- the others see the same gauge (native/src/rescue.rs)
     if IsNodeActive("NearDeathEnd_CMSG") == TRUE then NF.down = nil; NF.dying = NF.time + 4
     elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; give(BASE + 331) end
