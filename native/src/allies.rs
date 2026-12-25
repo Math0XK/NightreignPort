@@ -1,15 +1,15 @@
-//! Ce que cet ordinateur voit des autres joueurs, et ce qu'il en deduit.
+//! What this computer sees of the other players, and what it deduces from it.
 //!
-//! En cooperation, un effet que le script d'un joueur donne aux autres n'arrive jamais chez eux : seuls leurs gestes, leur place et leur vie
-//! traversent le reseau. Chaque ordinateur regarde donc lui-meme les autres heros : qui est debout, qui le releve en frappant, qui lance une
-//! technique ultime. Rien n'est envoye, et chacun arrive aux memes conclusions avec la meme version du mod.
+//! In co-op, an effect that one player's script gives to others never reaches them: only their moves, position and health
+//! cross the network. So each computer watches the other heroes by itself: who is standing, who revives whom by hitting, who casts an
+//! ultimate art. Nothing is sent, and everyone reaches the same conclusions with the same version of the mod.
 use super::*;
 use std::sync::atomic::AtomicUsize;
 
-/// Liste des joueurs de la session, avant le joueur local dans le meme tableau ; six places, la premiere est la notre.
+/// Players of the session, just before the local player in the same array; six slots, the first one is ours.
 const SESSION: usize = 0xD628;
-#[cfg(feature = "essai")]
-static FAKE: AtomicUsize = AtomicUsize::new(0);           // un personnage du jeu qui tient lieu d'allie
+#[cfg(feature = "trial")]
+static FAKE: AtomicUsize = AtomicUsize::new(0);           // a game character standing in for an ally
 
 pub unsafe fn session() -> Vec<*mut u8> {
     let Some(me) = player() else { return vec![] }; let world = *(WORLD.load(Relaxed) as *const *mut u8);
@@ -17,12 +17,12 @@ pub unsafe fn session() -> Vec<*mut u8> {
     let list = *(set.add(0x18) as *const *const *mut u8); if list.is_null() || room > 16 { return vec![] }
     #[allow(unused_mut)]
     let mut all: Vec<*mut u8> = (0..room).map(|k| *list.add(2 * k)).filter(|c| !c.is_null() && *c != me && !phantom::is(*c) && physics(*c).is_some()).collect();
-    #[cfg(feature = "essai")]
+    #[cfg(feature = "trial")]
     { let f = FAKE.load(Relaxed) as *mut u8; if !f.is_null() && crowd().contains(&f) { all.push(f) } }
     all
 }
 
-/// Morceaux d'animation joues dernierement : (numero sans la categorie, categorie, debut, fin), du plus recent au plus ancien.
+/// Animation pieces played lately: (number without the category, category, start, end), most recent first.
 pub unsafe fn moves(c: *mut u8) -> Vec<(i32, i32, f32, f32)> {
     let m = *((*(c.add(0x190) as *const *mut u8)).add(0x18) as *const *mut u8); if m.is_null() { return vec![] }
     let last = (m.add(0xC0) as *const u32).read_unaligned() as usize;
@@ -31,7 +31,7 @@ pub unsafe fn moves(c: *mut u8) -> Vec<(i32, i32, f32, f32)> {
 pub unsafe fn place(c: *mut u8) -> Option<[f32; 3]> { Some((physics(c)?.add(0x70) as *const [f32; 3]).read_unaligned()) }
 pub fn apart(a: [f32; 3], b: [f32; 3]) -> f32 { ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt() }
 
-/// Un geste de `c` passe-t-il en ce moment son instant `at` ? Une seule fois par passage : `key` distingue les questions.
+/// Is `c`'s move passing its instant `at` right now? Only once per pass: `key` tells the questions apart.
 static SEEN: Mutex<Option<HashMap<(usize, i32), Instant>>> = Mutex::new(None);
 pub unsafe fn crossing(c: *mut u8, key: i32, at: f32, rest: f32, wanted: impl Fn(i32, i32) -> bool) -> Option<i32> {
     let (n, ..) = moves(c).into_iter().find(|(n, cat, from, to)| *from <= at && *to > at && to - from < 0.5 && wanted(*n, *cat))?;
@@ -40,11 +40,11 @@ pub unsafe fn crossing(c: *mut u8, key: i32, at: f32, rest: f32, wanted: impl Fn
     seen.insert((c as usize, key), now); Some(n)
 }
 
-const BOWS: [i32; 6] = [44, 45, 46, 50, 51, 272];         // categories des arcs et des arbaletes : ils touchent de loin
-/// Un coup fort (attaque lourde, chargee, ou lourde en sautant) releve deux fois plus vite, comme dans Nightreign.
+const BOWS: [i32; 6] = [44, 45, 46, 50, 51, 272];         // categories of bows and crossbows: they hit from afar
+/// A strong hit (heavy, charged, or jumping heavy attack) revives twice as fast, as in Nightreign.
 fn weight(n: i32) -> i32 { if (30000..45000).contains(&n) && (n % 1000 / 100 == 5 || n / 1000 % 2 == 1 && n % 1000 / 100 == 2) { 2 } else { 1 } }
-/// Coups que mes allies viennent de porter a mon corps : une attaque dirigee vers lui, a portee. Une technique ultime releve d'un coup : celle du
-/// Gardien la ou il retombe, celle d'OEil percant tout le long de sa fleche.
+/// Hits my allies just landed on my body: an attack aimed at it, within reach. An ultimate art revives at once: the
+/// Guardian's where he lands, Ironeye's all along the arrow.
 unsafe fn blows() -> i32 {
     let Some(at) = player().and_then(|p| place(p)) else { return 0 }; let mut n = 0;
     for c in session() {
@@ -54,12 +54,12 @@ unsafe fn blows() -> i32 {
         let swing = |n: i32, _: i32| (30000..45000).contains(&n) || (510000..526000).contains(&n) || (540000..550000).contains(&n) || (570000..580000).contains(&n);
         if let Some(k) = near.then(|| crossing(c, 1, 0.3, 0.25, swing)).flatten() { n += weight(k) }
         else if aimed && crossing(c, 1, 0.6, 0.25, |n, cat| (45000..46000).contains(&n) || (30000..45000).contains(&n) && BOWS.contains(&cat)).is_some() { n += 1 }
-        if y.abs() < 6.0 && flat < 25.0 && front > 0.95 && crossing(c, 12, 0.3, 1.0, |n, _| n == 500005 || n == 505005).is_some() { n += 1 }        // grappin du Rodeur
-        if flat < 12.0 && crossing(c, 2, 0.06, 2.0, |n, _| n == 610012).is_some() { n += 9 }                                   // le Gardien touche terre
+        if y.abs() < 6.0 && flat < 25.0 && front > 0.95 && crossing(c, 12, 0.3, 1.0, |n, _| n == 500005 || n == 505005).is_some() { n += 1 }        // Wylder's claw shot
+        if flat < 12.0 && crossing(c, 2, 0.06, 2.0, |n, _| n == 610012).is_some() { n += 9 }                                   // the Guardian lands
         if flat < 80.0 && front > 0.97 && crossing(c, 2, 0.06, 2.0, |n, _| n == 620005).is_some() { n += 9 }
-        if flat < 9.0 && crossing(c, 2, 0.6, 2.0, |n, _| (600000..700000).contains(&n) && !(610000..640000).contains(&n)).is_some() { n += 9 }        // celle de la Duchesse ne frappe pas
+        if flat < 9.0 && crossing(c, 2, 0.6, 2.0, |n, _| (600000..700000).contains(&n) && !(610000..640000).contains(&n)).is_some() { n += 9 }        // the Duchess's does not strike
     }
-    // les esprits de la Revenante relevent aussi : elle, et ses allies
+    // the Revenant's spirits revive too: her, and her allies
     for c in crowd() {
         if !kin(c) { continue } let Some(p) = place(c) else { continue };
         if apart(p, at) < girth(c).1 + 4.0 && crossing(c, 1, 0.5, 0.25, |n, _| (3000..4000).contains(&n)).is_some() { n += 1 }
@@ -71,31 +71,31 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
     let Some(at) = player().and_then(|p| place(p)) else { return 0 };
     let near = |far: f32| session().into_iter().filter(move |c| place(*c).is_some_and(|p| apart(p, at) < far));
     match what {
-        0 => near(100.0).filter(|c| vitality(*c).is_some_and(|h| *h > 1)).count() as i32,           // allies debout
+        0 => near(100.0).filter(|c| vitality(*c).is_some_and(|h| *h > 1)).count() as i32,           // allies standing
         1 => blows(),
-        2 => near(45.0).filter(|c| crossing(*c, 3, 0.1, 3.0, |n, _| (600000..690000).contains(&n)).is_some()).count() as i32,       // technique ultime d'un allie
-        3 => near(30.0).filter(|c| crossing(*c, 4, 1.4, 3.0, |n, _| (650000..660000).contains(&n)).is_some()).count() as i32,       // Marche immortelle
-        5 => player().map_or(0, |p| moves(p)[0].0),                                                     // mon geste
-        6 => player().map_or(0, |p| (moves(p)[0].3 * 1000.0) as i32),                                   // depuis combien de temps (ms)
+        2 => near(45.0).filter(|c| crossing(*c, 3, 0.1, 3.0, |n, _| (600000..690000).contains(&n)).is_some()).count() as i32,       // an ally's ultimate art
+        3 => near(30.0).filter(|c| crossing(*c, 4, 1.4, 3.0, |n, _| (650000..660000).contains(&n)).is_some()).count() as i32,       // Immortal March
+        5 => player().map_or(0, |p| moves(p)[0].0),                                                     // my move
+        6 => player().map_or(0, |p| (moves(p)[0].3 * 1000.0) as i32),                                   // for how long (ms)
         7 => session().len() as i32,
-        8 => player().map_or(0, |p| moves(p)[0].1),                                                     // sa categorie : l'arme
+        8 => player().map_or(0, |p| moves(p)[0].1),                                                     // its category: the weapon
         9 => near(30.0).filter(|c| worn(*c, |e| e == _x).is_some() && crossing(*c, _x, if _x == PACT { 1.4 } else { 0.3 }, 3.0, |n, _| if _x == PACT { (650000..660000).contains(&n) } else { n == 581020 }).is_some()).count() as i32,
-        #[cfg(feature = "essai")]
-        98 => { FAKE.store(player().map_or(0, |p| p as usize), Relaxed); 1 }                             // mes propres coups, comme ceux d'un allie
-        #[cfg(feature = "essai")]
-        99 => { let far = |c: *mut u8| place(c).map_or(1e9, |p| apart(p, at)); let mut all: Vec<_> = crowd().into_iter().filter(|c| Some(*c) != player() && ((c.add(0x60) as *const i32).read_unaligned() - _x).abs() < 64).collect();       // les nombres du script sont arrondis
+        #[cfg(feature = "trial")]
+        98 => { FAKE.store(player().map_or(0, |p| p as usize), Relaxed); 1 }                             // my own hits, as if they were an ally's
+        #[cfg(feature = "trial")]
+        99 => { let far = |c: *mut u8| place(c).map_or(1e9, |p| apart(p, at)); let mut all: Vec<_> = crowd().into_iter().filter(|c| Some(*c) != player() && ((c.add(0x60) as *const i32).read_unaligned() - _x).abs() < 64).collect();       // the script's numbers are rounded
                 all.sort_by(|a, b| far(*a).total_cmp(&far(*b))); FAKE.store(all.first().map_or(0, |c| *c as usize), Relaxed); all.len() as i32 }
         _ => 0,
     }
 }
 
-/// Reliques qu'un allie peut porter, vues a leur effet (tools/relics.py) : la famille et ses allies renforces ; Repetitions plus fortes ou de plus.
+/// Relics an ally may carry, seen through their effect (tools/relics.py): family and allies strengthened; stronger or extra Restages.
 const PACT: i32 = 9700623;
 const CROWN: i32 = 9700613;
 const DEW: i32 = 9700614;
-/// Un joueur de la partie porte-t-il cet effet ?
+/// Does any player of the session carry this effect?
 pub unsafe fn wears(id: i32) -> bool { session().into_iter().chain(player()).any(|c| worn(c, |e| e == id).is_some()) }
-/// Retient l'endroit ou se tient le heros (la stele), ou dit a combien de centimetres il en est.
+/// Remembers where the hero stands (the stela), or tells how many centimeters away from it they are.
 static SPOT: Mutex<Option<([f32; 3], [f32; 3])>> = Mutex::new(None);
 pub unsafe fn spot(set: bool) -> i32 {
     let (Ok(mut s), Some(at)) = (SPOT.lock(), player().and_then(|p| place(p))) else { return 99999 }; let now = drift();
@@ -103,11 +103,11 @@ pub unsafe fn spot(set: bool) -> i32 {
     s.map_or(99999, |(p, base)| (apart(moved(p, base, now), at) * 100.0).min(99999.0) as i32)
 }
 
-/// Jauge de la technique ultime de chaque heros, en dixiemes : le script repart de zero a chaque repos ou voyage, pas la DLL.
+/// Each hero's ultimate gauge, in tenths: the script starts over at every rest or travel, the DLL does not.
 static GAUGES: [AtomicI32; 11] = [const { AtomicI32::new(-1) }; 11];
 pub fn gauge(hero: i32, new: i32) -> i32 { let Some(g) = GAUGES.get(hero as usize) else { return -1 }; if new >= 0 { g.store(new, Relaxed) } g.load(Relaxed) }
 
-/// Vitesse horizontale, en cm/s, du personnage `c` (celui d'un autre joueur aussi), moyennee sur un quart de seconde.
+/// Horizontal speed, in cm/s, of character `c` (another player's too), averaged over a quarter of a second.
 static PACES: Mutex<Option<HashMap<usize, (Instant, [f32; 3], f32)>>> = Mutex::new(None);
 pub unsafe fn pace(c: *mut u8) -> i32 {
     let (Ok(mut all), Some(at)) = (PACES.lock(), place(c)) else { return 0 }; let all = all.get_or_insert_with(HashMap::new);
@@ -117,30 +117,30 @@ pub unsafe fn pace(c: *mut u8) -> i32 {
     (e.2 * 100.0) as i32
 }
 
-// ---- grappin du Rodeur ----------------------------------------------------------------------------------------------
-/// Taille d'un corps : (hauteur, rayon) ; un personnage de grande taille ne se laisse pas tirer, c'est le Rodeur qui va a lui.
+// ---- Wylder's claw shot ----------------------------------------------------------------------------------------------
+/// Size of a body: (height, radius); a large character cannot be pulled, Wylder goes to it instead.
 pub unsafe fn girth(c: *mut u8) -> (f32, f32) { physics(c).map_or((1.5, 0.4), |b| ((b.add(0x2E0) as *const f32).read_unaligned(), (b.add(0x2E4) as *const f32).read_unaligned())) }
 pub unsafe fn team(c: *mut u8) -> u8 { *c.add(0x6C) }
 pub unsafe fn foe(c: *mut u8) -> bool { !matches!(team(c), 0 | 1 | 2 | 26 | 47) && !FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 unsafe fn large(c: *mut u8) -> bool { let (tall, wide) = girth(c); tall > 2.65 || wide > 0.75 || team(c) == 7 }
-/// L'ennemi que `hero` a devant lui, a portee de chaine.
+/// The enemy in front of `hero`, within reach of the chain.
 unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> {
     let (p, b) = (place(hero)?, physics(hero)?); let (dx, dz) = facing(b); let mut best = None;
     for c in crowd() {
         if c == hero || !foe(c) { continue } let Some(q) = place(c) else { continue }; let (x, z) = (q[0] - p[0], q[2] - p[2]); let flat = x.hypot(z).max(0.01);
         let front = (x * dx + z * dz) / flat; let wide = girth(c).1; if flat - wide > 15.0 || (q[1] - p[1]).abs() > 6.0 || (x * dz - z * dx).abs() > wide + 1.2 || front < 0.5 { continue }
-        if RAY.load(Relaxed) != 0 && PHYSICS.load(Relaxed) != 0 && hit([p[0], p[1] + 1.2, p[2]], [x * 0.95, q[1] - p[1] + girth(c).0 * 0.6 - 1.2, z * 0.95]) { continue }        // un mur entre les deux
+        if RAY.load(Relaxed) != 0 && PHYSICS.load(Relaxed) != 0 && hit([p[0], p[1] + 1.2, p[2]], [x * 0.95, q[1] - p[1] + girth(c).0 * 0.6 - 1.2, z * 0.95]) { continue }        // a wall in between
         let rank = flat * (3.0 - 2.0 * front); if best.map_or(true, |(r, _)| rank < r) { best = Some((rank, c)) }
     }
     best.map(|b| b.1)
 }
-/// Sorte de prise, comme dans Nightreign : 21 l'ennemi est tire, 20 il est trop lourd et le heros va a lui, 0 personne.
+/// Kind of catch, as in Nightreign: 21 the enemy is pulled, 20 it is too heavy and the hero goes to it, 0 nobody.
 static PREY: AtomicUsize = AtomicUsize::new(0);
 pub unsafe fn hook() -> i32 {
     let Some(c) = player().and_then(|p| hooked(p)) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { 21 }
 }
 
-/// Un corps peut-il passer de `a` a `b` ? Rayons a hauteur de cuisse et de tete, au centre et sur les deux flancs ; le jeu fait franchir le reste.
+/// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.
 unsafe fn passes(a: [f32; 3], b: [f32; 3], wide: f32) -> bool {
     let (x, y, z) = (b[0] - a[0], b[1] - a[1], b[2] - a[2]); let flat = x.hypot(z); if flat < 0.001 { return true }
     let (ux, uz) = (x / flat, z / flat); let far = flat + wide;
@@ -148,7 +148,7 @@ unsafe fn passes(a: [f32; 3], b: [f32; 3], wide: f32) -> bool {
 }
 unsafe fn floor(p: [f32; 3], down: f32) -> bool { hit([p[0], p[1] + 0.6, p[2]], [0.0, -0.6 - down, 0.0]) }
 
-/// Pendant le geste de traction, chaque ordinateur rapproche l'ennemi du Rodeur, ou qu'il joue : celui qui commande l'ennemi fait foi.
+/// During the pulling move, every computer brings the enemy closer to Wylder, wherever they play: the one controlling the enemy decides.
 unsafe fn haul(dt: f32) {
     let Some(me) = player() else { return };
     for hero in session().into_iter().chain([me]) {
@@ -160,8 +160,8 @@ unsafe fn haul(dt: f32) {
         if passes(q, to, wide.min(0.4)) && (floor(p, 1.0) || floor(to, 2.5)) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to) }
     }
 }
-/// Le heros file vers l'ennemi trop lourd, si la voie est libre et qu'un sol l'attend, puis reste au contact : l'elan du geste le ferait passer au travers.
-/// `t` : temps du geste (ms), `dt` : 0 pendant l'arret. Rend 1 une fois arrive.
+/// The hero rushes to the enemy that is too heavy, if the way is clear and there is ground, then stays in contact: the momentum would carry them through.
+/// `t`: time into the move (ms), `dt`: 0 while paused. Returns 1 once arrived.
 pub unsafe fn fly(t: i32, dt: f32) -> i32 {
     let c = PREY.load(Relaxed) as *mut u8; if c.is_null() || !crowd().contains(&c) || t < 150 && dt > 0.0 { return 0 }
     let (Some(p), Some(q), Some(b)) = (player().and_then(|p| place(p)), place(c), body()) else { return 0 }; let (_, wide) = girth(c);
@@ -173,32 +173,32 @@ pub unsafe fn fly(t: i32, dt: f32) -> i32 {
     if passes(p, stop, 0.3) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); risk(); 0 } else { PREY.store(0, Relaxed); 1 }
 }
 
-// ---- famille de la Revenante ------------------------------------------------------------------------------------------
+// ---- the Revenant's family ------------------------------------------------------------------------------------------
 unsafe fn kin(c: *mut u8) -> bool { FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
-/// Pose l'esprit `s` au contact de `goal`, tourne vers lui, du cote d'ou vient `from`.
+/// Puts spirit `s` next to `goal`, facing it, on the side `from` comes from.
 unsafe fn beside(s: *mut u8, goal: *mut u8, from: [f32; 3]) -> bool {
     let (Some(q), Some(b)) = (place(goal), physics(s)) else { return false }; if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 { return false }
     let (x, z) = (from[0] - q[0], from[2] - q[2]); let flat = x.hypot(z); let (x, z) = if flat < 0.1 { (1.0, 0.0) } else { (x / flat, z / flat) }; let far = girth(goal).1 + girth(s).1 + 0.7;
     for turn in [0.0f32, 40.0, -40.0, 80.0, -80.0, 125.0, -125.0, 180.0] {
         let (sin, cos) = turn.to_radians().sin_cos(); let way = [x * cos - z * sin, 0.0, z * cos + x * sin];
-        if hit([q[0], q[1] + 0.9, q[2]], way.map(|v| v * (far + 0.4))) { continue }                  // un mur
+        if hit([q[0], q[1] + 0.9, q[2]], way.map(|v| v * (far + 0.4))) { continue }                  // a wall
         let Some(down) = reach([q[0] + way[0] * far, q[1] + 1.2, q[2] + way[2] * far], [0.0, -1.0, 0.0], 0.05, 3.5) else { continue };
-        let half = way[0].atan2(way[2]) / 2.0;                                                    // il regarde vers -way
+        let half = way[0].atan2(way[2]) / 2.0;                                                    // it looks towards -way
         (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]);
         (b.add(0x70) as *mut [f32; 3]).write_unaligned([q[0] + way[0] * far, q[1] + 1.25 - down, q[2] + way[2] * far]); return true
     }
     false
 }
-/// Un allie a terre : le mod lui laisse un seul point de vie.
+/// A downed ally: the mod leaves them a single health point.
 unsafe fn fallen(at: [f32; 3], far: f32) -> Option<*mut u8> { session().into_iter().find(|c| vitality(*c).is_some_and(|h| *h == 1) && place(*c).is_some_and(|p| apart(p, at) < far)) }
-/// L'esprit qui arrive surgit pres de la cible verrouillee : un ennemi, sinon un allie a terre. Rend 1 s'il y va.
+/// The arriving spirit appears next to the locked target: an enemy, otherwise a downed ally. Returns 1 if it goes there.
 pub unsafe fn join() -> i32 {
     let (Some(s), Some(at)) = (ghost(), player().and_then(|p| place(p))) else { return 0 };
     let goal = crowd().into_iter().find(|c| *c.add(0xC9) != 0 && foe(*c) && place(*c).is_some_and(|p| apart(p, at) < 40.0)).or_else(|| fallen(at, 30.0));
     goal.is_some_and(|g| beside(s, g, at)) as i32
 }
-/// L'esprit au secours d'un heros a terre : la Revenante (`down`), sinon un allie proche de lui. Rend 1 s'il le rejoint, 2 s'il est a portee de le relever ;
-/// `blow` : il se tourne alors vers lui et frappe (voir family.py).
+/// The spirit helping a downed hero: the Revenant (`down`), otherwise an ally near her. Returns 1 when joining them, 2 when close enough to revive;
+/// `blow`: it then turns to them and strikes (see family.py).
 const STRIKE: i32 = 9_700_680;
 pub unsafe fn duty(down: bool, blow: bool) -> i32 {
     let Some(s) = ghost().filter(|c| kin(*c)) else { return 0 }; let Some(at) = place(s) else { return 0 };
@@ -210,16 +210,16 @@ pub unsafe fn duty(down: bool, blow: bool) -> i32 {
     2
 }
 
-// ---- Duchesse ---------------------------------------------------------------------------------------------------------
-/// Repetition : la moitie de ce que les ennemis proches ont subi depuis trois secondes, quelle qu'en soit la source, leur est infligee de nouveau,
-/// coup apres coup (powers::echo).
-const AGAIN: (f32, f32, f32) = (3.0, 0.5, 15.0);          // secondes, part, distance a la Duchesse (m)
+// ---- Duchess ---------------------------------------------------------------------------------------------------------
+/// Restage: half of what nearby enemies took over the last three seconds, whatever the source, is dealt to them again,
+/// hit after hit (powers::echo).
+const AGAIN: (f32, f32, f32) = (3.0, 0.5, 15.0);          // seconds, share, distance to the Duchess (m)
 struct Past { mine: bool, life: i32, poise: f32, build: [i32; 7], hurts: Vec<powers::Hurt> }
 static LOSSES: Mutex<Option<HashMap<usize, Past>>> = Mutex::new(None);
-/// Le numero que le jeu donne a un personnage.
+/// The number the game gives to a character.
 pub unsafe fn mark(c: *mut u8) -> u64 { (c.add(8) as *const u64).read_unaligned() }
-/// Les coups du heros de cet ordinateur, ou de son esprit, depuis la derniere image : (victime, degats). Notes au moment ou le jeu les applique
-/// (voir witness) : `part` est ce qui gere les degats de la victime, `from` l'attaquant.
+/// Hits from this computer's hero, or their spirit, since the last frame: (victim, damage). Recorded when the game applies them
+/// (see witness): `part` handles the victim's damage, `from` is the attacker.
 static STRUCK: Mutex<Vec<(usize, i32)>> = Mutex::new(vec![]);
 pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
     if part.is_null() || from.is_null() || hit.is_null() || player() != Some(from) && ghost() != Some(from) { return }
@@ -245,8 +245,8 @@ unsafe fn remember() {
     }
     *all = Some(now)
 }
-/// Ce que rapportent a la jauge de la technique ultime les degats du heros et de son esprit, en centiemes de point : trois points pour un coup
-/// ordinaire (cent degats au niveau 1, quatre de plus a chaque niveau), cinq pour un ennemi tue. Remis a zero a chaque demande.
+/// What the damage of the hero and their spirit adds to the ultimate gauge, in hundredths of a point: three points for an ordinary
+/// hit (one hundred damage at level 1, four more per level), five for a kill. Reset at each request.
 static DEALT: AtomicI32 = AtomicI32::new(0);
 pub fn earned() -> i32 { DEALT.swap(0, Relaxed) }
 unsafe fn replay(who: *mut u8, floor: i32, share: f32) -> i32 {
@@ -258,16 +258,16 @@ unsafe fn replay(who: *mut u8, floor: i32, share: f32) -> i32 {
     }
     total
 }
-/// `share` : part en centiemes, 0 pour la part ordinaire.
+/// `share`: share in hundredths, 0 for the usual one.
 pub unsafe fn restage(floor: i32, share: i32) -> i32 { phantom::replay(); player().map_or(0, |p| replay(p, floor, if share > 0 { share as f32 / 100.0 } else { AGAIN.1 })) }
-pub const LAST: [i32; 3] = [30050, 32050, 35050];                // dernier coup d'un enchainement a la dague
+pub const LAST: [i32; 3] = [30050, 32050, 35050];                // last hit of a dagger chain
 pub const DAGGERS: [i32; 2] = [20, 273];
 
-/// Final : les ennemis perdent de vue la Duchesse et ses allies. Elden Ring sait cacher les joueurs a ses ennemis (un reglage de mise au point) ;
-/// ils oublient aussi plus vite, car ils chercheraient dix secondes durant. Tout est remis en l'etat ensuite.
+/// Finale: enemies lose sight of the Duchess and her allies. Elden Ring can hide players from its enemies (a debug setting);
+/// they also forget faster, or they would search for ten seconds. Everything is put back afterwards.
 pub static HIDE: AtomicUsize = AtomicUsize::new(0);
 const FINALE: f32 = 15.0;
-const FORGET: [usize; 6] = [0x14, 0x18, 0x1C, 0x20, 0x48, 0x74];      // temps d'oubli de NpcThinkParam, en secondes
+const FORGET: [usize; 6] = [0x14, 0x18, 0x1C, 0x20, 0x48, 0x74];      // forgetting time of NpcThinkParam, in seconds
 static VANISHED: Mutex<Option<(Instant, usize, Vec<(usize, f32)>)>> = Mutex::new(None);
 unsafe fn minds() -> Option<*mut u8> {
     let ptr = |a: *const u8, o: usize| { let p = *(a.add(o) as *const *const u8); (!p.is_null()).then_some(p) };
@@ -295,7 +295,7 @@ unsafe fn vanish() {
     } }
 }
 
-/// A chaque image du joueur de cet ordinateur.
+/// At every frame of this computer's player.
 static FRAME: Mutex<Option<Instant>> = Mutex::new(None);
 pub unsafe fn tick(floor: i32) -> i32 {
     let dt = { let Ok(mut f) = FRAME.lock() else { return 0 }; let now = Instant::now(); f.replace(now).map_or(0.0, |t| (now - t).as_secs_f32().min(0.05)) };
@@ -306,9 +306,9 @@ pub unsafe fn tick(floor: i32) -> i32 {
     (dt * 10000.0) as i32
 }
 
-// ---- filet de securite -------------------------------------------------------------------------------------------------
-/// Le jeu recentre de temps a autre ses coordonnees sur le heros, par multiples de huit metres : tout endroit retenu devient faux. Somme de ces
-/// sauts depuis le debut ; a ajouter, moins sa valeur d'alors, a un endroit retenu.
+// ---- safety net -------------------------------------------------------------------------------------------------
+/// The game recenters its coordinates on the hero now and then, by multiples of eight meters: any remembered place becomes wrong. Sum of these
+/// jumps since the start; add it, minus its value back then, to a remembered place.
 static DRIFT: Mutex<(Option<(Instant, [f32; 3])>, [f32; 3])> = Mutex::new((None, [0.0; 3]));
 pub unsafe fn drift() -> [f32; 3] {
     let Ok(mut d) = DRIFT.lock() else { return [0.0; 3] }; let Some(at) = player().and_then(|p| place(p)) else { return d.1 };
@@ -318,28 +318,28 @@ pub unsafe fn drift() -> [f32; 3] {
     } }
     d.0 = Some((Instant::now(), at)); d.1
 }
-/// L'endroit `p`, retenu quand la somme valait `base`, dans les coordonnees du moment.
+/// Place `p`, remembered when the sum was `base`, in the current coordinates.
 pub fn moved(p: [f32; 3], base: [f32; 3], now: [f32; 3]) -> [f32; 3] { [0, 1, 2].map(|k| p[k] + now[k] - base[k]) }
 
 struct Net { base: [f32; 3], good: Option<[f32; 3]>, risk: Option<Instant>, still: Option<(Instant, [f32; 3])>, lost: Option<Instant>, seen: Option<(Instant, [f32; 3])> }
 const EMPTY: Net = Net { base: [0.0; 3], good: None, risk: None, still: None, lost: None, seen: None };
 static NET: Mutex<Net> = Mutex::new(EMPTY);
-/// Le mod vient de deplacer le heros lui-meme : surveiller de pres ou il arrive.
+/// The mod just moved the hero itself: watch closely where they arrive.
 pub fn risk() { if let Ok(mut n) = NET.lock() { n.risk = Some(Instant::now()) } }
 const AROUND: [(f32, f32); 8] = [(1.0, 0.0), (0.707, 0.707), (0.0, 1.0), (-0.707, 0.707), (-1.0, 0.0), (-0.707, -0.707), (0.0, -1.0), (0.707, -0.707)];
-/// Combien des huit directions butent contre le decor a moins de `far` metres.
+/// How many of the eight directions hit the scenery within `far` meters.
 unsafe fn pressed([x, y, z]: [f32; 3], h: f32, far: f32) -> usize { AROUND.iter().filter(|(a, b)| hit([x, y + h, z], [a * far, 0.0, b * far])).count() }
-/// Place libre pour un heros debout.
+/// Room for a standing hero.
 pub unsafe fn roomy(p: [f32; 3]) -> bool { pressed(p, 0.55, 0.33) == 0 && pressed(p, 1.25, 0.33) == 0 && !hit([p[0], p[1] + 0.3, p[2]], [0.0, 1.5, 0.0]) }
-/// Retient le dernier endroit sur, et y ramene le heros s'il est coince : en chute mais immobile depuis une seconde, ou, juste apres un
-/// deplacement du mod, pris dans le decor ou sans plus aucun sol sous lui. `state` : 1 au sol, 2 en chute, 0 autre (escalade, geste). Rend 1 s'il est ramene.
+/// Remembers the last safe place, and brings a stuck hero back to it: falling yet motionless for a second or, right after a move
+/// made by the mod, caught in the scenery or with no ground left below. `state`: 1 on the ground, 2 falling, 0 other (climb, move). Returns 1 if brought back.
 pub unsafe fn anchor(state: i32) -> i32 {
     if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 { return 0 }
     let (Ok(mut n), Some(b), Some(at)) = (NET.lock(), body(), player().and_then(|p| place(p))) else { return 0 };
     let now = drift(); if now != n.base { n.good = n.good.map(|g| moved(g, n.base, now)); n.seen = n.seen.map(|(t, p)| (t, moved(p, n.base, now))); n.still = None; n.base = now }
     let risky = n.risk.is_some_and(|t| t.elapsed().as_secs_f32() < 4.0);
-    if state == 9 { *n = EMPTY; return 0 }            // le script repart : autre lieu, peut-etre
-    // le jeu a deplace le heros (scene, chargement) : l'endroit retenu n'a plus de sens, et l'y ramener serait le jeter dans le vide
+    if state == 9 { *n = EMPTY; return 0 }            // the script restarts: maybe another place
+    // the game moved the hero (scene, loading): the remembered place is meaningless, and going back would throw them into the void
     if n.seen.is_some_and(|(t, p)| t.elapsed().as_secs_f32() > 0.5 || !risky && apart(p, at) > 4.0) { *n = Net { base: now, ..EMPTY } }
     n.seen = Some((Instant::now(), at));
     if state == 1 { n.still = None; n.lost = None; if n.good.map_or(true, |g| apart(g, at) > 0.5) && pressed(at, 0.9, 0.3) < 2 && floor(at, 0.4) { n.good = Some(at) } }
@@ -359,18 +359,18 @@ pub unsafe fn anchor(state: i32) -> i32 {
     if let Ok(mut d) = DRIFT.lock() { d.0 = None } 1
 }
 
-// ---- coups critiques -----------------------------------------------------------------------------------------------------
-/// Ennemi pris dans un coup critique : son geste est l'un des 11xxx.
+// ---- critical hits -----------------------------------------------------------------------------------------------------
+/// Enemy caught in a critical hit: its move is one of 11xxx.
 unsafe fn pinned(c: *mut u8) -> bool { !c.is_null() && (c.add(0x60) as *const i32).read_unaligned() > 0 && foe(c) && moves(c).iter().take(4).any(|(n, ..)| (11000..12000).contains(n)) }
-/// Pendant un coup critique, Elden Ring jette tous les autres coups que recoit la victime : une technique ultime lancee au meme moment est
-/// perdue. Vrai : le coup `hit` s'applique comme d'habitude, sans faire sursauter la victime, ce qui romprait le coup critique. `part` : les
-/// degats de la victime. Un joueur saisi par un ennemi reste protege.
+/// During a critical hit, Elden Ring drops every other hit the victim takes: an ultimate art cast at that moment is
+/// lost. True: hit `hit` applies as usual, without making the victim flinch, which would break the critical hit. `part`: the
+/// victim's damage. A player grabbed by an enemy stays protected.
 pub unsafe extern "system" fn lands(part: *mut u8, hit: *mut u8) -> bool {
     let yes = pinned(*(part.add(8) as *const *mut u8));
-    if yes { *hit.add(0xD9) = 0; *hit.add(0x24) = 0 }       // un coup ordinaire : il ne doit pas tenter une deuxieme saisie
+    if yes { *hit.add(0xD9) = 0; *hit.add(0x24) = 0 }       // an ordinary hit: it must not try a second grab
     yes
 }
-/// Le jeu met aussi la victime hors d'atteinte des armes. Vrai : son corps garde sa place parmi ce qu'on peut toucher. `body` : ses collisions.
+/// The game also puts the victim out of reach of weapons. True: its body stays among what can be touched. `body`: its collisions.
 pub unsafe extern "system" fn exposed(body: *mut u8) -> bool {
     *body.add(0xF0) & 1 == 0 && pinned(*(body.add(0x10) as *const *mut u8))
 }

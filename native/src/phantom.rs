@@ -1,20 +1,20 @@
-//! Fantome de la Repetition : un double de la Duchesse, spectral, rejoue ses attaques des trois dernieres secondes la ou elle les a portees.
-//! Il ne fait qu'etre vu : les degats rejoues sont ceux de powers::echo.
+//! The Restage phantom: a spectral double of the Duchess replays her attacks of the last three seconds where she made them.
+//! It is only there to be seen: the replayed damage is powers::echo's.
 //!
-//! Elden Ring garde de sa mise au point de quoi faire naitre un personnage. Le double nait avec la tenue et les armes du moment (ecrites dans une
-//! ligne de CharaInitParam qui n'appartient qu'au mod), puis attend, cache. En solo seulement : a plusieurs, rien ne garantit qu'un personnage de
-//! plus sur un seul ordinateur ne derange pas la partie commune ; les coups sont alors rejoues sans lui.
+//! Elden Ring kept from its development the means to spawn a character. The double is born with the current outfit and weapons (written in a
+//! CharaInitParam row that belongs to the mod alone), then waits, hidden. Solo only: with several players, nothing guarantees that an extra
+//! character on a single computer does not disturb the shared session; the hits are then replayed without it.
 use super::*;
 use allies::{crossing, drift, mark, moved, place, session};
 use std::sync::atomic::AtomicI32;
 use std::time::Duration;
 
-const MAKER: usize = 0x150;                                   // apres le joueur, dans la liste des personnages
-const NURSERY: usize = 0x1E508 - 0x10FE8;                     // groupe des personnages nes ainsi
-const CHARA: (usize, i32) = (23, 97_000);                     // rang de CharaInitParam, ligne du mod (voir tools/classes.py)
+const MAKER: usize = 0x150;                                   // after the player, in the list of characters
+const NURSERY: usize = 0x1E508 - 0x10FE8;                     // group of the characters born this way
+const CHARA: (usize, i32) = (23, 97_000);                     // rank of CharaInitParam, the mod's row (see tools/classes.py)
 const MEMORY: f32 = 3.0;
-const MOST: i32 = 3;                                          // essais de creation, au plus, par chargement
-const READY: f32 = 0.15;                                      // le temps qu'il reprenne pied avant d'attaquer
+const MOST: i32 = 3;                                          // spawn attempts, at most, per loading
+const READY: f32 = 0.15;                                      // time for it to find its footing before attacking
 struct Stroke { at: Instant, code: i32, place: [f32; 3], turn: [f32; 4], base: [f32; 3] }
 struct Part { due: Instant, stroke: Stroke, step: u8 }
 struct Double { chr: usize, name: u64, gear: [i32; 7] }
@@ -24,36 +24,36 @@ static ORDER: AtomicI32 = AtomicI32::new(0);
 static WHO: AtomicUsize = AtomicUsize::new(0);
 
 pub fn is(c: *mut u8) -> bool { !c.is_null() && WHO.load(Relaxed) == c as usize }
-/// Le script du double demande ce qu'il doit jouer : numero du geste d'attaque, 0 s'il n'y a rien, -1 pour tout autre personnage.
+/// The double's script asks what to play: number of the attack move, 0 if there is nothing, -1 for any other character.
 pub fn order(c: Option<*mut u8>) -> i32 { if c.is_some_and(is) { ORDER.swap(0, Relaxed) } else { -1 } }
 
 unsafe fn sheet(me: *mut u8) -> Option<*mut u8> { let s = *(me.add(0x580) as *const *mut u8); (!s.is_null()).then_some(s) }
-/// Arme droite, arme gauche, puis les quatre pieces de la tenue, et la prise en main.
+/// Right weapon, left weapon, then the four pieces of the outfit, and the grip.
 unsafe fn gear(s: *mut u8) -> [i32; 7] {
     let i = |o: usize| (s.add(o) as *const i32).read_unaligned(); let slot = |o: usize| i(o).clamp(0, 2) as usize;
     [i(0x39C + 8 * slot(0x32C)), i(0x398 + 8 * slot(0x328)), i(0x3C8), i(0x3CC), i(0x3D0), i(0x3D4), i(0x324)]
 }
-/// Change la tenue et les armes du double : il a sa propre fiche, comme un joueur.
+/// Changes the double's outfit and weapons: it has its own record, like a player.
 unsafe fn dress(c: *mut u8, g: &[i32; 7]) {
     let Some(s) = sheet(c) else { return };
     for (o, v) in [(0x324, g[6]), (0x328, 0), (0x32C, 0), (0x39C, g[0]), (0x398, g[1]), (0x3C8, g[2]), (0x3CC, g[3]), (0x3D0, g[4]), (0x3D4, g[5])] { (s.add(o) as *mut i32).write_unaligned(v) }
 }
 unsafe fn maker() -> Option<*mut u8> {
     let world = *(WORLD.load(Relaxed) as *const *mut u8); let m = *(world.add(PLAYER.load(Relaxed) + MAKER) as *const *mut u8); if m.is_null() { return None }
-    ((m.add(0xE0) as *const [f32; 4]).read_unaligned() == [1.0; 4]).then_some(m)                    // echelle : la structure est bien celle attendue
+    ((m.add(0xE0) as *const [f32; 4]).read_unaligned() == [1.0; 4]).then_some(m)                    // scale: the structure is the expected one
 }
 unsafe fn row() -> Option<*mut u8> {
     let t = rows(CHARA.0)?; let n = (t.add(10) as *const u16).read_unaligned() as usize;
     (0..n).map(|k| t.add(0x40 + 24 * k)).find(|e| (*e as *const i32).read_unaligned() == CHARA.1).map(|e| t.add((e.add(8) as *const usize).read_unaligned()) as *mut u8)
 }
 pub unsafe fn ready() -> bool { maker().is_some() }
-/// Places encore libres pour des personnages nes ainsi : une place prise ne se libere qu'au chargement suivant.
+/// Slots left for characters born this way: a slot taken is only freed at the next loading.
 pub unsafe fn room() -> usize {
     let set = (*(WORLD.load(Relaxed) as *const *mut u8)).add(PLAYER.load(Relaxed) - NURSERY); let most = (set.add(0x10) as *const u32).read_unaligned() as usize;
     let list = *(set.add(0x18) as *const *const usize); if list.is_null() || most > 200 { return 0 } (0..most).filter(|k| *list.add(2 * k) == 0).count()
 }
-/// Fait naitre un personnage : modele, lieu, [NpcParam, NpcThinkParam], ligne de CharaInitParam, sorte (0 creature, 1 comme un joueur, donc equipe).
-/// Rend le dernier ne, que `born` compare pour reconnaitre le nouveau.
+/// Spawns a character: model, place, [NpcParam, NpcThinkParam], CharaInitParam row, kind (0 creature, 1 like a player, hence equipped).
+/// Returns the last one born, which `born` compares to recognize the new one.
 pub unsafe fn create(model: &str, at: [f32; 3], who: [i32; 2], chara: i32, kind: u8) -> Option<usize> {
     let m = maker()?; let old = *(m.add(0x1B0) as *const usize); *m.add(0x178) = kind;
     (m.add(0xB0) as *mut [f32; 4]).write_unaligned([at[0], at[1] + 0.1, at[2], 0.0]); (m.add(0xF0) as *mut [i32; 4]).write_unaligned([who[0], who[1], 0, 0]);
@@ -61,23 +61,23 @@ pub unsafe fn create(model: &str, at: [f32; 3], who: [i32; 2], chara: i32, kind:
     (m.add(0x17C) as *mut i32).write_unaligned(chara); m.add(0x44).write_volatile(1); Some(old)
 }
 pub unsafe fn born(old: usize) -> Option<usize> { let c = *(maker()?.add(0x1B0) as *const usize); (c != 0 && c != old).then_some(c) }
-/// Le renvoie : le jeu le decharge.
+/// Dismisses it: the game unloads it.
 pub unsafe fn dismiss(c: *mut u8) { *(c.add(SWITCHES) as *mut u32) |= 0x400 }
 unsafe fn spawn(at: [f32; 3], g: &[i32; 7]) -> Option<usize> {
     let r = row()?; for (o, v) in [(16, g[0]), (20, -1), (24, g[1]), (28, -1), (32, g[2]), (36, g[3]), (40, g[4]), (44, g[5])] { (r.add(o) as *mut i32).write_unaligned(v) }
     create("c0000", at, [0, 1], CHARA.1, 1)
 }
-const SWITCHES: usize = 0x538;                                // interrupteurs du personnage : 0x8 aucun coup ne l'atteint, 0x100 fige (le desactiver tout a fait, 0x1000, recharge son script a chaque retour)
-/// Pose le double ; `seen` : present. Il ne blesse personne et rien ne le blesse ; absent, il attend fige et invisible, loin au-dessus.
+const SWITCHES: usize = 0x538;                                // character switches: 0x8 no hit reaches it, 0x100 frozen (disabling it entirely, 0x1000, reloads its script at every return)
+/// Places the double; `seen`: present. It hurts nobody and nothing hurts it; when absent, it waits frozen and invisible, far above.
 unsafe fn hold(c: *mut u8, at: Option<[f32; 3]>, turn: Option<[f32; 4]>, seen: bool) {
     *c.add(0x6C) = 0; let f = c.add(0x1C5); *f = if seen { *f | 0x18 } else { *f & !0x08 | 0x10 };
-    let fall = *((*(c.add(0x190) as *const *mut u8)).add(0x70) as *const *mut u8); if !fall.is_null() { *(fall.add(0x18) as *mut f32) = 0.0 }     // il n'est pas tombe de la
+    let fall = *((*(c.add(0x190) as *const *mut u8)).add(0x70) as *const *mut u8); if !fall.is_null() { *(fall.add(0x18) as *mut f32) = 0.0 }     // it did not fall from there
     let s = c.add(SWITCHES) as *mut u32; *s = if seen { *s & !0x100 | 0x8 } else { *s | 0x108 };
     if let Some(h) = vitality(c) { *h = *h.add(1) }
     if let Some(b) = physics(c) { if let Some(p) = at { (b.add(0x70) as *mut [f32; 3]).write_unaligned(p); *(b.add(0x154) as *mut f32) = p[1] } if let Some(t) = turn { (b.add(0x50) as *mut [f32; 4]).write_unaligned(t) } }
 }
 
-/// La Repetition commence : prevoir ce que le double rejouera, au meme rythme que les coups (powers::echo).
+/// Restage begins: plan what the double will replay, at the same pace as the hits (powers::echo).
 pub unsafe fn replay() {
     let Ok(mut s) = STAGE.lock() else { return }; if s.double.is_none() { return } let now = Instant::now();
     let past: Vec<Stroke> = s.past.drain(..).filter(|p| p.at.elapsed().as_secs_f32() < MEMORY).collect(); let Some(first) = past.first().map(|p| p.at) else { return };
@@ -98,7 +98,7 @@ pub unsafe fn tick() {
         }
     }
     let g = gear(card); let idle = s.play.is_empty(); let calm = s.still.get_or_insert(now).elapsed().as_secs_f32() > 4.0;
-    if let Some((when, old, gear)) = s.asked {                                                       // il vient de naitre
+    if let Some((when, old, gear)) = s.asked {                                                       // it was just born
         let c = born(old).unwrap_or(0);
         if c != 0 && all.contains(&(c as *mut u8)) { s.double = Some(Double { chr: c, name: mark(c as *mut u8), gear }); WHO.store(c, Relaxed); s.asked = None; s.settled = Some(now) }
         else if when.elapsed().as_secs_f32() > 5.0 { s.asked = None; s.born = MOST }
@@ -112,6 +112,6 @@ pub unsafe fn tick() {
     match current {
         Some(p) if p.step == 0 => { p.step = 1; hold(c, Some(moved(p.stroke.place, p.stroke.base, base)), Some(p.stroke.turn), true) }
         Some(p) => { if p.step == 1 && (now - p.due).as_secs_f32() > READY { p.step = 2; ORDER.store(p.stroke.code, Relaxed) } hold(c, None, None, true) }
-        None => { let landing = s.settled.is_some_and(|t| t.elapsed().as_secs_f32() < 1.0); hold(c, if landing { None } else { Some([at[0], at[1] + 60.0, at[2]]) }, None, landing); if landing { *c.add(0x1C5) &= !0x08 } }      // il prend pied, invisible, puis s'absente
+        None => { let landing = s.settled.is_some_and(|t| t.elapsed().as_secs_f32() < 1.0); hold(c, if landing { None } else { Some([at[0], at[1] + 60.0, at[2]]) }, None, landing); if landing { *c.add(0x1C5) &= !0x08 } }      // it finds its footing, invisible, then leaves
     }
 }

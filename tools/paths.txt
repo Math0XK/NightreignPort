@@ -1,4 +1,4 @@
-# Chemins des fichiers lus dans les archives des deux jeux par tools/install.py : jeu, archive, chemin
+# Paths of the files tools/install.py reads from the archives of both games: game, archive, path
 er Data0 /action/eventnameid.txt
 er Data0 /action/script/c0000.hks
 er Data0 /action/script/c0000_talk.hks

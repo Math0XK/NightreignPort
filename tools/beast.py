@@ -1,13 +1,13 @@
-"""Fait de la bete de l'Executeur (creature c0010 de Nightreign) une transformation du joueur.
+"""Turns the Executor's beast (Nightreign's creature c0010) into a transformation of the player.
 
-  python tools/beast.py "<Game d'Elden Ring>" <racine du projet>
+  python tools/beast.py "<Elden Ring's Game folder>" <project root>
 
-Nightreign cache le joueur et fait apparaitre la bete a sa place ; le moteur d'Elden Ring ne sait pas le faire. Ici, la bete est une tenue
-(bd_m_5971) dont les os portent des noms d'os du joueur, et ses animations sont recalculees pour le squelette du joueur : a l'ecran, chaque
-os se trouve la ou il est dans Nightreign. La queue et le cou empruntent les os libres (Xtra_Multipurpose_Bone) du joueur.
+Nightreign hides the player and makes the beast appear in their place; Elden Ring's engine cannot do that. Here, the beast is an outfit
+(bd_m_5971) whose bones carry names of the player's bones, and its animations are recomputed for the player's skeleton: on screen, each
+bone is where it is in Nightreign. The tail and neck borrow the player's free bones (Xtra_Multipurpose_Bone).
 
-Lit _work/nr/chr/c0010* et _work/er/chr/c0000* ; ecrit _work/nr/parts/bd_m_5971* (que convert.py convertit ensuite comme une tenue) et
-_work/nr/beast/a396_*.hkx (que skills.py ajoute au jeu). Demande numpy.
+Reads _work/nr/chr/c0010* and _work/er/chr/c0000*; writes _work/nr/parts/bd_m_5971* (which convert.py then converts like an outfit) and
+_work/nr/beast/a396_*.hkx (which skills.py adds to the game). Requires numpy.
 """
 import re, struct, sys
 from pathlib import Path
@@ -17,9 +17,9 @@ import flver, hkx
 from convert import read_bnd, write_bnd, compressor
 from tagfile import Tagfile
 
-ID, DONOR = 5971, 5090        # tenue creee ; tenue dont on reprend le fichier
-CAT = 396                     # categorie de ses animations dans Elden Ring
-HORNS = 2                     # maillage qui n'apparait qu'un instant, pendant une attaque : replie
+ID, DONOR = 5971, 5090        # outfit created; outfit whose file is reused
+CAT = 396                     # category of its animations in Elden Ring
+HORNS = 2                     # mesh that only appears for an instant, during an attack: folded away
 LEAF = lambda f: f[1].replace("\\", "/").rsplit("/", 1)[-1].lower()
 
 EXTRA = [f"Xtra_Multipurpose_Bone{x}" for x in [f"01_{i:02}" for i in range(1, 11)] + [f"02_{i:02}" for i in range(1, 11)]]
@@ -30,9 +30,9 @@ for side in "LR":
     CARRY |= {f"{side}_Finger_{k}": f"{side}_Finger{v}" for k, v in FINGERS.items()} | {side + k[1:]: side + v[1:] for k, v in TOES.items()}
     CARRY |= {f"{side}_Toe_{k}": EXTRA[10 + i + 5 * (side == "R")] for i, k in enumerate(("0202", "03", "0302", "04"))}
 
-# ------------------------------------------------------------ modele
+# ------------------------------------------------------------ model
 def rename(d):
-    """Donne aux os les noms de ceux du joueur qui les porteront ; les nouveaux noms vont apres les autres, juste avant les donnees."""
+    """Gives the bones the names of the player's bones that will carry them; the new names go after the others, right before the data."""
     t, out, (data,) = flver.tables(d), bytearray(d), struct.unpack_from("<i", d, 12); names, new = flver.bone_names(d), bytearray()
     assert not set(CARRY.values()) & set(names), set(CARRY.values()) & set(names)
     for i, n in enumerate(names):
@@ -41,7 +41,7 @@ def rename(d):
     return bytes(out[:data] + new + out[data:])
 
 def fold(d, mesh):
-    """Reduit un maillage a un point : il ne se voit plus."""
+    """Shrinks a mesh to a point: it can no longer be seen."""
     t, out, (data,) = flver.tables(d), bytearray(d), struct.unpack_from("<i", d, 12); n, ids = struct.unpack_from("<2i", d, t["mesh"][1] + 48 * mesh + 40)
     for k in struct.unpack_from(f"<{n}i", d, ids):
         _, layout, stride, count, _, _, _, off = struct.unpack_from("<8i", d, t["buffer"][1] + 32 * k); members, _, _, mo = struct.unpack_from("<4i", d, t["layout"][1] + 16 * layout)
@@ -53,7 +53,7 @@ def fold(d, mesh):
 
 # ------------------------------------------------------------ animations
 def curve(knots, deg, points, times):
-    """Valeurs d'une courbe B-spline a chaque instant."""
+    """Values of a B-spline curve at each instant."""
     points, n = np.asarray(points, float), len(points); out = np.empty((len(times), points.shape[1]))
     for f, x in enumerate(times):
         k = deg
@@ -71,11 +71,11 @@ def quat40(b):
     w = max(0.0, 1 - sum(x * x for x in c)) ** 0.5; c.insert(v >> 36 & 3, -w if v >> 38 & 1 else w); return c
 
 def parts(d):
-    """(animation, liaison) d'un fichier : positions de leurs objets."""
+    """(animation, binding) of a file: positions of their objects."""
     f = hkx.Packed(d); c = f.container(); return f, *(f.at(f.pointer(f.at(f.pointer(c + o)))) for o in (0x28, 0x38))
 
 def decode(d):
-    """-> (duree, os de chaque piste, positions [images, pistes, 3], rotations [images, pistes, 4], deplacement du personnage ou None)"""
+    """-> (duration, bone of each track, positions [frames, tracks, 3], rotations [frames, tracks, 4], character movement or None)"""
     f, m, link = parts(d); D = f.data; duration, n = struct.unpack_from("<fI", D, m + 0x1C); frames, blocks = struct.unpack_from("<2I", D, m + 0x40); assert blocks == 1
     base = f.at(f.pointer(m + 0xA0)); p = base + 4 * n; times = range(frames); T, R = np.zeros((frames, n, 3)), np.zeros((frames, n, 4))
     align = lambda p: base + (p - base + 3) // 4 * 4
@@ -117,7 +117,7 @@ def turn(q, v): u = q[..., :3]; t = 2 * np.cross(u, v); return v + q[..., 3:] * 
 inverse = lambda q: q * (-1, -1, -1, 1)
 
 def bones(d):
-    """(noms, parents, positions et rotations de repos) d'un squelette seul."""
+    """(names, parents, rest positions and rotations) of a skeleton alone."""
     if b"TCRF" in d[:len(d)] and b"TNA1" not in d and b"TST1" not in d:
         f = hkx.Packed(d); s = f.at(f.pointer(f.at(f.pointer(f.container() + 0x18)))); D, items, ptr, o = f.data, f.items, f.pointer, {"parentIndices": 0x20, "bones": 0x30, "referencePose": 0x40}
     else:
@@ -128,13 +128,13 @@ def bones(d):
     return names, struct.unpack_from(f"<{n}h", D, get("parentIndices")[0]), pose[:, :3], pose[:, 4:8]
 
 def retarget(anim, beast, player):
-    """Transpose une animation : chaque os du joueur prend la place, dans le monde, de l'os de la bete qu'il porte."""
+    """Transposes an animation: each player bone takes the place, in the world, of the beast bone it carries."""
     duration, tracks, T, R, motion = anim; names, up, rest_t, rest_r = beast; pn, pup, pt, pr = player; frames = len(T); W = {}
     for i, n in enumerate(names):
         t, r = (T[:, tracks.index(i)], R[:, tracks.index(i)]) if i in tracks else (np.tile(rest_t[i], (frames, 1)), np.tile(rest_r[i], (frames, 1)))
         if up[i] >= 0: qt, qr = W[names[up[i]]]; t, r = qt + turn(qr, t), mul(qr, r)
         W[n] = t, r
-    away = {pn.index(f"{side}_{k}") for side in "LR" for k in ("Weapon", "Shield") if f"{side}_{k}" in pn}      # la bete n'a pas d'arme
+    away = {pn.index(f"{side}_{k}") for side in "LR" for k in ("Weapon", "Shield") if f"{side}_{k}" in pn}      # the beast has no weapon
     source, V, out_t, out_r = {CARRY.get(n, n): n for n in names}, [], np.empty((frames, len(pn), 3)), np.empty((frames, len(pn), 4))
     for i, n in enumerate(pn):
         base = V[pup[i]] if pup[i] >= 0 else (np.zeros((frames, 3)), np.tile((0.0, 0, 0, 1), (frames, 1)))
@@ -162,7 +162,7 @@ def main():
         duration, T, R, motion = retarget(decode(d), beast, player)
         new = hkx.bake(models["a454_045000.hkx" if motion else "a300_099900.hkx"], duration, T, R, motion); (out / f"a{CAT}_{m[1]}.hkx").write_bytes(new)
         check = decode(new); assert np.abs(check[2] - T).max() < 0.002 and (np.abs((check[3] * R).sum(2)) > 0.9999).all() and check[4] == motion, n
-    print(f"bete : modele {ID}, {len(list(out.glob('*.hkx')))} animations, {len(set(beast[0]) & set(player[0]) | set(CARRY))} os portes")
+    print(f"beast: model {ID}, {len(list(out.glob('*.hkx')))} animations, {len(set(beast[0]) & set(player[0]) | set(CARRY))} bones carried")
 
 if __name__ == "__main__":
     main()

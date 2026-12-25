@@ -1,9 +1,9 @@
-"""Ajoute aux menus d'Elden Ring les portraits et les icones d'armes de Nightreign, a la suite des images d'origine.
+"""Adds Nightreign's portraits and weapon icons to Elden Ring's menus, after the original images.
 
-  python tools/portraits.py "<Game d'Elden Ring>" <racine du projet>
+  python tools/portraits.py "<Elden Ring's Game folder>" <project root>
 
-Lit _work/{er,nr}/menu ; ecrit mod/menu. L'image du heros n porte le numero 17 + n (imageId). Les icones gardent leur
-numero de Nightreign, libre dans Elden Ring. 00_solo (grandes images des objets) est recopie en entier, soit 1,8 Go.
+Reads _work/{er,nr}/menu; writes mod/menu. The image of hero n has number 17 + n (imageId). Icons keep their
+Nightreign number, free in Elden Ring. 00_solo (large item images) is copied entirely, 1.8 GB.
 """
 import io, re, shutil, struct, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -15,8 +15,8 @@ import relics
 from skilldata import SKILL_ICON, WAIT_ICON, ULT_ICON, ELEMENT_ICONS
 
 GFX = "menu/04_200_chrmake_basechrselect.gfx"
-SHEET, COUNT, FIRST = "SB_Preset_NR", 10, 200     # planche, nombre de heros, premier identifiant GFX libre
-SIZE = 1016, 1304                                 # meme proportion que les illustrations d'origine (1066 x 1368)
+SHEET, COUNT, FIRST = "SB_Preset_NR", 10, 200     # sheet, number of heroes, first free GFX identifier
+SIZE = 1016, 1304                                 # same proportions as the original illustrations (1066 x 1368)
 CELL = 1024, 1312
 
 ICONS = "SB_Icon_NR"
@@ -25,7 +25,7 @@ WEAPON_ICONS = (10102, 12021, 10697, 12109, 11048, 10017, 10896, 10813, 11220, 1
 ITEM_ICONS = (*WEAPON_ICONS, *relics.ICONS, relics.VESSEL_ICON)
 
 def icons(nr, undo, kind="ItemIcon", wanted=None):
-    """Icones des armes de base et des reliques (ou autres), decoupees dans les planches de Nightreign."""
+    """Icons of the base weapons and relics (or others), cut out of Nightreign's sheets."""
     out, wanted = {}, wanted or ITEM_ICONS
     for name in ("01_common_h", "21_common_dlc01_h"):
         sheets = {t[0]: t[-1] for t in tpf_read(a.undcx(undo, (nr / f"menu/{name}.tpf.dcx").read_bytes()))[1]}
@@ -36,12 +36,12 @@ def icons(nr, undo, kind="ItemIcon", wanted=None):
             if not found: continue
             page = Image.open(io.BytesIO(sheets[path.rsplit("\\", 1)[-1].rsplit(".", 1)[0]])).convert("RGBA")
             for i, (x, y, w, h) in found.items(): out[i] = page.crop((x, y, x + w, y + h))
-    assert set(out) == set(wanted), "icones manquantes"
-    assert kind != "ItemIcon" or {v.size for v in out.values()} == {(160, 160)}, "icones d'une autre taille"
+    assert set(out) == set(wanted), "icons missing"
+    assert kind != "ItemIcon" or {v.size for v in out.values()} == {(160, 160)}, "icons of another size"
     return out
 
 def status_icons(nr, undo):
-    """Competences (vives et grisees), techniques ultimes et elements absorbes, a la taille des icones d'etat d'Elden Ring."""
+    """Skills (bright and greyed), ultimate arts and absorbed elements, at the size of Elden Ring's status icons."""
     skill, ult, element = 41150, 41200, 41221
     src = icons(nr, undo, "MenuIcon", [*range(skill, skill + 10), *range(ult, ult + 10), *range(element, element + 4)])
     src = {k: v.resize((40, 40), Image.LANCZOS) for k, v in src.items()}
@@ -52,7 +52,7 @@ def status_icons(nr, undo):
     return out | {ULT_ICON + 1 + k: src[ult + k] for k in range(10)} | {n: src[element + k] for k, n in enumerate(ELEMENT_ICONS)}
 
 def archive(path):
-    """Index d'une archive tpfbhd : (en-tete, [[nom, taille, position], ...])."""
+    """Index of a tpfbhd archive: (header, [[name, size, position], ...])."""
     b, out = path.read_bytes(), []
     assert b[:4] == b"BHF4" and struct.unpack_from("<q", b, 0x20)[0] == 0x24
     for i in range(struct.unpack_from("<i", b, 12)[0]):
@@ -62,17 +62,17 @@ def archive(path):
     return b, out
 
 def index(head, files):
-    """Index tpfbhd : meme organisation que write_bnd, sans les donnees, qui sont dans le tpfbdt."""
+    """tpfbhd index: same layout as write_bnd, without the data, which is in the tpfbdt."""
     out = bytearray(write_bnd(head, [[i, name, b""] for i, (name, *_) in enumerate(files)]))
     for i, (_, size, off) in enumerate(files): struct.pack_into("<qqI", out, 0x40 + i * 0x24 + 8, size, size, off)
     struct.pack_into("<q", out, 0x28, 0)
     return bytes(out)
 
 def pictures(src, nr, mod, undo, dcx, folder, letter):
-    """Grandes images des armes et des reliques, ajoutees a la fin de l'archive 00_solo d'Elden Ring."""
+    """Large images of the weapons and relics, added at the end of Elden Ring's 00_solo archive."""
     head, files = archive(src / f"menu/{folder}/00_solo.tpfbhd")
     rebuilt = index(head[:0x40], files)
-    assert rebuilt.rstrip(b"\0") == head.rstrip(b"\0"), "index 00_solo non reproduit a l'identique"
+    assert rebuilt.rstrip(b"\0") == head.rstrip(b"\0"), "00_solo index not reproduced identically"
     new = {}
     for name in (f"00_solo_{letter}", f"20_solo_dlc01_{letter}"):
         _, entries = archive(nr / f"menu/{name}.tpfbhd")
@@ -89,7 +89,7 @@ def pictures(src, nr, mod, undo, dcx, folder, letter):
             plain = a.undcx(undo, raw); packed = dcx(raw, plain)
             assert a.undcx(undo, packed) == plain
             out.write(b"\0" * (-out.tell() % 16)); files.append([path, len(packed), out.tell()]); out.write(packed)
-        assert out.tell() < 1 << 32, "archive trop grande pour son index"
+        assert out.tell() < 1 << 32, "archive too large for its index"
     dest.with_suffix(".tpfbhd").write_bytes(index(head[:0x40], sorted(files, key=lambda f: f[0].lower())))
 
 def portraits(nr, undo):
@@ -103,11 +103,11 @@ def portraits(nr, undo):
                 if not m: continue
                 data.seek(off)
                 out[int(m[1]) + 1] = Image.open(io.BytesIO(tpf_read(a.undcx(undo, data.read(size)))[1][0][-1])).convert("RGBA")
-    assert sorted(out) == list(range(1, COUNT + 1)), "portraits manquants"
+    assert sorted(out) == list(range(1, COUNT + 1)), "portraits missing"
     return out
 
 def frame(image):
-    """Recadre le personnage : le plus grand possible, centre, pose en bas."""
+    """Reframes the character: as large as possible, centered, standing at the bottom."""
     image = image.crop(image.getchannel("A").point(lambda v: 255 * (v > 8)).getbbox())
     scale = min(1240 / image.height, 1.12 * SIZE[0] / image.width)
     image = image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
@@ -127,7 +127,7 @@ def tags(d, o):
         o += size
 
 def matrix(scale, dx, dy):
-    """Matrice SWF : echelle uniforme (virgule fixe 16.16) et translation (vingtiemes de pixel)."""
+    """SWF matrix: uniform scale (16.16 fixed point) and translation (twentieths of a pixel)."""
     s, n = round(scale * 65536), max(dx, dy, -dx, -dy).bit_length() + 1
     bits = "1" + f"{18:05b}" + f"{s:018b}" * 2 + "0" + f"{n:05b}" + "".join(f"{v & (1 << n) - 1:0{n}b}" for v in (dx, dy))
     bits += "0" * (-len(bits) % 8)
@@ -163,7 +163,7 @@ def screen(d):
             assert body[-2:] == b"\0\0"
             out += tag(39, struct.pack("<HH", 93, 17 + COUNT) + body[4:-2] + frames + b"\0\0"); done = True
         else: out += d[s:end]
-    assert done, "selecteur d'images introuvable"
+    assert done, "image selector not found"
     struct.pack_into("<I", out, 4, len(out))
     return bytes(out)
 
@@ -185,13 +185,13 @@ def main():
             page.paste(image.resize((w, h), Image.LANCZOS) if half else image, (x, y))
             lines.append(f'\t<SubTexture name="MENU_Ch_{12 + n}.png" x="{x}" y="{y}" width="{w}" height="{h}" half="{half}"/>\r\n')
         dds = io.BytesIO(); page.save(dds, "DDS", pixel_format="DXT5")
-        # planche
+        # sheet
         path = src / f"menu/{folder}/01_common.tpf.dcx"; raw = path.read_bytes(); plain = a.undcx(undo, raw)
         head, textures = tpf_read(plain)
-        assert tpf_write(head, textures) == plain, "TPF non reproduit a l'identique"
+        assert tpf_write(head, textures) == plain, "TPF not reproduced identically"
         at = 1 + next(i for i, t in enumerate(textures) if t[0] == "SB_Preset_2")
         textures.insert(at, [SHEET, (5, 0, 1, 0), dds.getvalue()])
-        # decoupage
+        # cutting
         lay = src / f"menu/{folder}/01_common.sblytbnd.dcx"; lraw = lay.read_bytes()
         lhead, files = read_bnd(a.undcx(undo, lraw))
         model = next(f for f in files if f[1].endswith("SB_Preset_2.layout"))
@@ -200,7 +200,7 @@ def main():
         eol = "\r\n" if "\r\n" in text else "\n"
         new = text[:first].replace("SB_Preset_2", SHEET) + "".join(lines).replace("\r\n", eol) + text[last:]
         files.append([max(f[0] for f in files) + 1, model[1].replace("SB_Preset_2", SHEET), new.encode("utf-8")])
-        # icones des armes et des reliques : rangees de six, de meme taille dans hi et low comme celles d'origine
+        # icons of weapons and relics: rows of six, same size in hi and low like the original ones
         page2, rows = Image.new("RGBA", (1024, 2048)), []
         for k, (n, image) in enumerate(sorted(small.items())):
             x, y = k % 6 * 164, k // 6 * 164
@@ -211,7 +211,7 @@ def main():
         textures.insert(at, [ICONS, (5, 0, 1, 0), dds.getvalue()])
         new = text[:first].replace("SB_Preset_2", ICONS) + "".join(rows) + text[last:]
         files.append([max(f[0] for f in files) + 1, model[1].replace("SB_Preset_2", ICONS), new.encode("utf-8")])
-        # icones d'etat : competences, techniques ultimes, elements
+        # status icons: skills, ultimate arts, elements
         page3, rows = Image.new("RGBA", (512, 256)), []
         for k, (n, image) in enumerate(sorted(status.items())):
             x, y = k % 11 * 44 + 2, k // 11 * 44 + 2
@@ -231,7 +231,7 @@ def main():
     page.save(root / "_work/portraits.png")
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(lambda j: pictures(src, root / "_work/nr", mod, undo, dcx, *j), (("hi", "h"), ("low", "l"))))
-    print(f"{COUNT} portraits ajoutes, images {18} a {17 + COUNT} ; {len(small)} icones et grandes images d'objets")
+    print(f"{COUNT} portraits added, images {18} to {17 + COUNT}; {len(small)} icons and large item images")
 
 if __name__ == "__main__":
     main()

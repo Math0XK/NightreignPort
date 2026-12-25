@@ -1,6 +1,9 @@
 # Nightreign Port
 
-*[Version française](README.fr.md)* · **[Guide: where to find everything](docs/GUIDE.md)**
+*[Version française](README.fr.md)* · **[Guide: where to find everything](docs/GUIDE.md)** · [Changelog](CHANGELOG.md)
+
+# 🤝 MADE TO WORK WITH SEAMLESS CO-OP
+**Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
 
 > ## Read this first
 > - **You must own your own copy of both games**, installed on your computer: *Elden Ring* (with *Shadow of the Erdtree*) **and**
@@ -22,6 +25,9 @@ The 10 characters are extra starting classes, with their own outfit, starting we
 All of them have been created and played in game, offline and solo. A first co-op session took place;
 the problems it showed are fixed since version 0.1.1. **Neither these fixes nor what later versions add have been played in co-op yet**.
 
+In game, everything the mod adds is translated into the 15 languages of Elden Ring. Names and descriptions are Nightreign's official ones; only
+the description of the Grail was written for this mod.
+
 ## Progress
 **`██████████████████████████░░░░` 88 %**
 
@@ -41,17 +47,34 @@ Average of the areas below. Everything is playable solo; what is left is mostly 
 | Co-op and controller testing | `░░░░░░░░░░` | 0/8 | the 7 co-op points listed below, and a controller; fixes from the first session still to be confirmed in co-op |
 
 ## Installation
-You need your own copies of Elden Ring (with Shadow of the Erdtree) and Elden Ring Nightreign, installed and up to date, 16 GB of free
-space, [Python](https://www.python.org) 3.12+ (tick "Add Python to PATH") and [Node.js](https://nodejs.org) 22.15+.
-1. Install [me3](https://github.com/garyttierney/me3/releases) 0.14.0 or later.
-2. Copy the `SeamlessCoop` folder (Seamless Co-op) into `natives/` and set `cooppassword` in its `ersc_settings.ini`.
-3. Build the mod: run `python -m pip install cryptography pillow numpy`, then double-click `1-install.bat` (or run
-   `python tools/install.py`). The games are found through Steam (otherwise use `--er "<Game folder>"` and `--nr "<Game folder>"`) and are
-   never modified. At the end, the result is compared with the one other players get: in co-op, everyone must have exactly the same files.
-4. Play: double-click `2-play.bat` (or run `.\launch.ps1`). `.\launch.ps1 -CheckOnly` checks everything without starting the game.
+What you need, on Windows:
+
+| | Version |
+|---|---|
+| Elden Ring with Shadow of the Erdtree, on Steam | up to date (executable 2.7.2.0) |
+| Elden Ring Nightreign, on Steam | up to date (executable 1.3.3.0) |
+| [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 or later |
+| [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | latest; needed to play together, optional to play solo |
+| [Python](https://www.python.org) | 3.12 or later; tick "Add Python to PATH" |
+| [Node.js](https://nodejs.org) | 22.15 or later |
+| Free space | 16 GB on the drive that holds the mod |
+
+1. Extract the mod in a folder of its own, **outside the game folders**.
+2. To play in co-op, copy the `SeamlessCoop` folder into `natives/` and set `cooppassword` in its `ersc_settings.ini`.
+3. Run `python -m pip install cryptography pillow numpy` in a terminal, once.
+4. Double-click `1-install.bat`. It finds both games through Steam and never changes them. It took 7 minutes on the author's computer. At the
+   end, the result is compared with the one other players get: in co-op, everyone must have exactly the same files.
+5. Play: double-click `2-play.bat`.
+
+**Without Seamless Co-op**, `2-play.bat` starts the mod solo by itself. If it is installed, `.\launch.ps1 -Solo` does the same. Solo characters are kept in
+`NightreignPort.sl2`, and co-op ones in Seamless Co-op's own save (`.co2`): neither sees the other's, and the save of the
+unmodified game (`ER0000.sl2`) is never used.
+
+If a game is not found, give its folder: `python tools/install.py --er "<Game folder>" --nr "<Game folder>"`.
+`.\launch.ps1 -CheckOnly` checks everything without starting the game.
 
 Always start the game with `2-play.bat` or `launch.ps1`, not by double-clicking the `.me3` file: the script adds `--no-boot-boost`, without
-which me3 0.14.0 crashes at startup with Elden Ring 1.17.2. `start_online = false` must stay in `NightreignPort.me3`.
+which me3 0.14.0 crashes at startup with Elden Ring 1.17.2. `start_online = false` must stay in both `.me3` files.
 
 When the mod is loaded, the title screen shows the Nightreign lettering, "Nightreign Port", the version and the author. The lettering
 comes from your Steam library; if it is not there, the Elden Ring logo is left as it is and the mod still works.
@@ -156,44 +179,36 @@ talismans. Use it with no relic on to empty it. Its content is saved per charact
 - Levelling is Elden Ring's: runes raise attributes one by one, not the whole character at once.
 - Weapons found in both games keep Elden Ring's attack timings; starting weapons have Nightreign's.
 
-## Tools (Python 3.12+)
-- `tools/install.py`: runs all the others. `--sceller` (for the author) records the fingerprints of the result in `docs/empreintes.json`.
-- `tools/extract.py`: reads the game archives without writing to them. The keys come from the game executable and the paths from
-  `tools/chemins.txt`; to explore other files, put the [BinderKeys](https://github.com/JKAnderson/BinderKeys) lists in `tools/keys/`,
-  renamed `nr_<archive>.txt` and `er_<archive>.txt`.
-- `tools/analyze.py`: lists the materials missing from Elden Ring and the bones of each outfit.
-- `tools/convert.py`: converts outfits (`mod/parts`, `mod/material`), replaces the shaders missing from Elden Ring and adds the shared
-  textures; `convert.py ... sfx`: effect models; `convert.py ... aeg302_000`: the stela.
-- `tools/flver.py`: rewrites meshes the way Elden Ring lays them out (used by `convert.py`).
-- `tools/portraits.py`: adds the character illustrations to the class selection screen (`mod/menu`). Run it before `classes.py`.
-- `tools/classes.py`: adds the characters to the starting classes (stats, outfit, weapons, texts in 15 languages); writes
-  `mod/regulation.bin` and `mod/msg`. The 12 original classes are unchanged.
-- `tools/beast.py`: turns creature c0010 (the beast) into outfit 5971 and player animations; then run `convert.py ... 5971`.
-- `tools/moveset.py`: Nightreign movesets; `tools/skills.py`: skills, ultimates and passives (rules in `skilldata.py`, animation graph in
-  `skillgraph.py`, game script in `nightfarer.lua`). Run in this order: `moveset.py`, `classes.py`, `skills.py`.
-- `tools/hkx.py`, `tools/tagfile.py`, `tools/fxr.py`: skeletons and animations, behaviour graph, visual effects.
-- `tools/hud.py`: gauges, the Recluse's cocktail, spirit health bars; `tools/title.py`: title screen lettering.
-- `tools/relics.py`: relics, Grail and their merchants (used by `skills.py`).
-- `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds.
-- `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows,
-  the Grail, the spells carried by staffs. It needs
-  [Rust](https://rustup.rs); `native/build.ps1` compiles it and puts it in `natives/Nightfarer/`.
-- `tools/regulation.py`: reads and writes `regulation.bin` and the texts (needs Node.js 22.15+).
+## If something goes wrong
+| What you see | What to do |
+|---|---|
+| "Python was not found", or `python` opens the Microsoft Store | Install Python from python.org with "Add Python to PATH" ticked, then open a new window |
+| "A Python module is missing" | Run the command shown on screen |
+| "is at version ...; this mod is made for ..." | Update the game in Steam. If it is up to date, wait for a new version of the mod: it is tied to the game's version |
+| "file(s) differ from those of the other players" | Check that both games are unmodified (Steam: *Verify integrity of game files*), then install again |
+| The game closes at startup | Start it with `2-play.bat`, not from Steam nor with the `.me3` file |
+| "Seamless Co-op found in natives" fails | The `SeamlessCoop` folder must be directly in `natives/`, with `ersc.dll` and `ersc_settings.ini` inside. Remove it to play solo without it |
+| Your characters are missing | Solo and co-op use two different saves: start the game the same way as when you created them |
+| A crash, or a feature that does nothing | Set `log = yes` in `natives/Nightfarer/nightfarer.ini`, do it again, and join `natives/Nightfarer/nightfarer.log` to your report |
 
-## Added IDs
-For hero n (1 = Wylder), class c = 11 + n: `CharaInitParam` 3000+c, 3100+2c, 3101+2c; `BaseChrSelectMenuParam` 2000+c;
-`CharMakeMenuListItemParam` 100200+c; `EquipParamProtector` 9500100+10000(n-1); texts 288100+c and 298000+c; images `MENU_Ch_13` to
-`MENU_Ch_22` (`imageId` 17+n).
-Items (`EquipParamGoods`): 270000 to 274010 (the Revenant's spirits) and 90000000 + 10 x item + level (Scholar), all new; the game's own are
-not changed in the files, because Seamless Co-op uses them.
+To report a problem, say which character you played, what you did, what happened, whether you were in co-op, and join the log. Never share
+`ersc_settings.ini`: it contains your co-op password.
 
-Skills: `SpEffectParam` 9700000 to 9700544 (540 to 544: Nightreign effects whose number Elden Ring already uses); `Bullet` 97000010 to
-97000050, 97100000+ (arrows), 97200000+ (beast); `AtkParam`: Nightreign's +200000000, 880000000+ for the beast; behaviours: Nightreign's
-6xxx/7xxx moved to 8xxx/9xxx, arrows 600-799, beast 9900-9918; `LockCamParam` 1500; `EquipParamProtector` 9690000 to 9690300; visual effect
-9700370; effect icons 20801 to 20834; animations a289 to a299, a382 to a396; attach points 320 to 336 and 998; `PhantomParam` 1000;
-`SwordArtsParam` 1056; `WepAbsorpPosParam` 3 to 11; texts 273000 and 274000 to 274003; effect models 78240 and 78880; images `MENU_NF_*`.
+## Updating and uninstalling
+- **Update**: close the game, extract the new version over the old one, then run `1-install.bat` again. In co-op, everyone updates together.
+  `nightfarer.ini` goes back to its default settings; `natives/SeamlessCoop` is kept.
+- **Uninstall**: delete the mod's folder. The game folders were never changed. Your saves stay in `%APPDATA%\EldenRing`; do not load a
+  character made with this mod without it.
 
-Relics: `EquipParamAccessory` 7700000 to 7700390 (every 10), `EquipParamGoods` 7700000, `SpEffectParam` 9700571 to 9700580 and 9700600 to
-9700675; new rows in `ShopLineupParam` in the free numbers of merchants 100500, 100575, 100625, 100750 and 100900.
+## For developers
+How the mod is built, what each tool does and which IDs it adds: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+What to check before a release: [docs/TESTING.md](docs/TESTING.md).
 
-Outfit IDs are tracked in `docs/registre_ids.csv`.
+## Credits
+- FromSoftware and Bandai Namco, for both games.
+- [Mod Engine 3](https://github.com/garyttierney/me3) by garyttierney, which loads the mod without touching the game.
+- [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) by LukeYui, not included here.
+- [BinderKeys](https://github.com/JKAnderson/BinderKeys) (file names in the archives),
+  [fromsoftware-rs](https://github.com/vswarte/fromsoftware-rs) and
+  [The Grand Archives' table](https://github.com/The-Grand-Archives/Elden-Ring-CT-TGA) (knowledge of the game's memory).
+- Everyone who took part in the test sessions.

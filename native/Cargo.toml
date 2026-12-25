@@ -1,6 +1,6 @@
 [package]
 name = "nightfarer"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 
 [lib]
@@ -13,4 +13,4 @@ panic = "abort"
 strip = true
 
 [features]
-essai = []                  # teleportation, pour les essais seulement
+trial = []                  # teleportation, for testing only

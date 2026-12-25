@@ -1,31 +1,31 @@
-"""Effets visuels (FXR) de Nightreign -> Elden Ring.
+"""Visual effects (FXR) from Nightreign -> Elden Ring.
 
-Meme format, a quelques details pres, deduits de la comparaison des effets communs aux deux jeux :
-  - Nightreign ajoute des champs a la fin de sept types d'actions : retires, en tassant les tableaux sur place ;
-  - chaque action, propriete animee et modificateur repete son type dans un second champ, laisse a zero par Nightreign ;
-  - l'adresse d'une liste vide est nulle dans Elden Ring, pas dans Nightreign ;
-  - les courbes de type 7 (compactes : une liste de points par composante) deviennent des courbes de type 6, parfois plus longues. Toute valeur
-    doit rester dans la reserve de nombres dont l'en-tete donne la longueur : une seule courbe rangee au-dela, et Elden Ring refuse l'effet
-    entier, sans message (c'est ce qui cachait les explosions des techniques ultimes de l'Anachorete et de la Revenante).
+Same format, but for a few details, deduced by comparing the effects common to both games:
+  - Nightreign adds fields at the end of seven types of actions: removed, compacting the arrays in place;
+  - each action, animated property and modifier repeats its type in a second field, left at zero by Nightreign;
+  - the address of an empty list is null in Elden Ring, not in Nightreign;
+  - type 7 curves (compact: one list of points per component) become type 6 curves, sometimes longer. Every value
+    must stay in the number store whose length the header gives: a single curve stored beyond it, and Elden Ring refuses the whole
+    effect, without a message (this is what hid the explosions of the Recluse's and Revenant's ultimate arts).
 """
 import math, struct
 
-FIRST = {133: 5, 10014: 75, 10015: 23, 10500: 10}         # nombre de champs lus par Elden Ring, premier tableau
-SECOND = {605: 38, 609: 33, 10012: 41}                    # second tableau
-PROPS = {10015: 21}                                       # proprietes animees du premier groupe
-MODIFIERS = {0xD08: 4, 0xE06: 8, 0xE07: 12, 0xF05: 16}    # type d'un modificateur -> second champ, hors composantes
-# second champ d'une action : son rang parmi les variantes du meme role (releve sur tous les effets d'Elden Ring, un seul par type)
+FIRST = {133: 5, 10014: 75, 10015: 23, 10500: 10}         # number of fields read by Elden Ring, first array
+SECOND = {605: 38, 609: 33, 10012: 41}                    # second array
+PROPS = {10015: 21}                                       # animated properties of the first group
+MODIFIERS = {0xD08: 4, 0xE06: 8, 0xE07: 12, 0xF05: 16}    # type of a modifier -> second field, components aside
+# second field of an action: its rank among the variants of the same role (gathered from all of Elden Ring's effects, one per type)
 RANK = {15: 2, 34: 3, 36: 1, 46: 4, 60: 1, 64: 2, 65: 3, 83: 5, 84: 4, 105: 5, 106: 6, 113: 7, 120: 8, 121: 9, 122: 10, 123: 11, 201: 1, 301: 1,
         399: 2, 401: 1, 402: 2, 403: 3, 404: 4, 405: 5, 501: 1, 502: 2, 503: 3}
-POOL = 16 + 8 * 10                                        # en-tete : adresse et longueur de la reserve de nombres
+POOL = 16 + 8 * 10                                        # header: address and length of the number store
 WIDTH = {0: 1, 1: 2, 2: 3, 3: 4}
 
 def curve(raw):
-    """Courbe compacte -> liste d'entiers de la courbe d'Elden Ring."""
+    """Compact curve -> list of integers of the Elden Ring curve."""
     c = WIDTH[raw[1]]; ints = raw[0]; f = struct.unpack(f"<{len(ints)}f", struct.pack(f"<{len(ints)}i", *ints))
     counts, p, parts = ints[1:1 + c], 1 + 3 * c, []
     for n in counts: parts.append([f[p + k * n:p + (k + 1) * n] for k in range(4)]); p += 4 * n
-    assert p == len(ints), "courbe compacte inattendue"
+    assert p == len(ints), "unexpected compact curve"
     times = sorted({t for part in parts for t in part[0]} | {f[0]})
     columns = []
     for ts, vs, starts, ends in parts:
@@ -40,7 +40,7 @@ def curve(raw):
             v, k, u = at(t)
             last = i + 1 == len(times)
             if t in ts and (last or times[i + 1] in ts): j = ts.index(t); rows.append((v, starts[j], ends[j]))
-            else: rows.append((v, 0.0 if last else math.pi / 4, 0.0 if last else math.pi / 4))   # segment coupe : droite
+            else: rows.append((v, 0.0 if last else math.pi / 4, 0.0 if last else math.pi / 4))   # broken segment: straight line
         columns.append(rows)
     flat = [min(r[0] for r in col) for col in columns] + [max(r[0] for r in col) for col in columns] + times
     for k in range(3): flat += [col[i][k] for i in range(len(times)) for col in columns]
@@ -51,7 +51,7 @@ def convert(raw):
     assert d[:4] == b"FXR\0" and struct.unpack_from("<2H", d, 4) in ((0, 5), (1, 5))
     if d[4] == 0: return raw
     struct.pack_into("<H", d, 4, 0)
-    table, count = struct.unpack_from("<2I", d, 16 + 8 * 2)              # passages d'un etat a l'autre : deux membres a comparer
+    table, count = struct.unpack_from("<2I", d, 16 + 8 * 2)              # transitions from one state to another: two members to compare
     for at in range(table, table + 96 * count, 96):
         for side in (at + 24, at + 64):
             if struct.unpack_from("<i", d, side)[0] == 0: struct.pack_into("<i", d, side + 8, 0)
@@ -80,8 +80,8 @@ def convert(raw):
     return _grow(d, len(raw))
 
 def _grow(d, size):
-    """Range les courbes agrandies (ecrites apres `size`) au bout de la reserve de nombres, dont l'en-tete donne la longueur : au-dela, Elden
-    Ring ne les trouve pas et refuse tout l'effet. Les listes qui suivent la reserve sont decalees ; seul l'en-tete les designe."""
+    """Stores the enlarged curves (written after `size`) at the end of the number store, whose length the header gives: beyond it, Elden
+    Ring does not find them and refuses the whole effect. The lists after the store are shifted; only the header points to them."""
     extra = bytes(d[size:]); d = d[:size]
     if not extra: return bytes(d)
     pool, count = struct.unpack_from("<2I", d, POOL); end = pool + 4 * count; lists = [POOL + 8 * k for k in (2, 3, 4)]
@@ -95,7 +95,7 @@ def _grow(d, size):
     return bytes(out)
 
 def _curves(d):
-    """Places des adresses de valeurs : proprietes animees et parametres de modificateurs."""
+    """Places of the value addresses: animated properties and modifier parameters."""
     table, count = struct.unpack_from("<2I", d, 16 + 8 * 6)
     yield from (at + 16 for at in range(table, table + 40 * count, 40))
 
@@ -111,13 +111,13 @@ def _property(d, p):
     struct.pack_into("<i", d, p + 4, value | (shape + 4 * loop) << 2)
 
 def references(d):
-    """Numeros des effets que celui-ci declenche a son tour (action 132)."""
+    """Numbers of the effects this one triggers in turn (action 132)."""
     table, count = struct.unpack_from("<2I", d, 16 + 8 * 5)
     return [struct.unpack_from("<i", d, struct.unpack_from("<i", d, at + 32)[0])[0]
             for at in range(table, table + 64 * count, 64) if struct.unpack_from("<h", d, at)[0] == 132]
 
 def renumber(d, old, new):
-    """Change le numero d'un modele ; rend l'effet et le nombre de places changees. Il est ecrit en reel ou en entier parmi les nombres."""
+    """Changes a model's number; returns the effect and the number of places changed. It is written as a float or an integer among the numbers."""
     out = bytearray(d); pool, count = struct.unpack_from("<2I", d, POOL); n = 0
     for at in range(pool, pool + 4 * count, 4):
         for kind in "fi":
@@ -125,7 +125,7 @@ def renumber(d, old, new):
     return bytes(out), n
 
 def sounds(d):
-    """Numeros des sons que l'effet joue lui-meme (action 75)."""
+    """Numbers of the sounds the effect plays by itself (action 75)."""
     table, count = struct.unpack_from("<2I", d, 16 + 8 * 5)
     return [struct.unpack_from("<i", d, struct.unpack_from("<i", d, at + 32)[0])[0]
             for at in range(table, table + 64 * count, 64) if struct.unpack_from("<h", d, at)[0] == 75]

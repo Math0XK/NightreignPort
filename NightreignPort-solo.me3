@@ -1,0 +1,23 @@
+# Mod Engine 3 profile (me3 >= 0.14.0): this mod alone, for playing solo without Seamless Co-op, never on the official servers.
+# Used by launch.ps1 when natives/SeamlessCoop is absent. Keep it in step with NightreignPort.me3.
+profileVersion = "v1"
+
+# false = me3 forces the game property Menu.IsEnableOnlineMode to "false".
+# Never set this to true.
+start_online = false
+
+# A save file of its own: without this line, the characters would go into ER0000.sl2, the save of the unmodified game.
+savefile = "NightreignPort.sl2"
+
+[[supports]]
+game = "eldenring"
+
+# Mod files: never copied into the game folder.
+[[packages]]
+id = "nightfarer-port"
+path = 'mod'
+
+# Companion library: climbing, Revenant's spirits, settings from nightfarer.ini. The mod still works without it, minus those features.
+[[natives]]
+path = 'natives/Nightfarer/nightfarer.dll'
+optional = true

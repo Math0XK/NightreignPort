@@ -1,8 +1,9 @@
-# Controle l'environnement, sauvegarde les saves, puis lance le profil me3.
-#   .\launch.ps1 -CheckOnly        -> controles seulement, rien n'est lance
-#   .\launch.ps1 -Save test.co2    -> autre fichier de sauvegarde (10 emplacements vides), les vrais personnages restent a part
-param([switch]$CheckOnly, [string]$Save, [string]$GameDir)
-if (-not $GameDir) {      # cherche le jeu dans les bibliotheques Steam
+# Checks the environment, backs up the saves, then launches the me3 profile.
+#   .\launch.ps1 -CheckOnly        -> checks only, nothing is launched
+#   .\launch.ps1 -Save test.co2    -> another save file (10 empty slots), the real characters stay apart
+#   .\launch.ps1 -Solo             -> without Seamless Co-op, even if it is installed
+param([switch]$CheckOnly, [switch]$Solo, [string]$Save, [string]$GameDir)
+if (-not $GameDir) {      # look for the game in the Steam libraries
     $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
     $libs = @($steam | Where-Object { $_ })
     $vdf = if ($steam) { Join-Path $steam 'steamapps\libraryfolders.vdf' }
@@ -11,7 +12,10 @@ if (-not $GameDir) {      # cherche le jeu dans les bibliotheques Steam
     if (-not $GameDir) { $GameDir = 'game-not-found' }
 }
 $root = $PSScriptRoot
-$profilePath = Join-Path $root 'NightreignPort.me3'
+# Without Seamless Co-op the mod is played solo, in a save file of its own: the ordinary save (ER0000.sl2) is never opened by the modded game.
+if (-not (Test-Path (Join-Path $root 'natives\SeamlessCoop'))) { $Solo = $true }
+$profilePath = Join-Path $root $(if ($Solo) { 'NightreignPort-solo.me3' } else { 'NightreignPort.me3' })
+if ($Solo -and -not $Save) { $Save = 'NightreignPort.sl2' }
 $script:errors = 0
 function Write-Check($ok, $label, $fix) {
     if ($ok) { Write-Host "[OK]     $label" -ForegroundColor Green }
@@ -27,26 +31,32 @@ if (-not $me3) {
 }
 Write-Check ([bool]$me3) 'me3 is installed' 'Install me3_installer.exe from github.com/garyttierney/me3/releases'
 
-# --- profil : lignes actives uniquement (hors commentaires)
+# --- profile: active lines only (no comments)
 $lines = @(Get-Content $profilePath | Where-Object { $_ -notmatch '^\s*#' })
 $online = @($lines | Where-Object { $_ -match '^\s*start_online\s*=' })
 Write-Check ($online.Count -eq 1 -and $online[0] -match '=\s*false\s*$') 'Profile: start_online = false' 'Put start_online = false back in the .me3 file'
-Write-Check ([bool]($lines -match '^\s*load_early\s*=\s*true\s*$')) 'Profile: load_early = true' 'Put load_early = true back under ersc.dll'
 
 # --- Seamless
 $dll = Join-Path $root 'natives\SeamlessCoop\ersc.dll'
 $ini = Join-Path $root 'natives\SeamlessCoop\ersc_settings.ini'
-Write-Check ((Test-Path $dll) -and (Test-Path $ini)) 'Seamless Co-op found in natives' 'Copy the SeamlessCoop folder from the game folder into natives'
-$gameDll = Join-Path $GameDir 'SeamlessCoop\ersc.dll'
-if ((Test-Path $dll) -and (Test-Path $gameDll) -and (Get-FileHash $dll).Hash -ne (Get-FileHash $gameDll).Hash) {
-    Write-Warn 'ersc.dll differs from the one in the game folder: Seamless was updated in one place only'
+if ($Solo) {
+    Write-Check ([bool]($lines -match '^\s*savefile\s*=\s*"(?!ER0000).+"')) 'Profile: save file of its own' 'Put savefile = "NightreignPort.sl2" back in NightreignPort-solo.me3'
+    Write-Host '[INFO]   Solo, without Seamless Co-op. To play together, copy its SeamlessCoop folder into natives'
 }
-if (Test-Path $ini) {
-    $pw = Select-String -Path $ini -Pattern '^\s*cooppassword\s*=\s*\S+' -Quiet
-    Write-Check ([bool]$pw) 'Co-op password is set' 'Fill in cooppassword in ersc_settings.ini'
+else {
+    Write-Check ([bool]($lines -match '^\s*load_early\s*=\s*true\s*$')) 'Profile: load_early = true' 'Put load_early = true back under ersc.dll'
+    Write-Check ((Test-Path $dll) -and (Test-Path $ini)) 'Seamless Co-op found in natives' 'Copy the SeamlessCoop folder from the game folder into natives'
+    $gameDll = Join-Path $GameDir 'SeamlessCoop\ersc.dll'
+    if ((Test-Path $dll) -and (Test-Path $gameDll) -and (Get-FileHash $dll).Hash -ne (Get-FileHash $gameDll).Hash) {
+        Write-Warn 'ersc.dll differs from the one in the game folder: Seamless was updated in one place only'
+    }
+    if (Test-Path $ini) {
+        $pw = Select-String -Path $ini -Pattern '^\s*cooppassword\s*=\s*\S+' -Quiet
+        Write-Check ([bool]$pw) 'Co-op password is set' 'Fill in cooppassword in ersc_settings.ini'
+    }
 }
 
-# --- jeu et EAC
+# --- game and EAC
 Write-Check (Test-Path (Join-Path $GameDir 'eldenring.exe')) 'eldenring.exe found' 'Give the right folder with -GameDir'
 $running = Get-Process eldenring, nightreign, start_protected_game, EasyAntiCheat* -ErrorAction SilentlyContinue
 Write-Check (-not $running) 'No game or EAC running' "Close: $(($running.Name | Select-Object -Unique) -join ', ')"
@@ -58,7 +68,7 @@ if (-not (Test-Path (Join-Path $root 'mod\regulation.bin'))) { Write-Host '[INFO
 if ($script:errors) { Write-Host "`n$($script:errors) problem(s): launch cancelled." -ForegroundColor Red; exit 1 }
 if ($CheckOnly) { Write-Host "`nEverything is ready."; exit 0 }
 
-# --- sauvegarde des saves, puis lancement
+# --- back up the saves, then launch
 $saves = Join-Path $env:APPDATA 'EldenRing'
 if (Test-Path $saves) {
     $dest = Join-Path $root ('_backup\' + (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))
@@ -66,8 +76,9 @@ if (Test-Path $saves) {
     catch { Write-Host "Backup failed, launch cancelled: $_" -ForegroundColor Red; exit 1 }
     Write-Host "Saves copied to $dest"
 }
-# --no-boot-boost : avec me3 0.14.0 et Elden Ring 1.17.2, le cache d'archives de me3
-# fait planter le jeu au demarrage, meme sans aucun mod. Contrepartie : demarrage plus lent.
-$options = if ($Save) { '--savefile', $Save, '--savefile-exts', 'co2' }
+# --no-boot-boost: with me3 0.14.0 and Elden Ring 1.17.2, me3's archive cache
+# crashes the game at startup, even without any mod. The price: a slower start.
+if ($Save -eq 'ER0000.sl2') { Write-Host 'ER0000.sl2 is the save of the unmodified game: choose another name.' -ForegroundColor Red; exit 1 }
+$options = if ($Save) { '--savefile', $Save, '--savefile-exts', [IO.Path]::GetExtension($Save).TrimStart('.') }
 & $me3 launch -p $profilePath --no-boot-boost @options
 exit $LASTEXITCODE

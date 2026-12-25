@@ -1,4 +1,4 @@
-# Fichiers extraits des jeux ou construits a partir d'eux : ne pas publier
+# Files extracted from the games or built from them: never publish
 _work/
 mod/**
 !mod/**/
@@ -8,7 +8,7 @@ mod/**
 *.bhd
 regulation.bin
 
-# Seamless Co-op : a installer soi-meme ; l'ini contient le mot de passe co-op
+# Seamless Co-op: install it yourself; its ini holds the co-op password
 natives/**
 !natives/.gitkeep
 !natives/Nightfarer/
@@ -16,7 +16,7 @@ natives/**
 !natives/Nightfarer/nightfarer.dll
 native/target/
 
-# Saves et donnees locales
+# Saves and local data
 _backup/
 *.co2
 *.sl2

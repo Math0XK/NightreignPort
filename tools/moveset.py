@@ -1,15 +1,15 @@
-"""Ajoute a Elden Ring les attaques propres a chaque personnage de Nightreign.
+"""Adds the attacks of each Nightreign character to Elden Ring.
 
-  python tools/moveset.py "<Game d'Elden Ring>" <racine du projet>
+  python tools/moveset.py "<Elden Ring's Game folder>" <project root>
 
-Nightreign range les attaques de l'arme de predilection de chaque heros dans une categorie (270 Wylder, 271 Guardian...),
-libre dans Elden Ring. Les armes de base la designent par leur champ spAtkcategory (voir classes.py) : rien ne change pour
-les autres armes. Le squelette du joueur est identique dans les deux jeux, les animations sont donc reprises telles quelles.
+Nightreign keeps the attacks of each hero's favorite weapon in a category (270 Wylder, 271 Guardian...),
+free in Elden Ring. The base weapons point to it with their spAtkcategory field (see classes.py): nothing changes for
+the other weapons. The player's skeleton is identical in both games, so the animations are taken as they are.
 
-Lit _work/{er,nr}/chr ; ecrit dans mod/chr :
-  c0000.behbnd        les animations, declarees dans les memes selecteurs d'attaque que Nightreign ;
-  c0000.anibnd        les evenements de chaque animation (TAE) : coups, sons, annulations ;
-  c0000_a9x, _dlc01   les animations elles-memes.
+Reads _work/{er,nr}/chr; writes to mod/chr:
+  c0000.behbnd        the animations, declared in the same attack selectors as Nightreign;
+  c0000.anibnd        the events of each animation (TAE): hits, sounds, cancels;
+  c0000_a9x, _dlc01   the animations themselves.
 """
 import re, struct, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -19,14 +19,14 @@ import regulation as reg
 from convert import read_bnd, write_bnd, compressor
 from tagfile import Tagfile
 
-# Absente : 276 (Recluse), vide dans Nightreign, ou son baton a les coups communs. Les tirs de l'arc d'Ironeye (272) passent
-# par des etats propres a Nightreign, greffes ensuite par skills.py.
+# Absent: 276 (Recluse), empty in Nightreign, where her staff has the common hits. The shots of Ironeye's bow (272) go
+# through states specific to Nightreign, grafted later by skills.py.
 HEROES = (270, 271, 272, 273, 274, 275, 277, 279, 280)
 CMSG, CLIP = "CustomManualSelectorGenerator", "hkbClipGenerator"
 leaf = lambda p: p.replace("\\", "/").rsplit("/", 1)[-1]
 
-# ---------------------------------------------------------------- evenements (TAE)
-FAMILY = {712: 710}      # type du groupe quand il differe de celui de l'evenement (sinon l'evenement est ignore)
+# ---------------------------------------------------------------- events (TAE)
+FAMILY = {712: 710}      # type of the group when it differs from the event's (otherwise the event is ignored)
 
 class Tae:
     def __init__(self, d):
@@ -36,7 +36,7 @@ class Tae:
         self.anims = {k: o for k, o in (struct.unpack_from("<2q", d, table + i * 16) for i in range(count))}
 
     def events(self, anim):
-        """[(position de l'entete, type, position des parametres)]"""
+        """[(position of the header, type, position of the parameters)]"""
         o = self.anims[anim]; first, = struct.unpack_from("<q", self.d, o); n, = struct.unpack_from("<i", self.d, o + 32)
         out = []
         for k in range(n):
@@ -45,19 +45,19 @@ class Tae:
         return out
 
     def source(self, anim):
-        """(type, animation d'origine ou None) : 0 = fichier d'une autre animation, 1 = evenements d'une autre animation."""
+        """(type, original animation or None): 0 = file of another animation, 1 = events of another animation."""
         head, = struct.unpack_from("<q", self.d, self.anims[anim] + 24); kind, p = struct.unpack_from("<2q", self.d, head)
         if kind == 0: return 0, struct.unpack_from("<i", self.d, p + 12)[0] if self.d[p + 9] else None
         return kind, struct.unpack_from("<i", self.d, p + 8)[0]
 
     def remove(self, anim, gone):
-        """Retire des evenements (positions d'entete) en tassant sur place la liste et les groupes."""
+        """Removes events (header positions) by compacting the list and the groups in place."""
         d, o, events = self.d, self.anims[anim], self.events(anim)
         if not gone: return
         first, groups = struct.unpack_from("<2q", d, o); _, ng = struct.unpack_from("<2i", d, o + 32)
         keep = [e[0] for e in events if e[0] not in gone]
         moved = {old: first + k * 24 for k, old in enumerate(keep)}
-        for old, new in moved.items(): d[new:new + 24] = bytes(d[old:old + 24])   # new <= old : aucune entete a venir n'est ecrasee
+        for old, new in moved.items(): d[new:new + 24] = bytes(d[old:old + 24])   # new <= old: no header to come is overwritten
         rows = []
         for g in range(ng):
             n, list_, kind, zero = struct.unpack_from("<4q", d, groups + g * 32)
@@ -67,7 +67,7 @@ class Tae:
         struct.pack_into("<2i", d, o + 32, len(keep), len(rows))
 
     def only(self, keep):
-        """Ne garde que ces animations ; les groupes sont des suites de numeros consecutifs."""
+        """Only keeps these animations; groups are runs of consecutive numbers."""
         d = self.d; table, groups = struct.unpack_from("<2q", d, 0x58); _, at = struct.unpack_from("<2q", d, groups)
         self.anims = {k: o for k, o in self.anims.items() if k in keep}; rows = []
         for n, (k, o) in enumerate(sorted(self.anims.items())):
@@ -78,23 +78,23 @@ class Tae:
         struct.pack_into("<i", d, 0x54, len(self.anims)); struct.pack_into("<q", d, groups, len(rows))
 
     def append(self, raw):
-        """Ajoute des octets en fin de fichier ; rend leur position."""
+        """Adds bytes at the end of the file; returns their position."""
         self.d += bytes(-len(self.d) % 16); at = len(self.d); self.d += raw
         struct.pack_into("<I", self.d, 12, len(self.d)); return at
 
     def delay(self, entry, seconds):
-        """Retarde un evenement (position de l'entete donnee par events)."""
+        """Delays an event (header position given by events)."""
         a, b = (struct.unpack_from("<f", self.d, struct.unpack_from("<q", self.d, entry + k)[0])[0] + seconds for k in (0, 8))
         times = self.append(struct.pack("<2f", a, b)); struct.pack_into("<2q", self.d, entry, times, times + 4)
 
     def add(self, anim, start, end, kind, params):
-        """Ajoute un evenement, seul dans son groupe."""
+        """Adds an event, alone in its group."""
         o = self.anims[anim]; first, groups, times = struct.unpack_from("<3q", self.d, o); n, ng, nt = struct.unpack_from("<3i", self.d, o + 32)
         old, rows = bytes(self.d[first:first + 24 * n]), bytearray(self.d[groups:groups + 32 * ng])
         params = params + bytes(-len(params) % 16)
         times = self.append(struct.pack("<2f", start, end)); body = self.append(struct.pack("<iiq", kind, 0, len(self.d) + -len(self.d) % 16 + 16) + params)
         events = self.append(old + struct.pack("<3q", times, times + 4, body))
-        for g in range(ng):          # les groupes designent leurs membres par position
+        for g in range(ng):          # groups point to their members by position
             count, list_, _, _ = struct.unpack_from("<4q", rows, 32 * g)
             members = struct.unpack_from(f"<{count}i", self.d, list_); struct.pack_into(f"<{count}i", self.d, list_, *(m - first + events for m in members))
         info = self.append(struct.pack("<2q", FAMILY.get(kind, kind), 0)); member = self.append(struct.pack("<i", events + 24 * n))
@@ -102,7 +102,7 @@ class Tae:
         struct.pack_into("<2q", self.d, o, events, groups); struct.pack_into("<3i", self.d, o + 32, n + 1, ng + 1, nt + 2)
 
     def redirect(self, move):
-        """Suit le changement de categorie dans les renvois d'une animation a une autre."""
+        """Follows the change of category in the references from one animation to another."""
         for anim, o in self.anims.items():
             head, = struct.unpack_from("<q", self.d, o + 24); kind, p = struct.unpack_from("<2q", self.d, head)
             if kind == 0 and not self.d[p + 9]: continue
@@ -110,27 +110,27 @@ class Tae:
             struct.pack_into("<i", self.d, at, move(struct.unpack_from("<i", self.d, at)[0]))
 
 SOURCE = {1: 13, 2: 19}
-BOW, ARROW = 58, 600       # tir a l'arc ; les tirs 0..199 de Nightreign prennent les numeros 600..799 (libres pour les fleches)
+BOW, ARROW = 58, 600       # bow shot; Nightreign's shots 0..199 take numbers 600..799 (free for arrows)
 
-# Effets de statut qui portent le meme numero dans les deux jeux et n'ont rien a voir : 102000, un instant de sprint dans Nightreign,
-# donne 300 s de parades parfaites dans Elden Ring. Ceux de Nightreign sont recopies sous un autre numero (skilldata.markers).
+# Status effects that carry the same number in both games and have nothing in common: 102000, an instant of sprint in Nightreign,
+# gives 300 s of perfect parries in Elden Ring. Nightreign's are copied under another number (skilldata.markers).
 SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 102300: 9700544}
 
-SAFE = 2400          # etat (stateInfo) que le script donne au heros si l'option ultimate_invincibility est active ; libre dans les deux jeux
+SAFE = 2400          # state (stateInfo) the script gives the hero if the ultimate_invincibility option is on; free in both games
 
 def convert_tae(raw, version, kinds, effects, port=None):
-    """Evenements lisibles par Elden Ring : ceux qu'il ne connait pas sont retires (vibrations de manette, passifs des
-    reliques, projectiles et effets dont la donnee n'existe pas). `port` (skilldata.Port) apporte ces donnees."""
+    """Events Elden Ring can read: the ones it does not know are removed (controller vibrations, relic
+    passives, projectiles and effects whose data does not exist). `port` (skilldata.Port) brings that data."""
     t = Tae(raw); t.d[0x30:0x38] = version
     dropped = 0
     for anim in t.anims:
         gone = set()
         for at, kind, p in t.events(anim):
             if kind not in kinds: gone.add(at)
-            # arme dont vient l'attaque : 3 et 4 (« arme du heros ») n'existent que dans Nightreign, le coup serait porte a mains nues
+            # weapon the attack comes from: 3 and 4 ("hero's weapon") only exist in Nightreign, the hit would be bare-handed
             elif kind in SOURCE and t.d[p + SOURCE[kind]] in (3, 4): t.d[p + SOURCE[kind]] = 0
             if kind not in kinds: continue
-            # invulnerable tant que dure le geste : le drapeau des techniques ultimes de Nightreign devient celui des esquives, sous condition
+            # invulnerable while the move lasts: the flag of Nightreign's ultimate arts becomes that of dodges, under a condition
             if kind == 0 and struct.unpack_from("<i", t.d, p)[0] == 146: struct.pack_into("<i", t.d, p, 8); struct.pack_into("<I", t.d, p + 12, SAFE << 16 | 6)
             if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] in SHARED:
                 struct.pack_into("<i", t.d, p, SHARED[struct.unpack_from("<i", t.d, p)[0]]); continue
@@ -147,15 +147,15 @@ def convert_tae(raw, version, kinds, effects, port=None):
                     elif kind == 96: struct.pack_into("<i", t.d, p + 4, port.point(value(4)))
             elif kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] not in effects: gone.add(at)
             elif kind == 2 and struct.unpack_from("<i", t.d, p)[0] == BOW and struct.unpack_from("<i", t.d, p + 8)[0] < 200:
-                # fleche : meme evenement que les arcs d'Elden Ring ; trajectoire et puissance par skilldata.Port.arrows
+                # arrow: same event as Elden Ring's bows; trajectory and power by skilldata.Port.arrows
                 struct.pack_into("<6i", t.d, p, BOW, 0, ARROW + struct.unpack_from("<i", t.d, p + 8)[0], 2, 0xFF0000, 0)
-            elif kind == 2: gone.add(at)      # projectiles : tous lies aux reliques et aux passifs de Nightreign
+            elif kind == 2: gone.add(at)      # projectiles: all tied to Nightreign's relics and passives
         t.remove(anim, gone); dropped += len(gone)
     return t, dropped
 
-# ---------------------------------------------------------------- graphe de comportement
+# ---------------------------------------------------------------- behavior graph
 def selectors(t):
-    """{nom : (objet, animation, choix de la main, {animation declaree : (objet, mode)})}"""
+    """{name: (object, animation, hand choice, {declared animation: (object, mode)})}"""
     s, c, out = t.offsets(CMSG), t.offsets(CLIP), {}
     clips = {i: (t.text(t.pointer(t.at(i, c["animationName"]))), t.data[t.at(i, c["mode"])]) for i in t.objects(CLIP)}
     for i in t.objects(CMSG):
@@ -166,7 +166,7 @@ def selectors(t):
     return out
 
 def behaviour(er, nr, taes, lost):
-    """Declare les animations des heros dans les selecteurs d'attaque du meme nom."""
+    """Declares the heroes' animations in the attack selectors of the same name."""
     ours, theirs = selectors(er), selectors(nr)
     added, missing = {}, set()
     for name, (_, anim, hand, clips) in theirs.items():
@@ -179,7 +179,7 @@ def behaviour(er, nr, taes, lost):
     return added, missing
 
 def declare(er, ours, wanted):
-    """Ajoute des animations a des selecteurs existants. wanted : {selecteur : {animation : mode de lecture}}"""
+    """Adds animations to existing selectors. wanted: {selector: {animation: play mode}}"""
     c, s = er.offsets(CLIP), er.offsets(CMSG)
     strings = er.objects("hkbBehaviorGraphStringData")[0]
     field = er.at(strings, er.offsets("hkbBehaviorGraphStringData")["animationNames"])
@@ -210,7 +210,7 @@ def main():
     def load(g, n):
         raw[g, n] = (src / f"{g}/chr/{n}.dcx").read_bytes(); plain = a.undcx(undo, raw[g, n])
         head, files = read_bnd(plain)
-        assert write_bnd(head, files) == plain, f"{n} non reproduit a l'identique"
+        assert write_bnd(head, files) == plain, f"{n} not reproduced identically"
         return head, files
     names = ("c0000.behbnd", "c0000.anibnd", "c0000_a9x.anibnd", "c0000_dlc01.anibnd")
     with ThreadPoolExecutor(4) as pool:
@@ -220,7 +220,7 @@ def main():
     rows = lambda k: reg.Param(next(f[2] for f in params if leaf(f[1]) == k + ".param")).rows
     effects = set(rows("SpEffectParam"))
 
-    # evenements
+    # events
     head, files = er["c0000.anibnd"]
     known = {leaf(f[1]).lower(): f[2] for f in files}
     kinds = {k for n, d in known.items() if n.endswith(".tae") for t in [Tae(d)] for anim in t.anims for _, k, _ in t.events(anim)}
@@ -230,18 +230,18 @@ def main():
     taes, dropped = {}, 0
     for h in HEROES:
         fid, _, d = theirs[f"a{h}.tae"]
-        assert f"a{h}.tae" not in known and all(f[0] != fid for f in files), f"categorie {h} deja prise"
+        assert f"a{h}.tae" not in known and all(f[0] != fid for f in files), f"category {h} already taken"
         taes[h], n = convert_tae(d, version, kinds, effects); dropped += n
         files.append([fid, f"{folder}\\a{h}.tae", bytes(taes[h].d)])
     files.sort(key=lambda f: f[0])
-    # une animation qui en reprend une autre doit la trouver dans Elden Ring ou parmi les ajouts
+    # an animation that reuses another must find it in Elden Ring or among the additions
     motions = {leaf(f[1])[:-4].lower() for n in Path(src / "er/chr").glob("c0000_*.dcx") for f in read_bnd(a.undcx(undo, n.read_bytes()))[1] if f[1].endswith(".hkx")}
     tables = {int(n[1:-4]): set(Tae(d).anims) for n, d in known.items() if n.endswith(".tae")} | {h: set(t.anims) for h, t in taes.items()}
     count = {}
     for n in names[2:]:
         head, files = er[n]
         kit = lambda fs: next(f[2] for f in fs if f[1].endswith("compendium"))
-        assert kit(files) == kit(nr[n][1]), "types Havok differents"
+        assert kit(files) == kit(nr[n][1]), "different Havok types"
         folder = files[-1][1].rsplit("\\", 1)[0]
         new = [[f[0], f"{folder}\\{leaf(f[1])}", f[2]] for f in nr[n][1] if re.match(r"a(\d{3})_\d{6}\.hkx", leaf(f[1])) and int(leaf(f[1])[1:4]) in HEROES]
         assert not {f[0] for f in new} & {f[0] for f in files}
@@ -252,11 +252,11 @@ def main():
             kind, other = t.source(anim); other = other or h * 1000000 + anim
             ok = f"a{other // 1000000:03}_{other % 1000000:06}" in motions if kind == 0 else other % 1000000 in tables.get(other // 1000000, ())
             if not ok: lost[h, anim] = f"a{other // 1000000:03}_{other % 1000000:06}"
-    # deux renvois sont deja casses dans Nightreign ; l'attaque garde alors l'animation commune d'Elden Ring
+    # two references are already broken in Nightreign; the attack then keeps Elden Ring's common animation
     there = {leaf(f[1])[:-4].lower() for n in names[2:] for f in nr[n][1]}
-    assert len(lost) <= 2 and not set(lost.values()) & there, f"animations de reference absentes : {lost}"
+    assert len(lost) <= 2 and not set(lost.values()) & there, f"reference animations missing: {lost}"
 
-    # graphe
+    # graph
     head, files = er["c0000.behbnd"]
     graph = lambda fs: next(f for f in fs if f[0] == 7000500)
     tag = Tagfile(graph(files)[2])
@@ -270,8 +270,8 @@ def main():
         (mod / f"{n}.dcx").write_bytes(packed)
         return f"{n:22} {len(packed) / 1e6:6.1f} Mo"
     with ThreadPoolExecutor(4) as pool: print(*pool.map(save, names), sep="\n")
-    print(f"{sum(map(len, added.values()))} animations declarees dans {len(added)} selecteurs ; {count} ; {dropped} evenements retires")
-    print("enchainements sans equivalent dans Elden Ring :", ", ".join(sorted({f"{n} ({i})" for n, i in missing})))
+    print(f"{sum(map(len, added.values()))} animations declared in {len(added)} selectors; {count}; {dropped} events removed")
+    print("chains without an equivalent in Elden Ring:", ", ".join(sorted({f"{n} ({i})" for n, i in missing})))
 
 if __name__ == "__main__":
     main()

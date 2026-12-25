@@ -1,6 +1,6 @@
-"""Lecture et extension d'un fichier Havok TAG0 (2018) : types, objets, et ajout d'objets copies sur des objets existants.
+"""Reads and extends a Havok TAG0 file (2018): types, objects, and objects added as copies of existing ones.
 
-Un pointeur est ecrit comme le numero de l'objet vise ; la section PTCH liste, par type, la position de chaque pointeur.
+A pointer is written as the number of the target object; the PTCH section lists, by type, the position of each pointer.
 """
 import struct
 from bisect import bisect_left
@@ -13,13 +13,13 @@ class Tagfile:
         self.data = bytearray(d[data:end])
         self._types()
         a, b = self.sections["ITEM"]
-        self.items = [struct.unpack_from("<III", d, a + 12 * i) for i in range((b - a) // 12)]   # (type | nature << 28, position, nombre)
+        self.items = [struct.unpack_from("<III", d, a + 12 * i) for i in range((b - a) // 12)]   # (type | kind << 28, position, count)
         a, b = self.sections["PTCH"]
         self.patches, p = {}, a
         while p < b:
             kind, n = struct.unpack_from("<2I", d, p)
             self.patches[kind] = list(struct.unpack_from(f"<{n}I", d, p + 8)); p += 8 + 4 * n
-        assert self.pack() == d, "fichier Havok non reproduit a l'identique"
+        assert self.pack() == d, "Havok file not reproduced identically"
         self._old = {k: list(v) for k, v in self.patches.items()}
         self._size, self.strings = len(self.data), {}
 
@@ -37,11 +37,11 @@ class Tagfile:
         text = lambda k: [x.decode("latin1") for x in d[S[k][0]:S[k][1]].split(b"\0")]
         names, fields = text("TSTR"), text("FSTR")
         def num(p):
-            """Entier de taille variable."""
+            """Variable-size integer."""
             b = d[p]
             for limit, size, bits in ((0x80, 1, 7), (0xC0, 2, 14), (0xE0, 3, 21), (0xE8, 4, 27), (0xF0, 5, 35), (0xF8, 8, 59)):
                 if b < limit: return int.from_bytes(d[p:p + size], "big") & (1 << bits) - 1, p + size
-            raise ValueError("entier non gere")
+            raise ValueError("unsupported integer")
         p = S["TNA1"][0]; n, p = num(p)
         self.types = [None] + [dict(name="", parent=0, size=0, fields=[]) for _ in range(n - 1)]
         for t in self.types[1:]:
@@ -71,14 +71,14 @@ class Tagfile:
             assert flags < 128
 
     def signature(self, i, depth=5):
-        """Nom complet d'un type, parametres de gabarit compris : identique d'un fichier a l'autre."""
+        """Full name of a type, template parameters included: identical from one file to another."""
         t = self.types[i]
         if not t or not depth: return "?"
         inner = [self.signature(v, depth - 1) if k.startswith("t") else str(v) for k, v in t.get("args", [])]
         return t["name"] + (f"<{','.join(inner)}>" if inner else "")
 
     def offsets(self, name):
-        """Position de chaque champ d'un type, champs herites compris."""
+        """Position of each field of a type, inherited fields included."""
         i = next(i for i, t in enumerate(self.types) if t and t["name"] == name)
         out = {}
         while i:
@@ -103,8 +103,8 @@ class Tagfile:
         return len(self.items) - 1
 
     def _patch(self, source, size, target):
-        """Declare dans la copie les memes pointeurs que dans l'original."""
-        if source >= self._size:       # copie d'un objet lui-meme ajoute
+        """Declares in the copy the same pointers as in the original."""
+        if source >= self._size:       # copy of an object that was itself added
             for rows in self.patches.values(): rows += [o - source + target for o in rows if source <= o < source + size]
             return
         for kind, old in self._old.items():
@@ -117,8 +117,8 @@ class Tagfile:
         return new
 
     def graft(self, other, roots, fix):
-        """Copie depuis `other` les objets `roots` et tout ce qu'ils designent. `fix(type, tampon, position, nouveau)` adapte
-        chaque element copie ; `fix.skip(i)` dit quels objets ne pas suivre (rend l'objet d'ici a designer, ou None)."""
+        """Copies from `other` the objects `roots` and everything they point to. `fix(type, buffer, position, new)` adapts
+        each copied element; `fix.skip(i)` tells which objects not to follow (returns the local object to point to, or None)."""
         if not hasattr(self, "_kinds"):
             self._kinds = {}
             for k, x in enumerate(self.types):
@@ -153,10 +153,10 @@ class Tagfile:
         return self.strings[text]
 
     def extend(self, field, added):
-        """Allonge le tableau de pointeurs (hkRefPtr, T* ou hkStringPtr) dont le champ est en `field`."""
+        """Extends the array of pointers (hkRefPtr, T* or hkStringPtr) whose field is at `field`."""
         i = self.pointer(field); head, o, count = self.items[i]
         kind = next((k for k, v in self._old.items() if v[bisect_left(v, o):][:1] == [o]), None)
-        if kind is None: kind = next(k for k, v in self.patches.items() if o in v)        # tableau lui-meme ajoute
+        if kind is None: kind = next(k for k, v in self.patches.items() if o in v)        # array that was itself added
         old = self.pointers(i)
         assert self.size(head & 0xFFFFFF) == 8 and all(old) and all(added)
         new = self._append(head, struct.pack(f"<{count + len(added)}Q", *old, *added), count + len(added))

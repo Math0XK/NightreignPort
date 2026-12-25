@@ -1,22 +1,22 @@
-"""Reecrit un modele FLVER de Nightreign (0x20021) dans l'organisation d'Elden Ring (0x2001A).
+"""Rewrites a Nightreign FLVER model (0x20021) in Elden Ring's layout (0x2001A).
 
-Nightreign : un tampon par attribut de sommet, sans couleur 1, indices sur 32 bits au-dela de 65 535 sommets.
-Elden Ring : un seul tampon entrelace (trois pour le tissu), couleur 1 obligatoire, memes tailles d'indices.
-Le nombre et l'ordre des maillages et des sommets sont conserves : la simulation de tissu en depend.
+Nightreign: one buffer per vertex attribute, no color 1, 32-bit indices beyond 65,535 vertices.
+Elden Ring: a single interleaved buffer (three for cloth), mandatory color 1, same index sizes.
+The number and order of meshes and vertices are preserved: the cloth simulation depends on them.
 """
 import struct
 from analyze import wstr
 
 POS, WEIGHT, BONE, NORMAL, UV, TANGENT, COLOR = 0, 1, 2, 3, 5, 6, 10
 UBYTE4N = 19
-DEFAULT_COLOR1 = bytes.fromhex("ff0000ff")  # valeur constante des armures d'Elden Ring
+DEFAULT_COLOR1 = bytes.fromhex("ff0000ff")  # constant value of Elden Ring's armor
 MOTION_BLUR = 0x80000000
 
 def _pad(buf, n=16):
     buf.extend(b"\0" * (-len(buf) % n))
 
 def tables(d):
-    """Positions des tables : (nombre, debut) de chaque section."""
+    """Positions of the tables: (count, start) of each section."""
     dm, mt, bn, ms, vb = struct.unpack_from("<5i", d, 0x14)
     fs, bl, tx = struct.unpack_from("<3i", d, 0x50)
     out, pos = {}, 0x80
@@ -27,8 +27,8 @@ def tables(d):
     return out
 
 def shift_skeleton(buf, at, delta):
-    """La hierarchie des os suit les tables, sans adresse dans l'en-tete, et contient deux adresses absolues (+4 et +8).
-    Fausses, le jeu y lit des numeros d'os au hasard et ecrit -1 n'importe ou en memoire : il plante plus tard, ailleurs."""
+    """The bone hierarchy follows the tables, with no address in the header, and holds two absolute addresses (+4 and +8).
+    If they are wrong, the game reads random bone numbers there and writes -1 anywhere in memory: it crashes later, elsewhere."""
     struct.pack_into("<2i", buf, at + 4, *(v + delta for v in struct.unpack_from("<2i", buf, at + 4)))
 
 NOWHERE = 998
@@ -42,7 +42,7 @@ def bone_names(d):
     return out
 
 def own_space(d):
-    """Exprime chaque point d'accroche dans le repere de l'os qui le porte, au lieu de celui de son os de reference au repos."""
+    """Expresses each attachment point in the frame of the bone that carries it, instead of its reference bone at rest."""
     import hkx
     out, (count, at), world = bytearray(d), tables(d)["dummy"], []
     turn = lambda q, v: tuple(v[i] + 2 * (q[3] * c[i] + e[i]) for c in [cross(q, v)] for e in [cross(q, c)] for i in range(3))
@@ -53,7 +53,7 @@ def own_space(d):
     for i in range(count):
         p = at + 64 * i; ref, = struct.unpack_from("<h", d, p + 30); bone, = struct.unpack_from("<h", d, p + 44)
         a, b = (world[k] if k >= 0 else ((0, 0, 0), (0, 0, 0, 1)) for k in (ref, bone)); back = tuple(-x for x in b[1][:3]) + (b[1][3],)
-        for o in (0, 16, 32):                     # position, avant, haut
+        for o in (0, 16, 32):                     # position, forward, up
             v = turn(a[1], struct.unpack_from("<3f", d, p + o))
             if o == 0: v = tuple(x + y - z for x, y, z in zip(v, a[0], b[0]))
             struct.pack_into("<3f", out, p + o, *turn(back, v))
@@ -61,7 +61,7 @@ def own_space(d):
     return bytes(out)
 
 def hold_place(d, code):
-    """Point d'accroche `code` d'un squelette : (os qui le porte, position, quaternion) dans le repere de cet os."""
+    """Attachment point `code` of a skeleton: (bone that carries it, position, quaternion) in that bone's frame."""
     import numpy as np
     d = own_space(d); count, at = tables(d)["dummy"]
     p = next(at + 64 * i for i in range(count) if struct.unpack_from("<h", d, at + 64 * i + 28)[0] == code)
@@ -70,18 +70,18 @@ def hold_place(d, code):
     return bone_names(d)[struct.unpack_from("<h", d, p + 44)[0]], move, np.column_stack((x, y, z))
 
 def hang(d, last, bone, move, turn):
-    """Suspend a l'os `bone` du personnage un modele joint a une arme « soudee au squelette » (WepAbsorpPosParam, isSkeletonBind). Pour ces armes
-    le jeu ignore les points d'accroche : chaque os suit celui du personnage qui a le meme nom, et un modele qui n'en a aucun reste aux pieds.
-    Deux os que rien n'utilise, juste apres les os 0 a `last`, deviennent les premiers : `bone`, puis NF_Hold, qui porte la place dans la main."""
+    """Hangs from bone `bone` of the character a model attached to a weapon "welded to the skeleton" (WepAbsorpPosParam, isSkeletonBind). For these weapons
+    the game ignores attachment points: each bone follows the character's bone of the same name, and a model that has none stays at their feet.
+    Two bones nothing uses, right after bones 0 to `last`, become the first ones: `bone`, then NF_Hold, which carries the position in the hand."""
     import numpy as np
     out, t, names = bytearray(d), tables(d), bone_names(d); count, at = t["bone"]; new = {i: i + 2 for i in range(last + 1)} | {last + 1: 0, last + 2: 1}
     assert not any(struct.unpack_from("<h", d, at + 128 * i + 28)[0] in (last + 1, last + 2) for i in range(count))
     moved = lambda v: new.get(v, v)
     for i, j in new.items(): out[at + 128 * j:at + 128 * j + 128] = d[at + 128 * i:at + 128 * i + 128]
-    def rest(i, move, m):                                    # rotation X, puis Z, puis Y
+    def rest(i, move, m):                                    # rotation X, then Z, then Y
         z = np.arcsin(np.clip(m[1, 0], -1, 1)); angles = np.arctan2(-m[1, 2], m[1, 1]), np.arctan2(-m[2, 0], m[0, 0]), z
         struct.pack_into("<3f", out, at + 128 * i, *move); struct.pack_into("<3f", out, at + 128 * i + 16, *angles); struct.pack_into("<3f", out, at + 128 * i + 32, 1, 1, 1)
-    rest(0, -turn.T @ move, turn.T); rest(1, move, turn)     # au repos, les deux s'annulent : le modele ne bouge pas
+    rest(0, -turn.T @ move, turn.T); rest(1, move, turn)     # at rest, the two cancel out: the model does not move
     for i, name in enumerate((bone, "NF_Hold")):
         p, = struct.unpack_from("<i", out, at + 128 * i + 12); room = len(names[last + 1 + i]); assert len(name) <= room
         out[p:p + 2 * room] = name.encode("utf-16le").ljust(2 * room, b"\0")
@@ -110,8 +110,8 @@ def hang(d, last, bone, move, turn):
     return bytes(out)
 
 def add_points(d, other, points=None, carry={}):
-    """Ajoute au squelette `d` (sans maillage) les points d'accroche que `other` a en plus, sur les os du meme nom.
-    Avec `points`, `other` est une autre creature : {point: numero a lui donner} (sous 1000 : au-dela, c'est une arme), et `carry` donne l'os qui porte chacun."""
+    """Adds to skeleton `d` (without mesh) the attachment points `other` has on top, on the bones of the same name.
+    With `points`, `other` is another creature: {point: number to give it} (under 1000: beyond, it is a weapon), and `carry` gives the bone that carries each one."""
     t, bones, theirs = tables(d), bone_names(d), bone_names(other); assert not t["mesh"][0] and not t["material"][0]
     count, at = t["dummy"]; have = {struct.unpack_from("<h", d, at + 64 * i + 28)[0] for i in range(count)}; new, ids = bytearray(), []
     if points: other, theirs = own_space(other), [carry.get(n, n) for n in theirs]; at_other = tables(other)["dummy"][1]
@@ -126,7 +126,7 @@ def add_points(d, other, points=None, carry={}):
         if ref in have: continue
         struct.pack_into("<h", r, 30, where(parent)); struct.pack_into("<h", r, 44, where(attach)); assert attach < 0 or where(attach) >= 0
         new += r; ids.append(ref)
-    if NOWHERE not in have:                       # point ou ranger un modele qu'on ne veut pas voir
+    if NOWHERE not in have:                       # where to put a model that must not be seen
         r = bytearray(d[at:at + 64]); struct.pack_into("<3f", r, 0, 0, -300, 0); struct.pack_into("<2h", r, 28, NOWHERE, 0); struct.pack_into("<h", r, 44, 0)
         new += r; ids.append(NOWHERE)
     out, end = bytearray(d), at + 64 * count
@@ -137,17 +137,17 @@ def add_points(d, other, points=None, carry={}):
     return bytes(out[:end] + new + out[end:]), ids
 
 def reach(d, points):
-    """Ajoute a un squelette des points au bout d'un os : {point existant a l'origine de l'os: (numero, longueur)}, dans le sens de l'os (son axe x)."""
+    """Adds points at the end of a bone to a skeleton: {existing point at the bone's origin: (number, length)}, along the bone (its x axis)."""
     import hkx
     other = bytearray(own_space(d)); count, at = tables(other)["dummy"]
     for i in range(count):
         p = at + 64 * i; ref, = struct.unpack_from("<h", other, p + 28)
         if ref in points: struct.pack_into("<3f", other, p, points[ref][1], 0, 0)
-    # own_space a mis chaque point dans le repere de son os : l'os de reference est donc deja le bon
+    # own_space put each point in the frame of its bone: the reference bone is thus already the right one
     return add_points(d, bytes(other), {k: v[0] for k, v in points.items()})[0]
 
 def streams(d, t, mesh):
-    """Attributs d'un maillage : liste de (semantique, index, type, taille, donnees)."""
+    """Attributes of a mesh: list of (semantic, index, type, size, data)."""
     data, = struct.unpack_from("<i", d, 12)
     n, ids = struct.unpack_from("<2i", d, t["mesh"][1] + mesh * 48 + 40)
     out = []
@@ -163,13 +163,13 @@ def streams(d, t, mesh):
     return out
 
 def bone_count(by, count):
-    """Nombre d'os distincts cites par un maillage. Elden Ring dimensionne sa table d'os avec cette valeur, ecrite dans
-    chaque groupe de faces ; Nightreign la laisse a 0. A 0, le jeu ecrit hors de la table et plante plus tard, n'importe ou.
-    L'os 0 qui ne sert qu'a remplir les emplacements de poids nul n'est pas compte (2 972 maillages d'origine sur 3 157) :
-    le compter laisse une case a -1 dans cette table."""
+    """Number of distinct bones named by a mesh. Elden Ring sizes its bone table with this value, written in
+    each face set; Nightreign leaves it at 0. At 0, the game writes outside the table and crashes later, anywhere.
+    Bone 0 when it only fills zero-weight slots is not counted (2,972 original meshes out of 3,157):
+    counting it leaves a -1 slot in that table."""
     if (BONE, 0) not in by:
         return len(set(by[NORMAL, 0][4][3::4])) if by[NORMAL, 0][3] == 4 else 1
-    if (WEIGHT, 0) not in by: return 1  # dessine sans ponderation
+    if (WEIGHT, 0) not in by: return 1  # drawn without weights
     _, _, _, size, ids = by[BONE, 0]
     bones = ids if size == 4 else struct.unpack(f"<{count * 4}H", ids)
     weights = by[WEIGHT, 0][4] if by[WEIGHT, 0][3] == 4 else struct.unpack(f"<{count * 4}h", by[WEIGHT, 0][4])
@@ -178,8 +178,8 @@ def bone_count(by, count):
     return len(used)
 
 def without_bones(members, group):
-    """Disposition jumelle, sans os ni poids. Aucun maillage ne la cite, mais Elden Ring la cherche pour chaque disposition
-    avec os (1 218 cas sur 1 233 dans ses modeles). Absente de Nightreign : sans elle, le jeu corrompt sa memoire."""
+    """Twin layout, without bones nor weights. No mesh names it, but Elden Ring looks for it for each layout
+    with bones (1,218 cases out of 1,233 in its models). Absent from Nightreign: without it, the game corrupts its memory."""
     out, offset = [], 0
     for sem, idx, kind, size, _ in members:
         if sem in (WEIGHT, BONE): continue
@@ -187,7 +187,7 @@ def without_bones(members, group):
     return out
 
 def with_bones(members, group):
-    """L'inverse, pour les maillages rigides : les armes d'Elden Ring ont toutes aussi la disposition avec os et poids."""
+    """The opposite, for rigid meshes: Elden Ring's weapons all have the layout with bones and weights too."""
     at = next(i for i, x in enumerate(members) if x[0] == TANGENT) + 1
     out, offset = [], 0
     for sem, idx, kind, size, *_ in members[:at] + [(BONE, 0, 17, 4), (WEIGHT, 0, UBYTE4N, 4)] + members[at:]:
@@ -195,10 +195,10 @@ def with_bones(members, group):
     return out
 
 def known_formats(src, count):
-    """Ramene les coordonnees de texture aux formats que les tenues d'Elden Ring emploient."""
+    """Brings texture coordinates back to the formats Elden Ring's outfits use."""
     out = []
     for sem, idx, kind, size, raw in src:
-        if (sem, idx, kind) == (UV, 0, 21):  # une seule paire : doublee, comme sur les autres maillages
+        if (sem, idx, kind) == (UV, 0, 21):  # a single pair: doubled, as on the other meshes
             wide = bytearray(8 * count)
             for b in range(8): wide[b::8] = raw[b % 4::4]
             kind, size, raw = 22, 8, bytes(wide)
@@ -208,50 +208,50 @@ def known_formats(src, count):
 FACE = ("Jaw", "Lips_Lower", "L_eyeA", "L_eyeB", "R_eyeA", "R_eyeB")
 
 def face_rest(d, player):
-    """Donne aux os du visage la position de repos du squelette du joueur. Le jeu les y place toujours : avec celle du modele (jusqu'a 26 mm
-    d'ecart), les paupieres recouvrent les yeux et la bouche se deforme."""
+    """Gives the face bones the rest position of the player's skeleton. The game always places them there: with the model's own (up to 26 mm
+    apart), the eyelids cover the eyes and the mouth is distorted."""
     mine, theirs = bone_names(d), bone_names(player); at, ref = tables(d)["bone"][1], tables(player)["bone"][1]
     out, up = bytearray(d), lambda b, names, i: names[k] if (k := struct.unpack_from("<h", b, i + 28)[0]) >= 0 else None
     for n in FACE if all(n in mine for n in FACE) else ():
         i, j = at + 128 * mine.index(n), ref + 128 * theirs.index(n)
-        if up(d, mine, i) != up(player, theirs, j): continue      # os detache du squelette : aucun sommet ne le suit
+        if up(d, mine, i) != up(player, theirs, j): continue      # bone detached from the skeleton: no vertex follows it
         out[i:i + 12] = player[j:j + 12]; out[i + 16:i + 28] = player[j + 16:j + 28]
     return bytes(out)
 
 def eye_centres(points):
-    """Centre du globe oculaire de chaque sommet, en 4 demi-flottants. Le shader des yeux dessine l'iris autour de lui ; certains modeles de
-    Nightreign le laissent a zero. Ceux qui le donnent (5020, 5040, 5060) confirment ce calcul : le rayon est la demi-hauteur du maillage."""
+    """Center of each vertex's eyeball, as 4 half floats. The eye shader draws the iris around it; some Nightreign
+    models leave it at zero. Those that give it (5020, 5040, 5060) confirm this computation: the radius is half the mesh's height."""
     xyz = list(struct.iter_unpack("<3f", points)); x, y, z = zip(*xyz)
     r = (max(y) - min(y)) / 2; side, up, front = max(map(abs, x)) - r, (max(y) + min(y)) / 2, min(z) + r
     return b"".join(struct.pack("<4e", side if v[0] > 0 else -side, up, front, 0) for v in xyz)
 
 def to_elden_ring(d):
-    assert d[:8] == b"FLVER\0L\0" and struct.unpack_from("<i", d, 8)[0] == 0x20021, "FLVER de Nightreign attendu"
+    assert d[:8] == b"FLVER\0L\0" and struct.unpack_from("<i", d, 8)[0] == 0x20021, "Nightreign FLVER expected"
     t = tables(d)
     data, = struct.unpack_from("<i", d, 12)
     layouts, buffers, facesets, meshes, blob = [], [], [], [], bytearray()
 
     for m in range(t["mesh"][0]):
         fields = list(struct.unpack_from("<12i", d, t["mesh"][1] + m * 48))
-        # --- faces : indices sur 32 bits conserves. Elden Ring les exige au-dela de 65 535 sommets.
+        # --- faces: 32-bit indices kept. Elden Ring requires them beyond 65,535 vertices.
         sets = [list(struct.unpack_from("<IBBh6i", d, t["faceset"][1] + k * 32))
                 for k in struct.unpack_from(f"<{fields[8]}i", d, fields[9])]
         first = len(facesets)
-        # Chaque groupe de faces a ses propres donnees, flou de mouvement compris : Elden Ring ne les partage jamais.
+        # Each face set has its own data, motion blur included: Elden Ring never shares them.
         facesets += [s[:7] + [0, 32 if s[8] == 32 else 16, 0] for s in sets]
         facesets += [[x[0] | MOTION_BLUR] + x[1:] for x in facesets[first:]]
         for x in facesets[first:]:
             raw = d[data + x[5]: data + x[5] + x[6]]; _pad(blob); x[5] = len(blob); blob += raw
         fset_ids = list(range(first, len(facesets)))
-        # --- sommets
+        # --- vertices
         src = streams(d, t, m)
         count = len(src[0][4]) // src[0][3]
         by = {(s[0], s[1]): s for s in src}
         bones = bone_count(by, count)
         for x in facesets[first:]: x[3] = bones
         if not fields[0] and (BONE, 0) in by:
-            # maillage rigide : Elden Ring lit l'os dans la 4e composante de la normale, deja remplie
-            assert by[BONE, 0][4][::by[BONE, 0][3]] == by[NORMAL, 0][4][3::4], f"maillage {m} : os et normale differents"
+            # rigid mesh: Elden Ring reads the bone in the 4th component of the normal, already filled
+            assert by[BONE, 0][4][::by[BONE, 0][3]] == by[NORMAL, 0][4][3::4], f"mesh {m}: bone and normal differ"
             src.remove(by.pop((BONE, 0)))
         src = known_formats(src, count)
         by = {(s[0], s[1]): s for s in src}
@@ -262,7 +262,7 @@ def to_elden_ring(d):
         if (COLOR, 1) not in by:
             at = next(i for i, s in enumerate(src) if s[0] == UV)
             src.insert(at, (COLOR, 1, UBYTE4N, 4, DEFAULT_COLOR1 * count))
-        if (POS, 1) in by:  # tissu
+        if (POS, 1) in by:  # cloth
             head = [(POS, 0), (NORMAL, 0), (TANGENT, 0)]
             groups = [[by[k] for k in head], [s for s in src if (s[0], s[1]) not in head + [(POS, 1)]],
                       [by[POS, 1]] + [(k[0], 1) + by[k][2:] for k in head[1:]]]
@@ -286,12 +286,12 @@ def to_elden_ring(d):
             blob += out
         meshes.append((fields, fset_ids, vb_ids))
     _pad(blob)
-    # les dispositions sans os passent en premier, comme dans tous les modeles d'Elden Ring
+    # layouts without bones come first, as in every Elden Ring model
     order = sorted(range(len(layouts)), key=lambda i: any(x[3] in (WEIGHT, BONE) for x in layouts[i]))
     layouts = [layouts[i] for i in order]
     buffers = [(b[0], order.index(b[1])) + b[2:] for b in buffers]
 
-    # --- nouvelles tables, puis ancien bloc de noms et proprietes decale de `delta`
+    # --- new tables, then the old block of names and properties shifted by `delta`
     n = {"dummy": t["dummy"][0], "material": t["material"][0], "bone": t["bone"][0], "texture": t["texture"][0]}
     end = (0x80 + n["dummy"] * 64 + n["material"] * 32 + n["bone"] * 128 + len(meshes) * 48 + len(facesets) * 32
            + len(buffers) * 32 + len(layouts) * 16 + n["texture"] * 32)
@@ -312,7 +312,7 @@ def to_elden_ring(d):
         p = t["bone"][1] + i * 128 + 12; struct.pack_into("<i", out, p, moved(struct.unpack_from("<i", out, p)[0]))
     layout_rows = [(len(l), 0, 0, append(b"".join(struct.pack("<5i", *x) for x in l))) for l in layouts]
     for fields, fs, vb in meshes:
-        assert fields[5] == 0, "liste d'os par maillage non geree"
+        assert fields[5] == 0, "per-mesh bone list not supported"
         fields[6], fields[7] = moved(fields[6]), end + len(tail)
         fields[8:12] = [len(fs), append(struct.pack(f"<{len(fs)}i", *fs)), len(vb), append(struct.pack(f"<{len(vb)}i", *vb))]
         out += struct.pack("<12i", *fields)

@@ -1,15 +1,15 @@
-"""Extrait des fichiers des archives .bhd/.bdt d'Elden Ring ou de Nightreign.
-Lecture seule sur le dossier du jeu : tout est ecrit dans le dossier de sortie.
+"""Extracts files from the .bhd/.bdt archives of Elden Ring or Nightreign.
+Read-only on the game folder: everything is written to the output folder.
 
-  python extract.py nr "<dossier Game>" <sortie> <regex de chemin> [--list]
+  python extract.py nr "<Game folder>" <output> <path regex> [--list]
 """
 import argparse, os, re, struct, sys
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
-KEYS = Path(__file__).resolve().parent / "keys"          # listes completes des chemins, facultatives
-PATHS = Path(__file__).resolve().parent / "chemins.txt"    # chemins utiles au mod : suffisent pour install.py
+KEYS = Path(__file__).resolve().parent / "keys"          # complete path lists, optional
+PATHS = Path(__file__).resolve().parent / "paths.txt"    # paths useful to the mod: enough for install.py
 ARCHIVES = {"nr": ["data0", "data1", "data2", "data3", "dlc01"],
             "er": ["Data0", "Data1", "Data2", "Data3", "DLC"]}
 
@@ -20,19 +20,19 @@ def decrypt_header(raw, pem):
                     for i in range(0, len(raw), size))
 
 def keys(gamedir):
-    """Cles de lecture des archives : le jeu les porte en clair dans son executable."""
+    """Keys to read the archives: the game carries them in plain sight in its executable."""
     exe = next(p for p in (Path(gamedir) / "eldenring.exe", Path(gamedir) / "nightreign.exe") if p.exists()).read_bytes()
     return [m.group() for m in re.finditer(rb"-----BEGIN RSA PUBLIC KEY-----.{200,700}?-----END RSA PUBLIC KEY-----", exe, re.S)]
 
 def archive(gamedir, name, pems=None):
-    """(entete dechiffree, {empreinte de chemin: entree}, fichier ouvert) de l'archive `name` (« data0 », « sd/sd »...)."""
+    """(decrypted header, {path hash: entry}, open file) of archive `name` ("data0", "sd/sd"...)."""
     raw = (Path(gamedir) / f"{name}.bhd").read_bytes()
     pem = next(k for k in pems or keys(gamedir) if decrypt_header(raw[:512], k)[:4] == b"BHD5")
     bhd = decrypt_header(raw, pem)
     return bhd, read_entries(bhd), open(Path(gamedir) / f"{name}.bdt", "rb")
 
 def listing(game, name, short=False):
-    """Chemins connus d'une archive ; `short` : seulement ceux distribues avec le mod."""
+    """Known paths of an archive; `short`: only those distributed with the mod."""
     full = KEYS / f"{game}_{name}.txt"
     if full.exists() and not short: return full.read_text("utf-8").splitlines()
     return [l.split(" ", 2)[2] for l in PATHS.read_text("utf-8").splitlines() if l.startswith(f"{game} {name} ")]
@@ -45,7 +45,7 @@ def path_hash(path):
 
 def read_entries(bhd):
     if bhd[:4] != b"BHD5":
-        raise ValueError("en-tete BHD5 invalide (mauvaise cle ou nouveau format)")
+        raise ValueError("invalid BHD5 header (wrong key or new format)")
     count, offset = struct.unpack_from("<ii", bhd, 16)
     out = {}
     for b in range(count):
@@ -60,7 +60,7 @@ def read_file(bdt, bhd, entry):
     bdt.seek(pos)
     data = bytearray(bdt.read(padded))
     if len(data) != padded:
-        raise ValueError("fichier tronque")
+        raise ValueError("truncated file")
     if aes:
         key = bhd[aes:aes + 16]
         for i in range(struct.unpack_from("<i", bhd, aes + 16)[0]):
@@ -80,7 +80,7 @@ def main():
     a = p.parse_args()
     out = a.out.resolve()
     if out.is_relative_to(a.gamedir.resolve()):
-        sys.exit("Refus : la sortie ne doit pas etre dans le dossier du jeu.")
+        sys.exit("Refused: the output must not be inside the game folder.")
     pems = keys(a.gamedir)
     rx, found, missing = re.compile(a.pattern, re.I), 0, []
     for name in ARCHIVES[a.game]:
@@ -99,8 +99,8 @@ def main():
                 dest = Path("\\\\?\\" + str(out / w.lstrip("/").replace("/", "\\"))) if os.name == "nt" else out / w.lstrip("/")
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(read_file(bdt, bhd, e))
-    print(f"{found} fichier(s), {len(missing)} absent(s) des archives")
-    for m in missing: print("  absent :", m)
+    print(f"{found} file(s), {len(missing)} missing from the archives")
+    for m in missing: print("  missing:", m)
 
 if __name__ == "__main__":
     main()

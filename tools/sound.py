@@ -1,9 +1,9 @@
-"""Ajoute a la banque de sons principale d'Elden Ring les sons de Nightreign que nos animations demandent.
+"""Adds to Elden Ring's main sound bank the Nightreign sounds our animations ask for.
 
-  python sound.py "<Game d'Elden Ring>" "<Game de Nightreign>" <racine du projet>
+  python sound.py "<Elden Ring's Game folder>" "<Nightreign's Game folder>" <project root>
 
-Les deux jeux ont la meme version du moteur sonore (Wwise, banques 135). Nightreign range les sons de chaque heros dans une banque a part ;
-ici, tout ce qu'un son demande (evenement, actions, conteneurs, reglages, enregistrement) est recopie dans cs_main, toujours chargee.
+Both games have the same version of the sound engine (Wwise, banks 135). Nightreign keeps each hero's sounds in a separate bank;
+here, everything a sound needs (event, actions, containers, settings, recording) is copied into cs_main, which is always loaded.
 """
 import struct, sys
 from collections import Counter
@@ -15,10 +15,10 @@ from extract import archive, path_hash, read_file
 from moveset import Tae
 
 VERSION = 135
-LETTERS = "acfopsmvxbiyzegh"         # premiere lettre du nom d'un son selon son type (celui de l'evenement d'animation)
+LETTERS = "acfopsmvxbiyzegh"         # first letter of a sound's name according to its type (that of the animation event)
 
 def fnv(name):
-    """Numero que Wwise donne a un nom."""
+    """Number Wwise gives to a name."""
     h = 2166136261
     for c in name.lower().encode(): h = h * 16777619 & 0xffffffff ^ c
     return h
@@ -33,7 +33,7 @@ class Reader:
         return x
 
 class Node:
-    """Objet sonore : positions des numeros qu'il cite. `refs` : (position, sorte)."""
+    """Sound object: positions of the numbers it names. `refs`: (position, kind)."""
     def __init__(self, kind, d):
         r, self.refs, self.lists = Reader(d), [], []; self.kind, self.d = kind, d; self.source = None
         ref = lambda what: (self.refs.append((r.o, what)), r.get("I"))[1]
@@ -45,7 +45,7 @@ class Node:
             if kind == 2:
                 plugin = r.get("I"); self.source = r.o; r.get("B")
                 if plugin & 15 == 1: r.get("I")
-                else: ref("effect")                                     # son fabrique : ses reglages sont un objet a part
+                else: ref("effect")                                     # made-up sound: its settings are a separate object
                 r.get("IB")
                 if plugin & 15 == 2: r.skip(r.get("I"))
             self.base(r, ref)
@@ -66,12 +66,12 @@ class Node:
                     for _ in range(r.get("I")): ref("child"); r.skip(12 * r.get("I"))
                 r.get("B")
         else: return
-        assert r.o == len(d), f"objet {kind} lu de travers : {r.o} / {len(d)}"
+        assert r.o == len(d), f"object {kind} misread: {r.o} / {len(d)}"
     def children(self, r, ref):
         self.kids = r.o
         for _ in range(r.get("I")): ref("child")
     def curves(self, r):
-        """Reglages pilotes par un parametre du jeu, ou par un modulateur (sorte 2) : s'il manque, le jeu refuse toute la banque."""
+        """Settings driven by a game parameter, or by a modulator (kind 2): if it is missing, the game refuses the whole bank."""
         for _ in range(r.get("H")):
             if r.d[r.o + 4] == 2: self.refs.append((r.o, "effect"))
             r.get("IBB"); r.var(); r.get("IB"); r.skip(12 * r.get("H"))
@@ -100,11 +100,11 @@ class Node:
         self.curves(r)
 ATTENUATION, LOOP = 0x46, 0x3A
 MIXER, SOUND, EVENT, ACTION = 7, 2, 4, 3
-# Melangeur commun aux personnages : present dans chaque banque de creature d'Elden Ring, il n'est a personne. On apporte celui de Nightreign.
+# Mixer shared by the characters: present in every Elden Ring creature bank, it belongs to nobody. Nightreign's is brought along.
 APART = {152600961: 1526009610}
-HORSE = "/cs_c8000.bnk"                 # sons du cheval : Elden Ring les charge lui-meme
-# Des objets de Nightreign portent un numero qu'une autre banque d'Elden Ring donne a un objet range ailleurs : la banque entiere est alors
-# refusee. Tout ce qui est copie change donc de numero, sauf les evenements, que le jeu appelle par leur nom.
+HORSE = "/cs_c8000.bnk"                 # horse sounds: Elden Ring loads them itself
+# Some Nightreign objects carry a number that another Elden Ring bank gives to an object stored elsewhere: the whole bank is then
+# refused. So everything copied changes number, except events, which the game calls by name.
 renamed = lambda i: fnv(f"nightfarer_{i}")
 SCOPE = {"action", "target", "child"}
 
@@ -113,7 +113,7 @@ class Bank:
         self.d, self.parts, o = d, [], 0
         while o < len(d): tag, n = struct.unpack_from("<4sI", d, o); self.parts.append((tag, o + 8, n)); o += 8 + n
         at = {tag: (o, n) for tag, o, n in self.parts}; self.version, self.id = struct.unpack_from("<2I", d, at[b"BKHD"][0])
-        assert self.version == VERSION, f"banque de version {self.version}"
+        assert self.version == VERSION, f"bank version {self.version}"
         self.media, self.nodes = {}, {}
         if b"DIDX" in at:
             for i, o, n in struct.iter_unpack("<3I", d[at[b"DIDX"][0]:sum(at[b"DIDX"])]): self.media[i] = at[b"DATA"][0] + o, n
@@ -123,7 +123,7 @@ class Bank:
             kind, size, i = struct.unpack_from("<BII", d, o); self.nodes[i] = kind, o + 9, o + 5 + size; o += 5 + size
     def node(self, i): kind, s, e = self.nodes[i]; return Node(kind, self.d[s:e])
     def loops(self, i, seen=()):
-        """Ce son tourne-t-il sans fin ?"""
+        """Does this sound loop forever?"""
         if i not in self.nodes or i in seen: return False
         n = self.node(i)
         if n.kind == SOUND:
@@ -136,7 +136,7 @@ class Bank:
 def u32(d, o): return struct.unpack_from("<I", d, o)[0]
 
 def requested(mod, undo):
-    """Sons que nos animations et nos effets visuels (explosions, projectiles, auras) demandent : {(type, numero)}."""
+    """Sounds our animations and visual effects (explosions, projectiles, auras) ask for: {(type, number)}."""
     out = set()
     for q in sorted((mod / "sfx").glob("*.dcx")):
         for _, name, data in read_bnd(a.undcx(undo, q.read_bytes()))[1]:
@@ -150,16 +150,16 @@ def requested(mod, undo):
                     if 128 <= kind <= 134: out.add(struct.unpack_from("<2i", t.d, p))
     return {(k, i) for k, i in out if i > 0 and 0 <= k < len(LETTERS)}
 
-# Voix des heros. Les deux jeux choisissent la voix d'un personnage avec le meme reglage ; Nightreign lui ajoute une valeur par heros (71 a 80).
+# Heroes' voices. Both games choose a character's voice with the same setting; Nightreign adds one value per hero (71 to 80).
 VOICES = ("_71_Balance", "_72_Tank", "_73_Shooter", "_74_Speed", "_75_Power", "_76_Necromancer", "_77_Magic", "_78_Technical", "_79_Buffer", "_80_Attacker")
 
 def cases(d, n):
-    """Choix d'un aiguillage : {valeur: sons}, puis la position ou ils finissent."""
+    """Choices of a switch: {value: sounds}, then the position where they end."""
     r = Reader(d, n.kids); r.skip(4 * r.get("I")); start = r.o
     return {r.get("I"): [r.get("I") for _ in range(r.get("I"))] for _ in range(r.get("I"))}, start, r.o
 
 def voices(er, night):
-    """Pour chaque aiguillage de voix des deux jeux : {aiguillage: {valeur: sons de Nightreign}}."""
+    """For each voice switch of both games: {switch: {value: Nightreign sounds}}."""
     out = {}; heroes = {fnv(v) for v in VOICES}
     for i, (kind, s, e) in night.nodes.items():
         if kind == 6 and i in er.nodes:
@@ -168,14 +168,14 @@ def voices(er, night):
     return out
 
 def merge(er, others, banks, streamed, wanted, choices={}):
-    """`er` : cs_main d'Elden Ring ; `others` : ses banques toujours chargees ; `banks` : celles de Nightreign ; `streamed(id)` : enregistrement
-    hors banque, ou None. `choices` : sons a ajouter aux aiguillages de `er` (voir voices). Rend (banque, compte rendu)."""
+    """`er`: Elden Ring's cs_main; `others`: its banks that are always loaded; `banks`: Nightreign's; `streamed(id)`: recording
+    outside the bank, or None. `choices`: sounds to add to the switches of `er` (see voices). Returns (bank, report)."""
     report = Counter(); known = set(er.nodes).union(*(b.nodes for b in others)); home = {}
     for b in banks:
         for i, (kind, _, _) in b.nodes.items():
-            if kind not in (10, 11, 12, 13): home.setdefault(i, b)       # sans la musique
+            if kind not in (10, 11, 12, 13): home.setdefault(i, b)       # without the music
     for i, new in APART.items():
-        if new in home or i not in home: continue                        # deja fait pour l'autre banque
+        if new in home or i not in home: continue                        # already done for the other bank
         assert new not in known; home[new] = home[i]; home[i].nodes[new] = home[i].nodes[i]
     full, mixers, order, stack = set(), set(), [], [i for i in sorted(wanted) if i not in known and i in home]
     events = list(stack); stack += sorted({k for c in choices.values() for l in c.values() for k in l} - known); nodes, copies = {}, {}
@@ -183,9 +183,9 @@ def merge(er, others, banks, streamed, wanted, choices={}):
     def get(i):
         if i not in nodes:
             n = home[i].node(i)
-            # un son qui suit un etat du jeu inconnu d'Elden Ring fait refuser toute la banque : il n'en suit plus aucun
+            # a sound that follows a game state unknown to Elden Ring gets the whole bank refused: it no longer follows any
             if n.kind in (2, 5, 6, 7, 9) and any(struct.pack("<I", g) not in declared for g in n.groups):
-                n = Node(n.kind, n.d[:n.states[0]] + bytes(2) + n.d[n.states[1]:]); report["sans etat"] += 1
+                n = Node(n.kind, n.d[:n.states[0]] + bytes(2) + n.d[n.states[1]:]); report["without state"] += 1
             nodes[i] = n
         return nodes[i]
     parent = lambda n: APART.get(u32(n.d, n.parent), u32(n.d, n.parent)) if n.kind in (2, 5, 6, 7, 9) else 0
@@ -193,43 +193,43 @@ def merge(er, others, banks, streamed, wanted, choices={}):
         i = stack.pop()
         if i in full: continue
         full.add(i); n = get(i); up = parent(n)
-        while up and up not in known and up in home:                    # la chaine des parents porte volume, bus et distances
+        while up and up not in known and up in home:                    # the chain of parents carries volume, bus and distances
             if get(up).kind != MIXER: stack.append(up); break
             mixers.add(up); up = parent(get(up))
         for o, what in n.refs:
             v = u32(n.d, o)
             if what in SCOPE and v in home and v not in known: stack.append(v)
     mixers -= full; chosen = full | mixers
-    for i in list(chosen):                                              # reglages cites : distances, effets, etats, modulateurs
+    for i in list(chosen):                                              # settings named: distances, effects, states, modulators
         for o, what in get(i).refs:
             v = u32(nodes[i].d, o)
             if what in ("attenuation", "effect", "state") and v and v not in known and v in home: chosen.add(v); get(v)
     pilots = {i for i in home if home[i].nodes[i][0] in (19, 20, 22)} - known
-    for i in list(chosen):                                              # un reglage peut lui-meme suivre un modulateur
-        if nodes[i].kind in (14, 16, 17): assert not pilots & {u32(nodes[i].d, o) for o in range(len(nodes[i].d) - 3)}, "modulateur dans un reglage"
+    for i in list(chosen):                                              # a setting may itself follow a modulator
+        if nodes[i].kind in (14, 16, 17): assert not pilots & {u32(nodes[i].d, o) for o in range(len(nodes[i].d) - 3)}, "modulator in a setting"
     new, media, adopt, below = {}, {}, {}, {}
     for i in chosen: below.setdefault(parent(nodes[i]), set()).add(i)
     for i in chosen:
         n = nodes[i]; d = bytearray(n.d); report[n.kind] += 1
         for o, what in n.refs:
             v = u32(d, o)
-            if v and v not in chosen and v not in known and what in ("bus", "attenuation", "effect", "state"): struct.pack_into("<I", d, o, 0); report["sans " + what] += 1
-            if what == "child" and v in known: report["enfant commun"] += 1
-        if n.kind == MIXER:                                             # seulement ce qui est recopie, de toutes les banques des heros
+            if v and v not in chosen and v not in known and what in ("bus", "attenuation", "effect", "state"): struct.pack_into("<I", d, o, 0); report["without " + what] += 1
+            if what == "child" and v in known: report["shared child"] += 1
+        if n.kind == MIXER:                                             # only what is copied, from all the heroes' banks
             kids = sorted(below.get(i, ()))
             d[n.kids:] = struct.pack(f"<{len(kids) + 1}I", len(kids), *kids)
         up = parent(n)
         if up: struct.pack_into("<I", d, n.parent, up)
         if up in er.nodes: adopt.setdefault(up, set()).add(i)
-        elif up and up not in chosen: struct.pack_into("<I", d, n.parent, 0); report["sans parent"] += 1
-        if n.kind == ACTION and n.action == 0x403:                      # « jouer » finit par le numero de la banque
+        elif up and up not in chosen: struct.pack_into("<I", d, n.parent, 0); report["without parent"] += 1
+        if n.kind == ACTION and n.action == 0x403:                      # "play" ends with the bank number
             assert any(u32(d, len(d) - 4) == b.id for b in banks); struct.pack_into("<I", d, len(d) - 4, er.id)
         if n.kind == SOUND and u32(d, 0) & 15 == 1:
             stream, wem = struct.unpack_from("<BI", d, n.source)
             if wem not in er.media and wem not in media:
                 data = streamed(wem) if stream else home[i].wem(wem) if wem in home[i].media else next((b.wem(wem) for b in banks if wem in b.media), None) or streamed(wem)
                 if data: media[wem] = data
-                else: report["enregistrement absent"] += 1
+                else: report["recording missing"] += 1
             if wem in media: struct.pack_into("<BII", d, n.source, 0, wem, len(media[wem]))
         new[i] = n.kind, bytes(d)
     name = {i: i if n[0] == EVENT else renamed(i) for i, n in new.items()}; assert len(set(name.values()) | known) == len(name) + len(known)
@@ -240,7 +240,7 @@ def merge(er, others, banks, streamed, wanted, choices={}):
         if kind in (5, 6, 7, 9): count = u32(d, n.kids); d[n.kids + 4:n.kids + 4 + 4 * count] = struct.pack(f"<{count}I", *sorted(struct.unpack_from(f"<{count}I", d, n.kids + 4)))
         new[i] = kind, bytes(d)
     adopt = {up: {name[i] for i in kids} for up, kids in adopt.items()}
-    # ordre du fichier : reglages, sons et conteneurs (les enfants avant leur parent), puis ce qui existe, puis actions et evenements
+    # file order: settings, sounds and containers (children before their parent), then what exists, then actions and events
     depth = lambda i: 1 + depth(parent(nodes[i])) if parent(nodes[i]) in new else 0
     first = [i for i in new if new[i][0] not in (2, 3, 4, 5, 6, 7, 9)] + sorted((i for i in new if new[i][0] in (2, 5, 6, 7, 9)), key=lambda i: (-depth(i), i))
     last = sorted((i for i in new if new[i][0] in (ACTION, EVENT)), key=lambda i: (new[i][0], i))
@@ -251,7 +251,7 @@ def merge(er, others, banks, streamed, wanted, choices={}):
         if i in adopt:
             n = er.node(i); kids = list(struct.unpack_from(f"<{u32(d, n.kids)}I", d, n.kids + 4)); end = n.kids + 4 + 4 * len(kids)
             kids = sorted(adopt[i] | set(kids)); d = d[:n.kids] + struct.pack(f"<{len(kids) + 1}I", len(kids), *kids) + d[end:]
-        if i in choices:                                                # la voix de chaque heros, puis le reglage de chaque son ajoute
+        if i in choices:                                                # each hero's voice, then the setting of each added sound
             now, start, end = cases(d, n); assert not set(now) & set(choices[i]) or not any(now[v] for v in choices[i] if v in now)
             now |= {v: [name.get(k, k) for k in l] for v, l in choices[i].items()}; source = next(b for b in banks if i in b.nodes and all(k in b.nodes for l in choices[i].values() for k in l))
             _, s2, e2 = source.nodes[i]; other = source.d[s2:e2]; at = cases(other, source.node(i))[2]
@@ -267,8 +267,8 @@ def merge(er, others, banks, streamed, wanted, choices={}):
     for i in sorted(media): data += bytes(-len(data) % 16); index.append([i, len(data), len(media[i])]); data += media[i]
     if [x[0] for x in index[:len(er.media)]] == sorted(er.media): index.sort()
     chunks[b"HIRC"], chunks[b"DATA"], chunks[b"DIDX"] = hirc, bytes(data), b"".join(struct.pack("<3I", *x) for x in index)
-    head = chunks[b"BKHD"][:20]; chunks[b"BKHD"] = head + bytes(-(8 + 20 + 8 + len(chunks[b"DIDX"]) + 8) % 16)     # enregistrements alignes sur 16 octets
-    report["evenements"], report["octets de son"] = len(events), sum(map(len, media.values()))
+    head = chunks[b"BKHD"][:20]; chunks[b"BKHD"] = head + bytes(-(8 + 20 + 8 + len(chunks[b"DIDX"]) + 8) % 16)     # recordings aligned on 16 bytes
+    report["events"], report["sound bytes"] = len(events), sum(map(len, media.values()))
     return b"".join(struct.pack("<4sI", tag, len(chunks[tag])) + chunks[tag] for tag, _, _ in er.parts), report
 
 def main():
@@ -289,13 +289,13 @@ def main():
             for folder in ("", "/enus"):
                 e = entries2.get(path_hash(f"{folder}/wem/{str(i)[:2]}/{i}.wem"))
                 if e: return read_file(file2, bhd2, e)
-    # les banques des heros et la principale d'abord : le meme objet peut se trouver, allege, dans une banque de creature
+    # the heroes' banks and the main one first: the same object may be found, trimmed, in a creature bank
     banks.sort(key=lambda b: (b.id != er.id, -len(b.nodes)))
-    # le jeu coupe un son en boucle par l'evenement « stop_ » du meme nom : sans lui, le son ne s'arrete plus jamais
+    # the game cuts a looping sound with the "stop_" event of the same name: without it, the sound never stops
     copied = {n for n in (f"{LETTERS[k]}{i:09}" for k, i in asked) if fnv("play_" + n) not in er.nodes and not any(fnv("play_" + n) in b.nodes for b in others)}
     wanted |= {fnv("stop_" + n) for n in copied}
     wanted -= set(load(HORSE).nodes)
-    if "--sans" in sys.argv: wanted -= set(map(int, Path(sys.argv[sys.argv.index("--sans") + 1]).read_text().split()))   # pour chercher un son fautif
+    if "--without" in sys.argv: wanted -= set(map(int, Path(sys.argv[sys.argv.index("--without") + 1]).read_text().split()))   # to look for a faulty sound
     out, report = merge(er, others, banks, streamed, wanted)
     missing = [x for x in sorted(asked) if not any(fnv(f"play_{LETTERS[x[0]]}{x[1]:09}") in b.nodes for b in (er, *others, *banks))]
     dest = root / "mod/sd/enus/cs_main.bnk"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(out); check = Bank(out)
@@ -305,11 +305,11 @@ def main():
     spoken, told = merge(talk, [er, *others[:2]], [night, *(b for b in banks if b is not night)], streamed, set(), picks); (dest.parent / "vcmain.bnk").write_bytes(spoken)
     check2 = Bank(spoken)
     for i in check2.nodes: check2.node(i)
-    assert picks and not told["enregistrement absent"], told
-    print(f"voix : {len(picks)} aiguillages, {told['octets de son'] / 1e6:.1f} Mo ; {dict(told)}")
+    assert picks and not told["recording missing"], told
+    print(f"voices: {len(picks)} switches, {told['sound bytes'] / 1e6:.1f} MB; {dict(told)}")
     endless = [n for n in sorted(copied) if fnv("play_" + n) in check.nodes and check.loops(fnv("play_" + n)) and fnv("stop_" + n) not in check.nodes]
-    print("boucles sans arret :", endless)
-    print(f"{len(asked)} sons demandes, {len(missing)} inconnus des deux jeux ; {dict(report)} ; {len(out) / 1e6:.1f} Mo (origine {len(er.d) / 1e6:.1f})")
-    print("inconnus :", missing[:40])
+    print("loops without a stop:", endless)
+    print(f"{len(asked)} sounds requested, {len(missing)} unknown to both games; {dict(report)}; {len(out) / 1e6:.1f} MB (original {len(er.d) / 1e6:.1f})")
+    print("unknown:", missing[:40])
 
 if __name__ == "__main__": main()

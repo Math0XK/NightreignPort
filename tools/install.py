@@ -1,19 +1,19 @@
-"""Fabrique le mod a partir des deux jeux installes sur cet ordinateur, puis verifie que le resultat est le bon.
+"""Builds the mod from the two games installed on this computer, then checks that the result is the right one.
 
-  python install.py [--er "<Game d'Elden Ring>"] [--nr "<Game de Nightreign>"] [--sceller]
+  python install.py [--er "<Elden Ring's Game folder>"] [--nr "<Nightreign's Game folder>"] [--seal]
 
-Rien n'est ecrit dans les dossiers des jeux, et rien n'est envoye nulle part. Il faut posseder les deux jeux : leurs fichiers ne sont pas
-distribues avec ce projet. Le travail se fait dans _work/neuf ; le dossier mod/ n'est remplace qu'a la fin, si tout a reussi.
---sceller (pour l'auteur) enregistre les empreintes du resultat dans docs/empreintes.json, que les autres joueurs doivent retrouver.
+Nothing is written to the game folders, and nothing is sent anywhere. You need to own both games: their files are not
+distributed with this project. The work happens in _work/new; the mod/ folder is only replaced at the end, if everything succeeded.
+--seal (for the author) saves the fingerprints of the result in docs/fingerprints.json, which the other players must match.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOLS, SEAL = ROOT / "tools", ROOT / "docs/empreintes.json"
-SPACE = 16                               # Go libres necessaires
-CREATURES = "3700|3703|4340|496[01]"     # la famille de la Revenante
+TOOLS, SEAL = ROOT / "tools", ROOT / "docs/fingerprints.json"
+SPACE = 16                               # free GB required
+CREATURES = "3700|3703|4340|496[01]"     # the Revenant's family
 TEXTS = r"msg/[a-z]{5}/(menu|item)[a-z0-9_]*\.msgbnd"
 SCRIPTS = r"action/(script/(c0000(_talk)?|c9997|common_define|modifier|c(" + CREATURES + r"))\.hks|(eventnameid|statenameid|variablenameid)\.txt)"
 ACTORS = r"chr/(c0000[a-z0-9_]*|c(" + CREATURES + r")[a-z0-9_]*)\.(anibnd|behbnd|chrbnd|texbnd)"
@@ -21,20 +21,20 @@ BRAINS = r"script/((370|434|496)[0-9]*_(battle|logic)|aicommon[a-z0-9_]*)\.luabn
 SHARED = r"material/allmaterial[a-z0-9_]*\.matbinbnd|sfx/sfxbnd_commoneffects[a-z0-9_]*\.ffxbnd|other/systex\.tpf|parts/common_body\.tpf"
 FILES = {"nr": [r"parts/(bd_m_5|wp_a_(0|10|50))[0-9]+(_l)?\.partsbnd", r"chr/c0010[a-z0-9_]*\.",
                 r"menu/(00_solo|01_common|20_solo_dlc01|21_common_dlc01)_[hl]\.", r"menu/(01_000_fe|02_600_heroselect|02_610_herooperationguide)\.gfx",
-                r"asset/ae[gt]/ae[gt]302/ae[gt]302_000(_l)?\.(geombnd|geomhkxbnd|tpf)"],          # la stele du Forban
+                r"asset/ae[gt]/ae[gt]302/ae[gt]302_000(_l)?\.(geombnd|geomhkxbnd|tpf)"],          # the Raider's stela
          "er": [r"parts/(bd_[fm]_1540|lg_[fm]_0000|wp_a_(0550|0600|1410))(_l)?\.partsbnd",
                 r"menu/(hi|low)/(00_solo|01_common|02_title|03_chrmake)\.", r"menu/(01_000_fe|02_010_equiptop|04_200_chrmake_basechrselect|05_00(0_title|1_title_logo))\.gfx",
-                r"asset/ae[gt]/ae[gt]300/ae[gt]300_001(_l)?\.(geombnd|geomhkxbnd|tpf)"]}          # objet d'Elden Ring qui lui sert de modele
+                r"asset/ae[gt]/ae[gt]300/ae[gt]300_001(_l)?\.(geombnd|geomhkxbnd|tpf)"]}          # Elden Ring object used as its model
 NAMES = {"er": ("ELDEN RING", "eldenring.exe"), "nr": ("ELDEN RING NIGHTREIGN", "nightreign.exe")}
 WEAPONS = "5000 5001 5010 5011 5020 5030 5040 5052 5060 5070 5080 5090".split()
 
-# ecran titre : depend de la bibliotheque Steam de chacun, et ne change rien au jeu ; il n'est donc pas compare
+# title screen: depends on everyone's Steam library, and changes nothing in the game; so it is not compared
 OWN = {"menu/05_001_title_logo.gfx", "menu/hi/02_title.tpf.dcx", "menu/low/02_title.tpf.dcx"}
 
 def stop(text): sys.exit("\n[FAILED] " + text)
 
 def steam():
-    """Bibliotheques Steam de cet ordinateur."""
+    """Steam libraries of this computer."""
     places = []
     if os.name == "nt":
         import winreg
@@ -56,7 +56,7 @@ def find(game, given):
          f"If the game is installed somewhere else, give its folder: --{game} \"<path>\\Game\"")
 
 def version(exe):
-    """Numero de version inscrit dans un executable."""
+    """Version number written in an executable."""
     d = exe.read_bytes(); at = d.rfind(b"\xbd\x04\xef\xfe")
     a, b = int.from_bytes(d[at + 8:at + 12], "little"), int.from_bytes(d[at + 12:at + 16], "little")
     return f"{a >> 16}.{a & 65535}.{b >> 16}.{b & 65535}"
@@ -75,11 +75,12 @@ def main():
     print("Nightreign Port: an unofficial fan project, not affiliated with FromSoftware or Bandai Namco.\n"
           "You need your own copies of Elden Ring and Nightreign. The mod is built from them, on this computer;\n"
           "do not share the resulting mod/ folder, and never play on the official servers.\n")
-    p = argparse.ArgumentParser(); p.add_argument("--er"); p.add_argument("--nr"); p.add_argument("--sceller", action="store_true")
+    p = argparse.ArgumentParser(); p.add_argument("--er"); p.add_argument("--nr"); p.add_argument("--seal", action="store_true")
     o = p.parse_args(); start = time.time()
+    if sys.version_info < (3, 12): stop(f"Python {sys.version.split()[0]} is too old: version 3.12 or newer is required (python.org).")
     for name in ("cryptography", "numpy", "PIL"):
         try: __import__(name)
-        except ImportError: stop("A Python module is missing. Run: pip install cryptography pillow numpy")
+        except ImportError: stop(f'A Python module is missing. Open a terminal and run this command, then start again:\n"{sys.executable}" -m pip install cryptography pillow numpy')
     node = shutil.which("node")
     if not node: stop("Node.js 22.15 or newer is required (nodejs.org).")
     found = tuple(map(int, re.findall(r"\d+", subprocess.run([node, "-v"], capture_output=True, text=True).stdout)[:2]))
@@ -87,18 +88,18 @@ def main():
     games = {g: find(g, getattr(o, g)) for g in NAMES}; versions = {g: version(games[g] / NAMES[g][1]) for g in NAMES}
     for g in NAMES: print(f"[OK] {NAMES[g][0]} {versions[g]}: {games[g]}")
     seal = json.loads(SEAL.read_text("utf-8")) if SEAL.exists() else None
-    if seal and not o.sceller:
+    if seal and not o.seal:
         for g in NAMES:
-            if versions[g] != seal["versions"][g]: stop(f"{NAMES[g][0]} is at version {versions[g]}; this mod is made for {seal['versions'][g]}.")
-    if shutil.disk_usage(ROOT).free < SPACE * 1e9: stop(f"{SPACE} GB of free space are needed on this drive.")
+            if versions[g] != seal["versions"][g]: stop(f"{NAMES[g][0]} is at version {versions[g]}; this mod is made for {seal['versions'][g]}.\nUpdate the game in Steam or, if it is already up to date, look for a newer version of this mod.")
+    if shutil.disk_usage(ROOT).free < SPACE * 1e9: stop(f"{SPACE} GB of free space are needed on this drive: {ROOT.drive or ROOT}")
 
-    home = ROOT / "_work/neuf"; shutil.rmtree(home, ignore_errors=True); new = home / "mod"
+    home = ROOT / "_work/new"; shutil.rmtree(home, ignore_errors=True); new = home / "mod"
     for d in ("chr", "parts", "material", "menu", "msg", "sfx", "action/script"): (new / d).mkdir(parents=True)
     er, nr, here = str(games["er"]), str(games["nr"]), str(home)
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
 
     def run(label, *jobs):
-        """Lance des outils en parallele ; s'arrete au premier qui echoue."""
+        """Runs tools in parallel; stops at the first that fails."""
         print(f"\n[{(time.time() - start) / 60:4.1f} min] {label}...", flush=True)
         def one(job):
             r = subprocess.run([sys.executable, str(TOOLS / job[0]), *job[1:]], env=env, cwd=home, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -110,7 +111,7 @@ def main():
                     stop(f"{job[0]} stopped. Details: {home / 'error.txt'}\n" + r.stderr[-600:])
 
     common = [ACTORS, BRAINS, SCRIPTS, TEXTS, SHARED]
-    run("Reading the files of both games", *(("extract.py", g, str(games[g]), str(home / "_work" / g), "^/(?!.*devpatch)(" + "|".join(FILES[g] + common) + ")", "--short") for g in NAMES))       # comme chez les joueurs, meme si l'auteur a les listes completes
+    run("Reading the files of both games", *(("extract.py", g, str(games[g]), str(home / "_work" / g), "^/(?!.*devpatch)(" + "|".join(FILES[g] + common) + ")", "--short") for g in NAMES))       # as on the players' side, even if the author has the complete lists
     run("Beast form", ("beast.py", er, here))
     run("Outfits", ("convert.py", er, here, *(f"50{k}0" for k in range(10)), "5971", "lg_f_0000", "lg_m_0000"))
     run("Weapons", ("convert.py", er, here, *("wp" + w for w in WEAPONS)))
@@ -125,15 +126,15 @@ def main():
     run("Sounds", ("sound.py", er, nr, here))
 
     print("\nChecking...", flush=True); have = prints(new)
-    if o.sceller:
-        SEAL.write_text(json.dumps({"versions": versions, "fichiers": have}, indent=1), "utf-8"); print(f"{len(have)} fingerprints saved in {SEAL}")
+    if o.seal:
+        SEAL.write_text(json.dumps({"versions": versions, "files": have}, indent=1), "utf-8"); print(f"{len(have)} fingerprints saved in {SEAL}")
     elif seal:
-        bad = sorted(k for k in have.keys() | seal["fichiers"].keys() if have.get(k) != seal["fichiers"].get(k))
+        bad = sorted(k for k in have.keys() | seal["files"].keys() if have.get(k) != seal["files"].get(k))
         if bad: stop(f"{len(bad)} file(s) differ from those of the other players, including {', '.join(bad[:5])}.\nThe mod folder was not replaced. The result is kept in {home}.")
         print(f"[OK] All {len(have)} files are identical to those of the other players.")
-    else: print("[WARNING] docs/empreintes.json is missing: cannot compare with the other players.")
+    else: print("[WARNING] docs/fingerprints.json is missing: cannot compare with the other players.")
 
-    mod, old = ROOT / "mod", ROOT / "_work/mod_precedent"
+    mod, old = ROOT / "mod", ROOT / "_work/previous_mod"
     shutil.rmtree(old, ignore_errors=True)
     if mod.exists(): old.parent.mkdir(exist_ok=True); mod.rename(old)
     new.rename(mod)

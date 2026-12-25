@@ -1,0 +1,72 @@
+# Tests de validation
+
+*[English version](TESTING.md)* · [Retour à la présentation](../README.fr.md)
+
+À passer avant de publier une version. Elle est validée quand **toutes les lignes des parties A à F passent**, et la partie G avec au moins deux
+joueurs. Cocher ce qui marche ; pour le reste, noter le personnage, ce qui a été fait, ce qui s'est passé, et joindre
+`natives/Nightfarer/nightfarer.log` (`log = yes` dans `nightfarer.ini`).
+
+« Vu » : l'ordinateur de l'auteur a déjà réussi le test pour la 0.2.1, en solo et hors ligne. Un joueur doit encore le confirmer.
+
+## A. Installation (chaque testeur, 15 minutes environ)
+- [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
+- [ ] A2. `1-install.bat` finit par « All 134 files are identical to those of the other players ». *(vu)*
+- [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
+- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.2.1 by Math0XK ». *(vu)*
+- [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
+- [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
+  *(vu : chargement, déplacement, une compétence, sauvegarde à part)*
+
+## B. Chaque personnage, en solo (5 minutes chacun)
+Refaire ces sept contrôles pour Rôdeur, Gardien, Œil perçant, Duchesse, Forban, Revenante, Anachorète, Exécuteur, Érudit et Fossoyeuse.
+- [ ] B1. Création : bonne illustration, bonne description ; corps, visage et voix ne se changent pas.
+- [ ] B2. En jeu : tenue, visage et arme de départ corrects, sans partie manquante ou noire.
+- [ ] B3. Voix : le héros crie avec sa propre voix en attaquant, blessé et en mourant.
+- [ ] B4. Attaques légère, lourde, chargée, en courant et en sautant : celles de Nightreign, et toutes font des dégâts.
+- [ ] B5. Compétence : bon geste, bon effet visuel, bon son ; la jauge se vide puis revient. *(lancement vu pour les dix)*
+- [ ] B6. Ultime : de même, et aucun dégât subi pendant le geste. *(lancement vu pour les dix)*
+- [ ] B7. Passif : agit comme dans la [soluce](GUIDE.fr.md).
+
+Points particuliers :
+- [ ] B8. Revenante : Helen, Frederick et Sebastian arrivent, attaquent, repartent ; un ennemi tué se relève parfois.
+- [ ] B9. Duchesse : le fantôme rejoue ses gestes, aussi après un changement d'arme et à deux mains.
+- [ ] B10. Érudit : L2 affaiblit un ennemi, R2 aide les alliés, la compétence referme la vue.
+- [ ] B11. Anachorète : l'attaque lourde lance le second sort, à pied, à cheval, et avec le bâton tenu à deux mains.
+- [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
+
+## C. Règles communes
+- [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt.
+- [ ] C2. Franchir un rebord, courir sur un mur, tomber de haut sans dégâts. *(vu)*
+- [ ] C3. Les gouffres tuent toujours.
+- [ ] C4. Voyager, mourir, charger une partie : le héros est toujours posé sur le sol. *(vu)*
+- [ ] C5. Coup critique pendant qu'un esprit frappe l'ennemi : sa vie baisse et le geste finit normalement. *(vu sur des soldats, pas sur un boss)*
+- [ ] C6. Une heure de jeu sans plantage.
+
+## D. Reliques
+- [ ] D1. Les marchands des quatre paliers vendent dix reliques chacun, aux prix de la soluce.
+- [ ] D2. Le Graal garde trois reliques une fois retirées, les montre dans l'écran d'équipement, et une quatrième remplace la plus ancienne.
+- [ ] D3. L'utiliser sans relique portée le vide.
+- [ ] D4. Une relique d'un autre personnage ne fait rien.
+
+## E. Langues
+- [ ] E1. Dans chaque langue que vous lisez : noms des classes, armes, reliques, Graal. Rien dans une autre langue, aucun texte coupé.
+  *(les 249 textes ajoutés existent dans les 15 langues ; seul le français a été relu en jeu)*
+- [ ] E2. L'installateur, le lanceur et le fichier de réglages sont entièrement en anglais. *(vu)*
+
+## F. Réglages et manette
+- [ ] F1. À la manette : compétence (action + LT), ultime (action + RT), et les accès rapides marchent toujours.
+- [ ] F2. Chaque ligne de `nightfarer.ini` mise à la valeur opposée fait ce qu'elle annonce.
+- [ ] F3. `skill_key` et `ultimate_key` acceptent une autre touche.
+
+## G. Coop (deux joueurs au moins, trois si possible)
+- [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.
+- [ ] G2. Un héros à terre est relevé par les coups d'un allié ; les attaques lourdes vont deux fois plus vite ; un ultime suffit.
+- [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
+- [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.
+- [ ] G5. L'ultime d'un allié offre le sien à la Fossoyeuse pendant 4 secondes.
+- [ ] G6. La marque d'Œil perçant, frappée à plusieurs, se brise une seule fois pour tout le monde.
+- [ ] G7. La Communion de l'Érudit soigne les alliés qui frappent les ennemis liés ; Analyse aide les alliés.
+- [ ] G8. Les esprits de la Revenante sont vus par les autres, au même endroit.
+- [ ] G9. Un allié placé sur la stèle du Forban monte avec elle.
+- [ ] G10. L'ultime d'un allié blesse un boss pendant le coup critique d'un autre joueur.
+- [ ] G11. Deux heures de jeu ensemble, boss compris, sans plantage ni déconnexion.

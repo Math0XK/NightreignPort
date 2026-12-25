@@ -1,29 +1,29 @@
-"""Greffe dans le graphe de comportement d'Elden Ring les etats des competences et des techniques ultimes de Nightreign.
+"""Grafts the states of Nightreign's skills and ultimate arts into Elden Ring's behavior graph.
 
-Les deux graphes ont la meme structure : les etats sont copies tels quels, avec leurs selecteurs, leurs transitions et leurs
-reglages. Seuls changent les numeros (evenements, variables, animations), propres a chaque fichier.
-Les animations a900-a909 de Nightreign prennent les categories 290-299, libres dans Elden Ring (a900 y sert aux dialogues).
+Both graphs have the same structure: states are copied as they are, with their selectors, transitions and
+settings. Only the numbers change (events, variables, animations), specific to each file.
+Nightreign's animations a900-a909 take categories 290-299, free in Elden Ring (a900 is used for dialogues there).
 """
 import struct
 from tagfile import Tagfile
 
 SHIFT = {900 + k: 290 + k for k in range(10)}
-DAGGER = 857                   # Dague magique de la Duchesse (856 dans Nightreign, prise dans Elden Ring)
-# animations communes (a000) propres a Nightreign : pas de recul de la Duchesse, saut au grappin, esquives,
-# parades de l'epee maudite -> categorie 289
+DAGGER = 857                   # The Duchess's Magical Dagger (856 in Nightreign, taken in Elden Ring)
+# common animations (a000) specific to Nightreign: the Duchess's backstep, claw shot jump, dodges,
+# cursed sword parries -> category 289
 COMMON = {27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(27150, 27314), *range(19480, 19497)}
-# deplacements propres a Nightreign, absents d'Elden Ring : ils gardent leur numero (sprint, saut mural, escalade, heros a terre)
+# movement specific to Nightreign, absent from Elden Ring: they keep their number (sprint, wall jump, climbing, downed hero)
 NATIVE = {20300, 20301, 20302, 20310, 20320, 20330, 22300, 26260, 202155, 202165, 202175, 202156, 202166, 202176, 202185, *range(202400, 202404), 202410, 202411, 202420,
           202450, 202460, 202470, 202471, 202480, 202481, 202490, 17302, 17022, 17032, 17342, 17013, 17023, 17033, 17043, *range(17350, 17354), 17360, 17370, 17430, 17440,
           17460, 17470, 17600, 17650, 17651, 18300, 20500, 70020, 70021}
-# cocktails de l'Anachorete : lancers a525-a538 -> 382-395, dans l'ordre de COCKTAILS (skilldata.py)
+# the Recluse's cocktails: casts a525-a538 -> 382-395, in the order of COCKTAILS (skilldata.py)
 CASTS = {525 + k: 382 + k for k in range(14)}
-CAST, STEPS = 45010, (40080, 40081, 40082, 40083)        # et les pas de foudre du cocktail 8002
+CAST, STEPS = 45010, (40080, 40081, 40082, 40083)        # and the lightning steps of cocktail 8002
 CMSG, CLIP, SM, STATE = "CustomManualSelectorGenerator", "hkbClipGenerator", "hkbStateMachine", "hkbStateMachine::StateInfo"
 INFO, ARRAY, BIND = "hkbStateMachine::TransitionInfo", "hkbStateMachine::TransitionInfoArray", "hkbVariableBindingSet::Binding"
 STRINGS, DATA = "hkbBehaviorGraphStringData", "hkbBehaviorGraphData"
 
-# etats a greffer : {machine d'etats commune : etats propres a Nightreign}
+# states to graft: {common state machine: states specific to Nightreign}
 STATES = {
     "Master_SM": ["Ultra", "Skill", "SprintStart", "NearDeath"],
     "Stop_SM": ["Sprint180", "SprintStop"],
@@ -36,9 +36,9 @@ STATES = {
     "NewJump StateMachine": ["Jump_FookShot", "WallJumpReady", "WallJumpStart", "WallJumpCancelEarly", "WallJumpCancelLate", "Climb_High_Start", "Climb_High_End",
                              "Climb_Middle_Start", "Climb_Middle_End", "Climb_Low_Start", "Jump_Land_To_Sprint"],
 }
-# couches ajoutees par-dessus tout le corps (champ "poids" relie a la variable)
+# layers added over the whole body ("weight" field tied to the variable)
 BLENDS = ("AddFookShotBlend", "AddDemonSwordModeBlend", "AddDejavuBlend", "AddTranceBlend")
-# demarches absentes d'Elden Ring -> la plus proche
+# gaits absent from Elden Ring -> the closest one
 WALK = {20030: 20020, 20031: 20021, 20032: 20022, 20033: 20023, 20130: 20120, 20131: 20121, 20132: 20122, 20133: 20123,
         20230: 20220, 20240: 20200,
         20140: 20100, 20141: 20101, 20142: 20102, 20143: 20103}
@@ -63,7 +63,7 @@ class Graph:
         w = self.ptr(self.machines[machine], "wildcardTransitions")
         return self.ptr(w, "transitions") if w else 0
     def bindings(self, owner):
-        """[(champ, variable)]"""
+        """[(field, variable)]"""
         b = self.ptr(owner, "variableBindingSet")
         if not b: return []
         rows, o, size = self.ptr(b, "bindings"), self.offsets(BIND), self.t.size(self.t.items[self.ptr(b, "bindings")][0] & 0xFFFFFF)
@@ -71,7 +71,7 @@ class Graph:
                  self.vars[struct.unpack_from("<i", self.t.data, self.t.at(rows, k * size + o["variableIndex"]))[0]]) for k in range(self.t.items[rows][2])]
 
 class Fix:
-    """Adapte chaque objet copie aux numeros d'Elden Ring."""
+    """Adapts each copied object to Elden Ring's numbers."""
     def __init__(self, er, nr, known):
         self.er, self.nr, self.known, self.done = er, nr, known, {}
         self.event = {n: k for k, n in enumerate(er.events)}; self.new_events = []
@@ -133,7 +133,7 @@ class Fix:
             for f in ("enterNotifyEvents", "exitNotifyEvents"): assert not er.t.pointer(at + o[f])
 
 def add_rows(t, field, raw, count, source=None, first=0):
-    """Allonge un tableau de structures ; `source` = (position d'origine dans t.data) pour recopier les pointeurs."""
+    """Extends an array of structures; `source` = (original position in t.data) to copy the pointers."""
     i = t.pointer(field); head, o, n = t.items[i]; size = t.size(head & 0xFFFFFF)
     new = t._append(head, bytes(t.data[o:o + size * n]) + raw, n + count); at = t.items[new][1]
     for kind, rows in t.patches.items():
@@ -142,7 +142,7 @@ def add_rows(t, field, raw, count, source=None, first=0):
     return at + size * n
 
 def dodges(t, er, nr, fix):
-    """Les esquives propres a chaque heros : le selecteur de Nightreign, qui contient celui d'Elden Ring, prend sa place."""
+    """Each hero's own dodges: Nightreign's selector, which contains Elden Ring's, takes its place."""
     ours, theirs = er.states("Evasion_SM"), nr.states("Evasion_SM"); o = er.offsets(CMSG)["generators"]
     for name in ("Rolling", "Rolling_Selftrans"):
         source = nr.t.pointers(nr.ptr(nr.ptr(theirs[name], "generator"), "generators"))
@@ -150,20 +150,20 @@ def dodges(t, er, nr, fix):
         struct.pack_into("<Q", t.data, t.at(t.pointer(field)), t.graft(nr.t, source, fix)[0])
 
 def sprint(t, er, nr, fix):
-    """La course a trois allures (marche, course, course rapide) ; Nightreign en a une quatrieme, le sprint."""
-    kind = "hkbManualSelectorGenerator"; o = er.offsets(kind)["generators"]; named = lambda g: {g.name(i): i for i in reversed(g.t.objects(kind))}        # les originaux passent avant les copies
+    """Running has three gaits (walk, run, fast run); Nightreign has a fourth, the sprint."""
+    kind = "hkbManualSelectorGenerator"; o = er.offsets(kind)["generators"]; named = lambda g: {g.name(i): i for i in reversed(g.t.objects(kind))}        # originals come before copies
     ours, theirs = named(er), named(nr)
     for name in ("MoveFront_Upper_Selector", "MoveFront_motion_Selector", "MoveFront_Selector"):
         field = t.at(ours[name], o); more = nr.t.pointers(nr.ptr(theirs[name], "generators"))[3:]; assert len(t.pointers(t.pointer(field))) == 3 and more
         t.extend(field, t.graft(nr.t, more, fix))
-    # Nightreign distingue deux poids (normal, surcharge), Elden Ring trois (leger, normal, lourd) ; surcharge, il interdit deja de courir
+    # Nightreign has two loads (normal, overloaded), Elden Ring three (light, normal, heavy); when overloaded, it already forbids running
     for i in t.objects(kind):
         field = t.at(i, o); both = t.pointers(t.pointer(field))
         if "Weight" not in er.name(i) or len(both) != 2: continue
         t.extend(field, both[:1]); struct.pack_into("<Q", t.data, t.at(t.pointer(field), 8), both[0])
 
 def parries(t, er, nr, fix):
-    """Coups recus en garde a l'epee maudite (IndexGuard = 4) : parade parfaite, ou simple garde."""
+    """Hits taken while guarding with the cursed sword (IndexGuard = 4): perfect parry, or plain guard."""
     o = er.offsets("hkbManualSelectorGenerator")["generators"]; ours, theirs = er.states("GuardDamage_SM"), nr.states("GuardDamage_SM")
     for name in ("GuardDamageSmall", "GuardDamageMiddle", "GuardDamageLarge"):
         technical = nr.t.pointers(nr.ptr(nr.ptr(theirs[name], "generator"), "generators"))[4]; assert "Technical" in nr.name(technical)
@@ -171,7 +171,7 @@ def parries(t, er, nr, fix):
             field = t.at(er.ptr(ours[state], "generator"), o); assert len(t.pointers(t.pointer(field))) == 4
             t.extend(field, t.graft(nr.t, [source], fix))
 
-# la bete de l'Executeur (voir beast.py) : ses animations deviennent des etats NfBeast<numero> ; vrai : en boucle
+# the Executor's beast (see beast.py): its animations become states NfBeast<number>; true: looping
 BEAST = 396
 BEAST_MOVES = {0: True, 2000: True, 2010: False, 2100: True, 2110: False, 3000: False, 3001: False, 3002: False, 3003: False, 3005: False, 3007: False, 3010: False,
                3015: False, 3016: True, 3017: False, 3030: False, 3035: False, 6000: False, 6110: False, 6120: False, 6130: False, 7000: True, 7400: False,
@@ -179,7 +179,7 @@ BEAST_MOVES = {0: True, 2000: True, 2010: False, 2100: True, 2110: False, 3000: 
 ADDED = [(f"NfCast{k:02}", cat, CAST, False) for k, cat in enumerate(CASTS.values())] + [(f"NfBeast{n}", BEAST, n, loop) for n, loop in BEAST_MOVES.items()]
 
 def casts(t, er, fix):
-    """Un etat par cocktail (NfCast00...) et par animation de la bete, copie de l'etat a une seule animation de l'Aria sanglante."""
+    """One state per cocktail (NfCast00...) and per beast animation, copy of the single-animation state of Bloodboon."""
     o, c, s, info = er.offsets(CMSG), er.offsets(CLIP), er.offsets(STATE), er.offsets(INFO)
     machine = next(i for i in t.objects(SM) if er.name(i) == "BloodMagic_SM")
     states = lambda: t.pointers(er.ptr(machine, "states"))
@@ -208,9 +208,9 @@ def casts(t, er, fix):
     t.extend(t.at(machine, er.offsets(SM)["states"]), new)
 
 def graft(er_tag, nr_tag, known):
-    """Rend (bilan). `known` : animations jouables (deja dans Elden Ring ou ajoutees)."""
+    """Returns (report). `known`: playable animations (already in Elden Ring or added)."""
     er, nr = Graph(er_tag), Graph(nr_tag); t, fix = er.t, Fix(er, nr, known)
-    own = {er.name(i): t.pointers(er.ptr(i, "generators")) for i in t.objects(CMSG)}          # selecteurs d'Elden Ring, avant tout ajout
+    own = {er.name(i): t.pointers(er.ptr(i, "generators")) for i in t.objects(CMSG)}          # Elden Ring selectors, before any addition
     report = []
     for machine, names in STATES.items():
         theirs, ours, target = nr.states(machine), er.states(machine), er.machines[machine]
@@ -221,7 +221,7 @@ def graft(er_tag, nr_tag, known):
         assert not ids & mine, (machine, ids & mine, sorted(ids)[-5:])
         copies = t.graft(nr.t, [theirs[n] for n in names], fix)
         t.extend(t.at(target, er.offsets(SM)["states"]), copies)
-        # transitions "joker" menant a ces etats
+        # "wildcard" transitions leading to these states
         rows = nr.wildcards(machine); oi = nr.offsets(INFO); size = nr.t.size(nr.t.items[rows][0] & 0xFFFFFF) if rows else 0
         for k in range(nr.t.items[rows][2] if rows else 0):
             at = nr.t.at(rows, k * size)
@@ -236,20 +236,20 @@ def graft(er_tag, nr_tag, known):
             if here: t.patches[kind].append(place + oi["transition"])
             fix(INFO, place, 0)
         report.append(f"{machine} : {len(names)}")
-    # couches additives
+    # additive layers
     blend = lambda g: next(i for i in g.t.objects("hkbBlenderGenerator") if g.name(i) == "Master Blend")
     children = [c for c in nr.t.pointers(nr.ptr(blend(nr), "children")) if any(v in BLENDS and f == "weight" for f, v in nr.bindings(c))]
     assert len(children) == len(BLENDS)
     t.extend(t.at(blend(er), er.offsets("hkbBlenderGenerator")["children"]), t.graft(nr.t, children, fix))
-    dodges(t, er, nr, fix); sprint(t, er, nr, fix); parries(t, er, nr, fix); casts(t, er, fix); report.append("esquives, 14 cocktails, la bete")
-    # selecteurs : retirer les animations absentes
+    dodges(t, er, nr, fix); sprint(t, er, nr, fix); parries(t, er, nr, fix); casts(t, er, fix); report.append("dodges, 14 cocktails, the beast")
+    # selectors: remove the missing animations
     oc, empty = er.offsets(CMSG), []
     for i in fix.selectors:
         field = t.at(i, oc["generators"]); arr = t.pointer(field); all_ = t.pointers(arr); keep = [p for p in all_ if p]
-        ours = own.get(er.name(i), []) if er.name(i).startswith("JumpAttack") else []            # attaques sautees : les memes qu'apres un saut ordinaire
+        ours = own.get(er.name(i), []) if er.name(i).startswith("JumpAttack") else []            # jump attacks: the same as after an ordinary jump
         if ours: keep = [t.clone(p) for p in ours]
         elif len(keep) == len(all_): continue
-        if not keep:       # etat sans animation, inutilise dans Nightreign : pose de repos
+        if not keep:       # state without animation, unused in Nightreign: rest pose
             clip = t.clone(next(c for c in t.objects(CLIP) if t.text(er.ptr(c, "animationName")) == "a000_000000")); keep = [clip]; empty.append(er.name(i))
         head, o, _ = t.items[arr]
         kind = next(k for k in t.patches if t.signature(k) == "T*<hkbGenerator>")
@@ -257,7 +257,7 @@ def graft(er_tag, nr_tag, known):
         new = t._append(head, struct.pack(f"<{len(keep)}Q", *keep), len(keep))
         t.patches[kind] += range(t.items[new][1], t.items[new][1] + 8 * len(keep), 8)
         struct.pack_into("<Q", t.data, field, new)
-    # noms et numeros d'animation
+    # animation names and numbers
     c, model = er.offsets(CLIP), t.pointers(t.pointer(er.lists["animationNames"]))[0]
     folder = er.anims[0][:er.anims[0].index("a000\\")]
     for i in fix.clips:
@@ -268,7 +268,7 @@ def graft(er_tag, nr_tag, known):
         struct.pack_into("<h", t.data, t.at(i, c["animationInternalId"]), fix.anim[clip])
     assert len(fix.anim) == len(er.anims) + len(fix.new_anims) < 1 << 15
     if fix.new_anims: t.extend(er.lists["animationNames"], [t.string(n, model) for n in fix.new_anims])
-    # evenements et variables nouveaux
+    # new events and variables
     od, me = er.offsets(DATA), t.objects(DATA)[0]
     if fix.new_events:
         t.extend(er.lists["eventNames"], [t.string(n, model) for n in fix.new_events])
@@ -286,7 +286,7 @@ def graft(er_tag, nr_tag, known):
         src = nr.t.pointer(nr.t.at(a, ov)); size = nr.t.size(nr.t.items[src][0] & 0xFFFFFF)
         assert nr.t.items[src][2] == len(nr.vars) and t.items[t.pointer(t.at(b, ov))][2] == len(er.vars)
         add_rows(t, t.at(b, ov), rows(nr.t.at(src), size), len(fix.new_vars))
-    if empty: report.append("sans animation : " + ", ".join(empty))
-    report.append(f"{len(fix.clips)} clips, {len(fix.new_anims)} animations, {len(fix.new_events)} evenements, {len(fix.new_vars)} variables ; "
-                  f"{len(fix.dropped)} animations sans equivalent laissees de cote")
+    if empty: report.append("without animation: " + ", ".join(empty))
+    report.append(f"{len(fix.clips)} clips, {len(fix.new_anims)} animations, {len(fix.new_events)} events, {len(fix.new_vars)} variables; "
+                  f"{len(fix.dropped)} animations without an equivalent left out")
     return report, fix

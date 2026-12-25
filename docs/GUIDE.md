@@ -1,6 +1,6 @@
 # Guide: where to find everything
 
-*[Version française](SOLUCE.fr.md)* · [Back to the overview](../README.md)
+*[Version française](GUIDE.fr.md)* · [Back to the overview](../README.md)
 
 What the mod adds to Elden Ring, where to get it and how to use it. The rest of the game is unchanged: original items, bosses, quests and
 merchants are in their usual places.

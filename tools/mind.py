@@ -1,24 +1,24 @@
-"""Scripts d'intelligence des creatures : Lua 5.0 compile. Juste ce qu'il faut pour en changer les nombres et le numero de but.
+"""Mind scripts of the creatures: compiled Lua 5.0. Just enough to change their numbers and goal number.
 
-Un script demande son numero de but a une variable de goal_list.lua, qui ne connait que ceux d'Elden Ring : la lecture de cette variable
-devient ici un nombre.
+A script gets its goal number from a variable of goal_list.lua, which only knows Elden Ring's: reading that variable
+becomes a number here.
 """
 import struct
 
-HEADER = b"\x1bLua\x50\x01\x04\x08\x04\x06\x08\x09\x09\x08"         # petit-boutiste, entiers de 4, tailles de 8, nombres de 8 octets
+HEADER = b"\x1bLua\x50\x01\x04\x08\x04\x06\x08\x09\x09\x08"         # little endian, 4-byte integers, 8-byte sizes, 8-byte numbers
 LOADK, GETGLOBAL = 1, 5
 
 def walk(d, p, out):
-    """Une fonction a partir de la position `p` : ajoute a `out` ((debut, fin, constantes [(debut, fin, valeur)]), debut du code, instructions).
-    Rend la fin."""
+    """A function starting at position `p`: adds to `out` ((start, end, constants [(start, end, value)]), start of the code, instructions).
+    Returns the end."""
     u = lambda f, p: struct.unpack_from("<" + f, d, p)[0]
     text = lambda p: p + 8 + u("Q", p)
-    p = text(p) + 4 + 4                                            # nom du fichier, ligne, quatre octets
-    p += 4 + 4 * u("i", p)                                         # lignes
+    p = text(p) + 4 + 4                                            # file name, line, four bytes
+    p += 4 + 4 * u("i", p)                                         # lines
     n = u("i", p); p += 4
-    for _ in range(n): p = text(p) + 8                              # variables locales
+    for _ in range(n): p = text(p) + 8                              # local variables
     n = u("i", p); p += 4
-    for _ in range(n): p = text(p)                                  # variables captees
+    for _ in range(n): p = text(p)                                  # captured variables
     head = p; n = u("i", p); p += 4; ks = []
     for _ in range(n):
         kind = d[p]; end = {0: lambda: p + 1, 3: lambda: p + 9, 4: lambda: text(p + 1)}[kind]()
@@ -29,7 +29,7 @@ def walk(d, p, out):
     return p + 4 + 4 * n
 
 def patch(d, numbers, names):
-    """`numbers` : {nombre: nouveau} ; `names` : {variable: nombre qui la remplace}."""
+    """`numbers`: {number: new one}; `names`: {variable: number that replaces it}."""
     assert d.startswith(HEADER); fs, d = [], bytearray(d); start = len(HEADER) + 8
     assert walk(d, start, fs) == len(d)
     edits, seen = [], set(); number = lambda v: b"\x03" + struct.pack("<d", v)

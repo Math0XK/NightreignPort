@@ -1,13 +1,13 @@
-//! Pouvoirs que le moteur de Nightreign calcule lui-meme et qu'Elden Ring ignore : l'Analyse de l'Erudit, les marques de sang de l'Anachorete,
-//! la Communion et la Repetition de la Duchesse.
+//! Powers that Nightreign's engine computes itself and Elden Ring ignores: the Scholar's Analyse, the Recluse's blood marks,
+//! Communion and the Duchess's Restage.
 //!
-//! En cooperation, chaque ordinateur refait ces calculs pour tous les heros, d'apres leurs gestes : rien n'est envoye, et chacun ne soigne que
-//! son propre heros.
+//! In co-op, each computer redoes these computations for every hero, from their moves: nothing is sent, and each one only heals
+//! its own hero.
 use super::*;
 use allies::{apart, crossing, foe, girth, moves, place, session};
 use std::time::Duration;
 
-/// Donne un effet a un personnage : (personnage, numero, sans prevenir les autres ordinateurs). Chacun le fait deja de son cote.
+/// Gives an effect to a character: (character, number, without telling the other computers). Each one already does it on its side.
 pub static GIVE: AtomicUsize = AtomicUsize::new(0);
 pub unsafe fn affect(c: *mut u8, id: i32) {
     let f = GIVE.load(Relaxed); if f == 0 || worn(c, |e| e == id).is_some() { return }
@@ -16,13 +16,13 @@ pub unsafe fn affect(c: *mut u8, id: i32) {
 unsafe fn cure(c: *mut u8, id: i32) { relics::remove(c, id); }
 unsafe fn heal(c: *mut u8, percent: i32) { if let Some(h) = vitality(c) { let full = *h.add(1); if *h > 0 { *h = (*h + (full * percent / 100).max(1)).min(full) } } }
 
-// ---- Anachorete et Erudit : frapper un ennemi marque soigne -----------------------------------------------------------
-const BLOOD: i32 = 706100;                                    // marque de sang
-const GAIN: [i32; 2] = [706110, 706120];                      // eclat rouge ; vingt points de concentration
-const BOND: i32 = 708110;                                     // heros lies par la Communion
-const REST: f32 = 0.2;                                        // deux soins ne peuvent se suivre de plus pres
+// ---- Recluse and Scholar: hitting a marked enemy heals -----------------------------------------------------------
+const BLOOD: i32 = 706100;                                    // blood mark
+const GAIN: [i32; 2] = [706110, 706120];                      // red flash; twenty focus points
+const BOND: i32 = 708110;                                     // heroes linked by Communion
+const REST: f32 = 0.2;                                        // two heals cannot follow each other any closer
 static CURED: Mutex<Option<Instant>> = Mutex::new(None);
-/// `foe` vient de perdre de la vie sous un coup du heros de cet ordinateur, ou de son esprit.
+/// `foe` just lost health to a hit from this computer's hero, or their spirit.
 pub unsafe fn struck(me: *mut u8, foe: *mut u8) {
     if worn(foe, |e| e == WEAK).is_some() { cure(foe, WEAK); affect(foe, SHATTER) }
     let blood = worn(foe, |e| e == BLOOD).is_some(); let bond = worn(foe, |e| e == LINKED).is_some() && worn(me, |e| e == BOND).is_some(); if !blood && !bond { return }
@@ -30,8 +30,8 @@ pub unsafe fn struck(me: *mut u8, foe: *mut u8) {
     if blood { heal(me, 3); for e in GAIN { affect(me, e) } }
     if bond { heal(me, 3) }
 }
-/// Chant du sang : l'Anachorete paie de sa vie, sans jamais en mourir, et marque les ennemis proches.
-const PRICE: i32 = 15;                                        // pour cent de sa vie
+/// Soulblood Song: the Recluse pays with her health, without ever dying from it, and marks nearby enemies.
+const PRICE: i32 = 15;                                        // percent of her health
 unsafe fn song(me: *mut u8) {
     let ult = |n: i32, _: i32| (660000..661000).contains(&n);
     for hero in session().into_iter().chain([me]) {
@@ -41,16 +41,16 @@ unsafe fn song(me: *mut u8) {
     }
 }
 
-// ---- Erudit : l'Analyse ---------------------------------------------------------------------------------------------
-/// Tant qu'il observe, un cadran se remplit pour chaque personnage qu'il voit, plus vite de pres. Le resultat depend du cadran : l'ennemi attaque
-/// moins fort, puis, cadran plein, devient vulnerable au prochain coup ; pour les siens, endurance, puis un instant sans degats.
-const LOW: i32 = 708000; const HIGH: i32 = 708010;            // attaque affaiblie : cadran a moins, a plus de la moitie
-const WEAK: i32 = 708020; const SHATTER: i32 = 708021;        // cadran plein : le prochain coup fait bien plus mal
+// ---- Scholar: Analyse ---------------------------------------------------------------------------------------------
+/// While they observe, a dial fills up for each character they see, faster from up close. The result depends on the dial: the enemy hits
+/// less hard, then, dial full, becomes vulnerable to the next hit; for their own side, stamina, then an instant without damage.
+const LOW: i32 = 708000; const HIGH: i32 = 708010;            // weakened attack: dial under, over half
+const WEAK: i32 = 708020; const SHATTER: i32 = 708021;        // full dial: the next hit hurts much more
 const AID: [i32; 3] = [708031, 708041, 708050];
 struct Study { seen: Instant, at: (i32, f32), dials: HashMap<usize, f32> }
 static STUDY: Mutex<Option<HashMap<usize, Study>>> = Mutex::new(None);
 fn pace(far: f32) -> f32 { if far < 6.0 { 1.0 / 2.0 } else if far < 14.0 { 1.0 / 3.5 } else { 1.0 / 6.0 } }
-/// `c` est-il devant `hero`, a portee de vue, sans mur entre eux ? Rend sa distance.
+/// Is `c` in front of `hero`, within sight, with no wall between them? Returns its distance.
 unsafe fn sees(hero: *mut u8, c: *mut u8) -> Option<f32> {
     let (p, q, b) = (place(hero)?, chest(c)?, physics(hero)?); let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]); let flat = x.hypot(z);
     if flat > 25.0 + girth(c).1 || (x * dx + z * dz) < 0.64 * flat { return None }
@@ -61,7 +61,7 @@ unsafe fn study(me: *mut u8, dt: f32) {
     let Ok(mut all) = STUDY.lock() else { return }; let all = all.get_or_insert_with(HashMap::new); let heroes: Vec<_> = session().into_iter().chain([me]).collect();
     all.retain(|h, _| heroes.contains(&(*h as *mut u8)));
     for &hero in &heroes {
-        // la vue est ouverte : l'un de ces gestes avance
+        // the view is open: one of these moves is progressing
         if let Some((n, _, _, t)) = moves(hero).into_iter().find(|m| (581000..581004).contains(&m.0)) {
             let s = all.entry(hero as usize).or_insert_with(|| Study { seen: Instant::now() - Duration::from_secs(9), at: (n, t), dials: HashMap::new() });
             if s.at != (n, t) { if s.seen.elapsed().as_secs_f32() > 1.0 { s.dials.clear() } s.at = (n, t); s.seen = Instant::now() }
@@ -86,33 +86,33 @@ unsafe fn study(me: *mut u8, dt: f32) {
         }
     }
 }
-/// Cadrans a dessiner : place a l'ecran et remplissage, du heros de cet ordinateur.
+/// Dials to draw: position on screen and filling, of this computer's hero.
 pub unsafe fn dials() -> Vec<([f32; 3], f32, usize)> {
     let (Ok(all), Some(me)) = (STUDY.try_lock(), player()) else { return vec![] }; let Some(s) = all.as_ref().and_then(|a| a.get(&(me as usize))) else { return vec![] };
     if s.seen.elapsed().as_secs_f32() > 0.25 { return vec![] }
     crowd().into_iter().filter_map(|c| Some((chest(c)?, *s.dials.get(&(c as usize))?, c as usize))).collect()
 }
 
-// ---- Duchesse : la Repetition -----------------------------------------------------------------------------------------
-/// Ce qu'un ennemi a subi en un instant : vie, posture, et les sept jauges d'etat (poison, putrefaction, saignement, mort, gel, sommeil, folie).
+// ---- Duchess: Restage -----------------------------------------------------------------------------------------
+/// What an enemy took in an instant: health, poise, and the seven status gauges (poison, rot, bleed, death, frost, sleep, madness).
 #[derive(Clone, Copy)]
 pub struct Hurt { pub at: Instant, pub life: i32, pub poise: f32, pub build: [i32; 7] }
-/// Posture et jauges d'etat d'un personnage : elles descendent de leur maximum vers zero.
+/// Poise and status gauges of a character: they go down from their maximum to zero.
 pub unsafe fn state(c: *mut u8) -> (f32, [i32; 7]) {
     let all = *(c.add(0x190) as *const *const *const u8); let (poise, resist) = (*all.add(8), *all.add(4));
     (if poise.is_null() { 0.0 } else { (poise.add(0x10) as *const f32).read_unaligned() }, if resist.is_null() { [0; 7] } else { (resist.add(0x10) as *const [i32; 7]).read_unaligned() })
 }
 struct Echo { due: Instant, who: usize, hurt: Hurt, share: f32, floor: i32 }
 static ECHOES: Mutex<Vec<Echo>> = Mutex::new(vec![]);
-pub const SPAN: (f32, f32) = (0.35, 1.2);                         // les trois secondes passees se rejouent en 1,2 s, comme le geste
-const FLASH: i32 = 9700681;                                   // eclat d'un coup rejoue
-/// Prevoit de rejouer `past`, dans l'ordre et au rythme ou les coups ont ete portes.
+pub const SPAN: (f32, f32) = (0.35, 1.2);                         // the last three seconds replay in 1.2 s, like the move
+const FLASH: i32 = 9700681;                                   // flash of a replayed hit
+/// Plans to replay `past`, in the order and at the pace the hits were landed.
 pub fn echo(who: usize, past: &[Hurt], share: f32, floor: i32) {
     let (Ok(mut all), Some(first)) = (ECHOES.lock(), past.iter().map(|h| h.at).min()) else { return }; let now = Instant::now();
     let long = now.duration_since(first).as_secs_f32().max(0.1);
     for h in past { let when = SPAN.0 + SPAN.1 * h.at.duration_since(first).as_secs_f32() / long; all.push(Echo { due: now + Duration::from_secs_f32(when), who, hurt: *h, share, floor }) }
 }
-/// Porte les coups arrives a leur heure. `known` recoit ce qui a ete inflige : une Repetition ne se repete pas elle-meme.
+/// Lands the hits that are due. `known` receives what was dealt: a Restage does not repeat itself.
 pub unsafe fn echoes(mut known: impl FnMut(usize, i32)) {
     let due: Vec<Echo> = { let Ok(mut all) = ECHOES.lock() else { return }; if all.is_empty() { return } let now = Instant::now(); let (go, stay) = all.drain(..).partition(|e| e.due <= now); *all = stay; go };
     if due.is_empty() { return } let present = crowd();
@@ -126,5 +126,5 @@ pub unsafe fn echoes(mut known: impl FnMut(usize, i32)) {
     }
 }
 
-/// A chaque image du joueur de cet ordinateur.
+/// At every frame of this computer's player.
 pub unsafe fn tick(dt: f32) { let Some(me) = player() else { return }; song(me); study(me, dt) }

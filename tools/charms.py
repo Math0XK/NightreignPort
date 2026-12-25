@@ -1,9 +1,9 @@
-"""Ajoute a l'ecran d'equipement d'Elden Ring une rangee de trois reliques : celles que garde le reliquaire.
+"""Adds a row of three relics to Elden Ring's equipment screen: the ones kept by the grail.
 
-  python tools/charms.py "<Game d'Elden Ring>" <racine du projet>
+  python tools/charms.py "<Elden Ring's Game folder>" <project root>
 
-Rien ne se voit tant que la DLL (native/src/hud.rs) ne le demande pas : sans reliquaire, l'ecran reste celui du jeu. Quand il est possede,
-elle resserre la grille, descend les deux rangees d'objets et montre celle-ci a leur place.
+Nothing shows until the DLL (native/src/hud.rs) asks for it: without the grail, the screen stays the game's own. When it is owned,
+the DLL tightens the grid, moves the two rows of items down and shows this one in their place.
 """
 import struct, sys
 from pathlib import Path
@@ -12,13 +12,13 @@ from hud import FIRST, SPRITE, frames, matrix, place, read_place, rect, show, ta
 from relics import ICONS, VESSEL_ICON
 
 GFX = "menu/02_010_equiptop.gfx"
-FRONT, BACK, CELL = 60, 46, 45                    # ItemList (contenu des cases), BackItemList (cases), case d'un talisman
-ROW, COLUMNS = 212.4, (-204.35, -84.7, 34.95, 154.6)              # hauteur de la premiere rangee d'objets, milieu des colonnes
-LOW = (*range(47, 66, 2), *range(81, 91))         # cases et dessins des deux rangees d'objets
-SIZE = 0.62                                       # taille des images d'objets dans une case
+FRONT, BACK, CELL = 60, 46, 45                    # ItemList (content of the slots), BackItemList (slots), slot of a talisman
+ROW, COLUMNS = 212.4, (-204.35, -84.7, 34.95, 154.6)              # height of the first row of items, middle of the columns
+LOW = (*range(47, 66, 2), *range(81, 91))         # slots and drawings of the two rows of items
+SIZE = 0.62                                       # size of the item images in a slot
 
 def icons(er):
-    """Images de tous les talismans, dans l'ordre des numeros : la DLL retrouve ainsi chacune par son rang."""
+    """Images of all the talismans, in the order of their numbers: this way the DLL finds each one by its rank."""
     files = reg.read(er / "regulation.bin", "er")[2]; t = reg.table(next(f[2] for f in files if f[1].endswith("EquipParamAccessory.param")))
     return sorted(({struct.unpack_from("<H", r, 38)[0] for r in t.values()} | set(ICONS)) - {0})
 
@@ -30,7 +30,7 @@ def screen(d, names):
         extra.extend(tag(1009, struct.pack("<IHHH", i, 13, 160, 160) + bytes([len(name)]) + name + bytes([len(name) + 4]) + name + b".tga")); return i
     sprite = lambda states: add(SPRITE, show(states)[2:])
     def content(states):
-        """Contenu des cases : le reliquaire lui-meme, puis trois reliques dont l'image 2 + rang est celle a montrer."""
+        """Content of the slots: the grail itself, then three relics whose image 2 + rank is the one to show."""
         at = lambda x: matrix(SIZE, SIZE, x - 82 * SIZE, ROW + 3.5 - 80 * SIZE); draw = lambda i: {1: place(1, i, matrix(1, 1, 0, 0), image=True)}
         slot = sprite([{}, *(draw(image(n)) for n in names)]); vessel = sprite([draw(image(VESSEL_ICON))])
         row = {1: place(1, vessel, at(COLUMNS[0])), **{k + 2: place(k + 2, slot, at(COLUMNS[k + 1]), f"Slot_{k}") for k in range(3)}}
@@ -54,6 +54,6 @@ def screen(d, names):
 def main():
     er, root = Path(sys.argv[1]), Path(sys.argv[2]); names = icons(er)
     out = screen((root / "_work/er" / GFX).read_bytes(), names); (root / "mod" / GFX).write_bytes(out)
-    print(f"equipement : {len(names)} images, {len(out)} octets")
+    print(f"equipment: {len(names)} images, {len(out)} bytes")
 
 if __name__ == "__main__": main()
