@@ -44,8 +44,9 @@ Particular points:
 
 ## D. Relics
 - [ ] D1. The merchants of the four tiers sell ten relics each, at the prices of the guide.
-- [ ] D2. The Grail keeps three relics once taken off, shows them on the equipment screen, and a fourth replaces the oldest.
-- [ ] D3. Using it with no relic on empties it.
+- [ ] D2. On the equipment screen, the Grail's three slots take relics, one by one; the title says "Relic 1" to "Relic 3". Replacing, taking off
+  and moving one all work, with the keyboard, the controller and the mouse.
+- [ ] D3. The list of a talisman slot shows no relic, and the list of a Grail slot shows nothing else. Everything is still there after a reload.
 - [ ] D4. A relic of another character does nothing.
 
 ## E. Languages

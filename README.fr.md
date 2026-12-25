@@ -123,7 +123,7 @@ Un dernier est là pour le plaisir, et chacun le choisit : `nightreign_title_mus
 | Fossoyeuse (Undertaker) | Transe | Malédiction abjecte | Confluence |
 
 ### Reliques
-Chaque personnage a quatre de ses reliques de Nightreign, vendues comme talismans. Une relique n'agit que pour son personnage. Plus elle est
+Chaque personnage a quatre de ses reliques de Nightreign, vendues par des marchands. Une relique n'agit que pour son personnage. Plus elle est
 forte, plus son marchand est loin ; la plus forte a pour la plupart des personnages un malus, comme dans Nightreign.
 
 | Palier | Marchand | Prix |
@@ -135,11 +135,9 @@ forte, plus son marchand est loin ; la plus forte a pour la plupart des personna
 
 **La liste des 40 reliques, le chemin vers chaque marchand et le mode d'emploi du Graal sont dans la [soluce](docs/GUIDE.fr.md).**
 
-**Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de reliques, sur une rangée à part dans l'écran
-d'équipement : les quatre emplacements de talismans restent libres. Porter les reliques à garder, utiliser le Graal, puis porter autre chose.
-Le Graal garde les effets de trois reliques au plus (la plus ancienne part la première) et sa description les énumère. Il ne prend jamais les
-talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est noté par nom de personnage dans
-`natives/Nightfarer/vessels.txt`.
+**Graal sacré de l'Arbre-Monde** (1 000 runes, marchand Kalé, église d'Elleh) : donne trois emplacements de reliques, sur une rangée à part dans
+l'écran d'équipement. Les reliques s'y équipent et s'y retirent comme le reste ; les emplacements de talismans ne les acceptent pas et restent
+libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans `natives/Nightfarer/vessels.txt`.
 
 ### Bon à savoir
 - **Rôdeur** : une fois par repos, un coup mortel déclenche sa vraie esquive de Nightreign, et il garde la vie qu'il avait.
@@ -171,7 +169,7 @@ talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est
   la marque d'Œil perçant frappée à plusieurs, la Communion de l'Érudit, les esprits de la Revenante vus par un allié, un allié sur la stèle.
 
 ## Écarts connus avec Nightreign
-- Les reliques s'achètent et se portent comme des talismans ; leurs marchands et leurs prix sont choisis pour l'équilibre.
+- Les marchands de reliques et leurs prix sont choisis pour l'équilibre.
 - Les corrections de la 0.1.1 et les ajouts suivants n'ont pas encore été joués en coop (voir plus haut ce qu'il faut regarder).
 - Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont : limites choisies.
 - En coop, deux effets sont simplifiés, faute de pouvoir montrer un personnage de plus sur chaque ordinateur : la Nécromancie appelle un

@@ -19,7 +19,8 @@ In co-op, every player must have the same version.
 - The ultimate gauge fills with the damage you deal.
 - Scholar: Analyse has its own view and dials; during Communion each blow on a linked enemy heals.
 - Recluse: Soulblood Song costs her health and marks enemies; hitting them gives back health and FP.
-- The Grail's description says how many relics it keeps, which one leaves and how to empty it, in all 15 languages.
+- Relics are equipped in the Grail's three slots, straight from the equipment screen. Talisman slots no longer accept them, and the Grail no longer
+  has to be used. Relics worn as talismans move to the Grail when that screen opens. Item description rewritten in all 15 languages.
 - Everything shown by the installer, the launcher and the log is in English. The installer names the exact command when a Python module is missing.
 
 ### Fixed
