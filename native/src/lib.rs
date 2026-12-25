@@ -555,11 +555,12 @@ unsafe fn hoist() -> i32 {
 }
 
 /// Harmless falls. Elden Ring kills in mid-air whoever falls for about a second with no ground nearby (timer of the fall module).
-/// It restarts from zero as long as there is ground below. Distant ground may not be loaded yet: with no visible ground, the timer is
-/// only handed back to the game after six seconds. The game's chasms have their own death zones, which remain.
+/// It restarts from zero as long as there is ground below. Distant ground may not be loaded yet: with no visible ground, death only comes
+/// after ABYSSAL seconds, and then at once. The game's chasms have their own death zones, which remain.
 /// On landing, it also kills beyond twenty meters, whatever effect is carried. It measures from the height where the foot left the ground
 /// (physics module, +0x154): that point follows the fall, DROP meters away at most.
 const DROP: f32 = 17.0;
+const ABYSSAL: f32 = 2.5;
 static ABYSS: Mutex<Option<(Instant, Instant)>> = Mutex::new(None);              // start and last frame without visible ground
 unsafe fn float() -> i32 {
     let (Ok(mut abyss), Some(p), Some((V4([x, y, z, _]), ..))) = (ABYSS.lock(), player(), stance()) else { return 0 };
@@ -568,7 +569,7 @@ unsafe fn float() -> i32 {
     let timer = fall.add(0x18) as *mut f32; if *timer <= 0.0 { return 0 }
     if hit([x, y + 0.5, z], [0.0, -300.0, 0.0]) { *abyss = None; *timer = 0.0; return 1 }
     let now = Instant::now(); let start = abyss.filter(|a| a.1.elapsed().as_secs_f32() < 0.5).map_or(now, |a| a.0); *abyss = Some((start, now));
-    if start.elapsed().as_secs_f32() < 6.0 { *timer = 0.0; 1 } else { 0 }
+    if start.elapsed().as_secs_f32() < ABYSSAL { *timer = 0.0; 1 } else { *timer = timer.read().max(2.0); 0 }
 }
 
 /// Direction of the wall hit, in degrees from the gaze (0 ahead, 90 to the right), or 999.
