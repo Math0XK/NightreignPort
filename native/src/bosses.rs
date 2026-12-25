@@ -67,6 +67,9 @@ const HEALTH: i32 = 9_700_780;                                // +k: health x (1
 /// What Seamless Co-op adds to bosses for each other player: health, posture (percent). Its own defaults if its settings are missing.
 static ADDED: [AtomicI32; 2] = [AtomicI32::new(100), AtomicI32::new(20)];
 pub static PLAYERS: AtomicI32 = AtomicI32::new(0);            // trial version: number of players to pretend
+/// `x` players; from 10 up, x - 10 of them, as if Seamless Co-op added no health.
+#[cfg(feature = "trial")]
+pub fn pretend(x: i32) { if x >= 10 { ADDED[0].store(0, Relaxed) } PLAYERS.store(if x >= 10 { x - 10 } else { x }, Relaxed) }
 pub fn read(dir: &std::path::Path) {
     let Ok(text) = fs::read_to_string(dir.join("../SeamlessCoop/ersc_settings.ini")) else { return };
     for line in text.lines() {                                // these two lines only

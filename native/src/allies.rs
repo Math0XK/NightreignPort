@@ -86,7 +86,7 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         99 => { let far = |c: *mut u8| place(c).map_or(1e9, |p| apart(p, at)); let mut all: Vec<_> = crowd().into_iter().filter(|c| Some(*c) != player() && ((c.add(0x60) as *const i32).read_unaligned() - _x).abs() < 64).collect();       // the script's numbers are rounded
                 all.sort_by(|a, b| far(*a).total_cmp(&far(*b))); FAKE.store(all.first().map_or(0, |c| *c as usize), Relaxed); all.len() as i32 }
         #[cfg(feature = "trial")]
-        96 => { bosses::PLAYERS.store(_x, Relaxed); 1 }                                                  // pretend to be that many players
+        96 => { bosses::pretend(_x); 1 }                                                  // pretend to be that many players
         #[cfg(feature = "trial")]
         95 => crowd().into_iter().filter(|c| foe(*c) && bosses::boss(*c)).min_by_key(|c| place(*c).map_or(i32::MAX, |p| (apart(p, at) * 100.0) as i32))      // the nearest boss: health, or the effect of a range it wears
             .map_or(-1, |c| if _x == 0 { vitality(c).map_or(0, |h| *h.add(1)) } else if _x == 1 { vitality(c).map_or(0, |h| *h) } else { worn(c, |e| (_x.._x + 20).contains(&e)).map_or(0, |e| e.1) }),
