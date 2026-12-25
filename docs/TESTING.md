@@ -28,15 +28,15 @@ Do these seven checks for Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, 
 - [ ] B7. Passive ability: works as in the [guide](GUIDE.md).
 
 Particular points:
-- [ ] B8. Revenant: Helen, Frederick and Sebastian come, attack, leave; a killed enemy sometimes rises.
-- [ ] B9. Duchess: the phantom replays her moves, also after a weapon change and two-handed.
-- [ ] B10. Scholar: L2 weakens an enemy, R2 helps allies, the skill closes the view.
+- [ ] B8. Revenant: Helen, Frederick and Sebastian come, attack, leave; the box of one that fell turns grey and keeps its own portrait; a killed enemy sometimes rises.
+- [ ] B9. Duchess: Restage shows a phantom of the enemies hit, which go through their last seconds again; during Finale, enemies no longer turn to her.
+- [ ] B10. Scholar: in Analyse's view, the hero walks, faces the locked target and its dial does not flicker; L2 weakens an enemy, R2 helps allies, dodging closes it.
 - [ ] B11. Recluse: heavy attack casts the second spell, on foot, on horseback, and with the staff held in both hands.
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
 
 ## C. Rules shared by all
 - [ ] C1. Sprint with the left stick; it stops with a second click or when stopping.
-- [ ] C2. Climb a ledge, run up a wall, fall from high ground without damage. *(checked)*
+- [ ] C2. Climb a low, a middle and a high ledge: the hero hangs, then pulls themselves up without a jump. Run up a wall, fall from high ground without damage.
 - [ ] C3. Bottomless pits still kill.
 - [ ] C4. Travel, die and load a save: the hero always stands on the ground. *(checked)*
 - [ ] C5. Critical hit on an enemy while a spirit hits it: its health drops and the move ends normally. *(checked on soldiers, not on a boss)*
@@ -63,6 +63,7 @@ Particular points:
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
 - [ ] G2. A downed hero is revived by an ally's blows; heavy attacks go twice as fast; an ultimate is enough.
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
+- [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.
 - [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds.
 - [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.

@@ -146,16 +146,17 @@ talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est
 - **Grappin du Rôdeur** : il attire les petits ennemis, et emmène le Rôdeur vers ceux qui sont trop gros, si la voie est libre.
 - **Œil perçant** : flèches illimitées, tirs rapides en visée verrouillée. Sa marque est la croix rouge ; elle retient les dégâts reçus, puis
   se brise. Son ultime frappe deux fois.
-- **Duchesse** : Répétition inflige de nouveau la moitié de ce que les ennemis à moins de 6 m ont perdu depuis trois secondes, quel qu'en
-  soit l'auteur, pendant qu'un fantôme rejoue ses derniers gestes. Le Grand final la cache aux ennemis, elle et ses alliés, pendant 15 s.
+- **Duchesse** : Répétition inflige de nouveau la moitié de ce que les ennemis à moins de 15 m ont perdu depuis trois secondes, quel qu'en
+  soit l'auteur : un fantôme de chaque ennemi touché revit ses dernières secondes pendant que les coups retombent. Le Grand final la cache aux
+  ennemis, elle et ses alliés, pendant 15 s : on ne les voit plus et on ne les entend plus.
 - **Forban** : la stèle reste 20 s, on peut monter dessus.
 - **Revenante** : la compétence sort la lyre, puis R1 appelle Helen, R2 Frederick et L1 Sebastian ; la même touche, ou L2, renvoie l'esprit. Rangés, ils se soignent lentement, et entièrement à un repos. Ils essaient de la relever quand elle est
   à terre. Un ennemi qu'elle tue peut se relever et se battre pour elle un moment. Son ultime rend ses alliés proches immortels et relève
   d'un coup ceux qui sont à terre (30 m).
 - **Anachorète** : l'Aria sanglante lui coûte de la vie, jamais toute, et marque les ennemis autour d'elle ; les frapper rend vie et PC.
 - **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture.
-- **Érudit** : Analyse ouvre une vue à part : la gâchette gauche (L2) affaiblit l'ennemi visé, la droite (R2) aide les alliés, la compétence
-  la referme. Pendant la Communion, chaque coup sur un ennemi lié soigne aussi. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
+- **Érudit** : Analyse ouvre une vue à part : la gâchette gauche (L2) affaiblit l'ennemi visé, la droite (R2) aide les alliés, une esquive
+  la referme. Plus la cible est observée, plus l'effet est fort. Pendant la Communion, chaque coup sur un ennemi lié soigne aussi. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
   zéro à chaque lancement du jeu.
 - **Fossoyeuse** : transe de 8 s ; avec la jauge pleine, tenir la compétence puis presser la gâchette droite donne une transe améliorée de
   15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 4 s (45 m), sans vider sa jauge.
@@ -174,7 +175,8 @@ talismans d'Elden Ring. L'utiliser sans relique portée le vide. Son contenu est
 - Les corrections de la 0.1.1 et les ajouts suivants n'ont pas encore été joués en coop (voir plus haut ce qu'il faut regarder).
 - Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont : limites choisies.
 - En coop, deux effets sont simplifiés, faute de pouvoir montrer un personnage de plus sur chaque ordinateur : la Nécromancie appelle un
-  spectre au lieu de relever l'ennemi lui-même, et Répétition n'a pas de fantôme (ses dégâts sont les mêmes).
+  spectre au lieu de relever l'ennemi lui-même, et Répétition n'a pas de fantôme (ses dégâts sont les mêmes). Même seul, les
+  humains (les ennemis qui portent des tenues) n'en ont pas, et il y en a au plus trois pour une même sorte d'ennemi.
 - La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,
   celles de Nightreign n'ont pas été trouvées dans ses données.
 - La forme de bête dure 25 s (durée choisie, celle de Nightreign n'a pas été trouvée). Un nouvel ultime, ou L2, y met fin.

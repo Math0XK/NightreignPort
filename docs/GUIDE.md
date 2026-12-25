@@ -203,13 +203,14 @@ slowly while they are away, and fully when you rest.
 | L2, or the same button again | send the current spirit home |
 
 ### Scholar: Analyse
-The skill opens a view of its own. Keep a target in the circle: the longer you watch it, the stronger the effect.
+The skill opens a view of its own: the Scholar walks and faces the target you lock on to. Keep a target in sight, up close if you can: its dial
+fills up, and the fuller it is, the stronger the effect. It empties slowly, in about twelve seconds.
 
 | Button | Effect |
 |---|---|
-| L2 | weaken the enemy in sight |
-| R2 | help the allies in sight |
-| skill again | close the view |
+| L2, or the skill again | weaken the enemies observed; with a full dial, the next hit also hurts much more |
+| R2, or the ultimate art's keys | help the allies in sight; with a full dial, also a brief shield: a faint bubble, for a second and a half |
+| dodge or jump | close the view |
 
 ### Recluse: the 14 cocktails
 Elemental attacks leave residues on enemies. The skill absorbs them one by one; after three, the next use casts the cocktail. Order does not
