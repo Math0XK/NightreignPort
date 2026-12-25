@@ -40,6 +40,32 @@ pub unsafe fn crossing(c: *mut u8, key: i32, at: f32, rest: f32, wanted: impl Fn
     seen.insert((c as usize, key), now); Some(n)
 }
 
+/// When each attack lands, read in its animation by tools/hits.py (mod/hits.bin): (number, second it strikes, second it shoots), -1 = never.
+pub static HITS: Mutex<Vec<(u32, f32, f32)>> = Mutex::new(vec![]);
+pub fn learn(raw: &[u8]) -> usize {
+    let word = |b: &[u8]| [b[0], b[1], b[2], b[3]];
+    let list: Vec<_> = raw.chunks_exact(12).map(|r| (u32::from_le_bytes(word(r)), f32::from_le_bytes(word(&r[4..])), f32::from_le_bytes(word(&r[8..])))).collect();
+    let n = list.len(); if let Ok(mut h) = HITS.lock() { *h = list } n
+}
+/// The second an attack strikes (or shoots); without the list, or for a move it does not hold, `usual`.
+fn instant(cat: i32, n: i32, shoots: bool, usual: f32) -> f32 {
+    let Ok(all) = HITS.lock() else { return usual };
+    all.binary_search_by_key(&((cat * 1_000_000 + n) as u32), |h| h.0).map_or(usual, |k| if shoots { all[k].2 } else { all[k].1 })
+}
+/// Is one of `c`'s attacks landing right now, at the instant its animation says? Once per attack.
+static LANDED: Mutex<Option<HashMap<(usize, i32), (i32, f32)>>> = Mutex::new(None);
+unsafe fn landing(c: *mut u8, key: i32, shoots: bool, usual: f32, wanted: impl Fn(i32, i32) -> bool) -> Option<i32> {
+    let (n, _, from, _) = moves(c).into_iter().find(|(n, cat, from, to)| {
+        if !(to > from && to - from < 0.5 && wanted(*n, *cat)) { return false }
+        let at = instant(*cat, *n, shoots, usual); at >= 0.0 && *from <= at.max(0.001) && *to > at.max(0.001)
+    })?;
+    // a move that was cut short stays in the list as it was: the same passage never counts twice
+    let Ok(mut seen) = LANDED.lock() else { return None };
+    (seen.get_or_insert_with(HashMap::new).insert((c as usize, key), (n, from)) != Some((n, from))).then_some(n)
+}
+/// Arrows and spells on their way to a body: (its key, when they arrive).
+static FLIGHTS: Mutex<Vec<(i32, Instant)>> = Mutex::new(vec![]);
+
 const BOWS: [i32; 6] = [44, 45, 46, 50, 51, 272];         // categories of bows and crossbows: they hit from afar
 /// A strong hit (heavy, charged, or jumping heavy attack) revives twice as fast, as in Nightreign.
 fn weight(n: i32) -> i32 { if (30000..45000).contains(&n) && (n % 1000 / 100 == 5 || n / 1000 % 2 == 1 && n % 1000 / 100 == 2) { 2 } else { 1 } }
@@ -50,14 +76,22 @@ pub unsafe fn blows(target: *mut u8, from: &[*mut u8], key: i32) -> i32 {
     for &c in from {
         let (Some(p), Some(b)) = (place(c), physics(c)) else { continue }; let (dx, dz) = facing(b);
         let (x, y, z) = (at[0] - p[0], at[1] - p[1], at[2] - p[2]); let flat = x.hypot(z); let front = if flat < 0.05 { 1.0 } else { (x * dx + z * dz) / flat };
-        let near = y.abs() < 2.5 && (flat < 1.2 || flat < 3.5 && front > 0.5); let aimed = y.abs() < 6.0 && flat < 25.0 && front > 0.97;
+        let near = y.abs() < 2.5 && (flat < 1.2 || flat < 3.5 && front > 0.5);
+        // an arrow: from as far as a downed ally can be aimed at (rescue::extend), straight at them and with nothing in the way
+        let aimed = if flat < 25.0 { y.abs() < 6.0 && front > 0.97 } else { flat < 56.0 && y.abs() < 25.0 && front > 0.995 && !hit([p[0], p[1] + 1.5, p[2]], [x, y - 0.7, z]) };
         let swing = |n: i32, _: i32| (30000..45000).contains(&n) || (510000..526000).contains(&n) || (540000..550000).contains(&n) || (570000..580000).contains(&n);
-        if let Some(k) = near.then(|| crossing(c, 1, 0.3, 0.25, &swing)).flatten() { n += weight(k) }
-        else if aimed && crossing(c, 1, 0.6, 0.25, &|n, cat| (45000..46000).contains(&n) || (30000..45000).contains(&n) && BOWS.contains(&cat)).is_some() { n += 1 }
+        if let Some(k) = near.then(|| landing(c, key + 1, false, 0.3, swing)).flatten() { n += weight(k) }
+        if let Some(k) = aimed.then(|| landing(c, key + 4, true, 0.6, |n, cat| (45000..46000).contains(&n) || (30000..45000).contains(&n) && BOWS.contains(&cat))).flatten() {
+            let speed = if (45000..46000).contains(&k) { 30.0 } else { 60.0 };             // m/s, a spell or an arrow
+            if let Ok(mut f) = FLIGHTS.lock() { f.push((key, Instant::now() + std::time::Duration::from_secs_f32(flat / speed))) }
+        }
         if y.abs() < 6.0 && flat < 25.0 && front > 0.95 && crossing(c, 12, 0.3, 1.0, &|n, _| n == 500005 || n == 505005).is_some() { n += 1 }        // Wylder's claw shot
         if flat < 12.0 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 610012).is_some() { n += 9 }                                   // the Guardian lands
         if flat < 80.0 && front > 0.97 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 620005).is_some() { n += 9 }
-        if flat < 9.0 && crossing(c, 2, 0.6, 2.0, &|n, _| (600000..700000).contains(&n) && !(610000..640000).contains(&n)).is_some() { n += 9 }        // the Duchess's does not strike
+        if flat < 9.0 && landing(c, key + 2, true, 0.6, |n, _| (600000..700000).contains(&n) && !(610000..640000).contains(&n)).is_some() { n += 9 }        // the Duchess's does not strike
+    }
+    if let Ok(mut f) = FLIGHTS.lock() {
+        let now = Instant::now(); f.retain(|(k, due)| { if *k == key && *due <= now { if (now - *due).as_secs_f32() < 1.0 { n += 1 } false } else { true } });
     }
     // the Revenant's spirits revive too: her, and her allies
     for c in crowd() {

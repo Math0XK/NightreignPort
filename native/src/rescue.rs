@@ -16,9 +16,9 @@ pub static LYING: AtomicI32 = AtomicI32::new(0);
 
 /// Is this hero on the ground, waiting for help? The mod leaves them a single health point, but a standing hero may have one too: their last move tells.
 pub unsafe fn down(c: *mut u8) -> bool {
-    if !vitality(c).is_some_and(|h| *h == 1) { return false }
     #[cfg(feature = "trial")]
     if allies::FAKE.load(Relaxed) == c as usize && player() != Some(c) { return LYING.load(Relaxed) != 0 }
+    if !vitality(c).is_some_and(|h| *h == 1) { return false }
     moves(c).into_iter().find_map(|(n, cat, ..)| match (cat, n) {
         (0, 17600..=17660) => Some(false),                    // dies, or gets up
         (0, 18300 | 20500 | 70020 | 70021 | 17002..=17599) => Some(true),
@@ -63,5 +63,26 @@ pub static HOSTILE: AtomicUsize = AtomicUsize::new(0);
 pub unsafe extern "system" fn aimed(from: *mut u8, to: *mut u8) -> i32 {
     let usual = std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut u8) -> i32>(HOSTILE.load(Relaxed))(from, to);
     if usual != 0 || VALUES[2].load(Relaxed) == 0 || player() != Some(from) || !session().contains(&to) { return usual }
-    down(to) as i32
+    let lies = down(to); extend(to, lies); lies as i32
+}
+/// A target can be aimed at from 15 m, plus a bonus written on each of its aim points: 30 to 50 m for many enemies, nothing for a player, who would
+/// then be out of reach of a bow. A downed ally gets one, for as long as they lie there; the same bonus tells from how far the lock-on lets go.
+pub static AIMS: AtomicUsize = AtomicUsize::new(0);           // where the game keeps its list of aim points
+const FARTHER: u8 = 40;
+static EXTENDED: Mutex<Vec<(u64, u8)>> = Mutex::new(vec![]);   // (ally, their own bonus)
+unsafe fn extend(ally: *mut u8, lies: bool) {
+    let Ok(mut known) = EXTENDED.lock() else { return }; let who = allies::mark(ally); let slot = known.iter().position(|k| k.0 == who);
+    if !lies && slot.is_none() || AIMS.load(Relaxed) == 0 { return }
+    let list = *(AIMS.load(Relaxed) as *const *const u8); if list.is_null() { return }
+    let mut p = *(list.add(0x10) as *const *mut u8);
+    for _ in 0..4096 {
+        if p.is_null() { break }
+        if (p.add(0x78) as *const u64).read_unaligned() == who {
+            let bonus = p.add(0x74);
+            if !lies { if *bonus == FARTHER { *bonus = slot.map_or(0, |s| known[s].1) } }
+            else if *bonus < FARTHER { if slot.is_none() && !known.iter().any(|k| k.0 == who) { known.push((who, *bonus)) } *bonus = FARTHER }
+        }
+        p = *(p.add(0x80) as *const *mut u8);
+    }
+    if !lies { known.retain(|k| k.0 != who) }
 }

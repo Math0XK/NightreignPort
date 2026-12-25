@@ -65,6 +65,9 @@ Particular points:
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
 - [ ] G2. A downed hero is revived by an ally's blows; heavy attacks go twice as fast; an ultimate is enough.
 - [ ] G2b. A downed ally can be locked onto; an ally on their feet never can, and the lock ends when they get up.
+- [ ] G2d. A downed ally can be locked onto from far away with a bow (about 50 m), and arrows revive them from there.
+- [ ] G2e. The gauge goes down when the blow lands: try a dagger, a colossal weapon and a bow.
+- [ ] G2f. Let the time run out: the hero dies once and is not downed again before coming back to life.
 - [ ] G2c. Everyone sees the gauge above a downed ally, with the same number of steps; the downed player's controller shakes at each blow.
 - [ ] G2d. A boss is defeated while a hero is down: they get up, with as many runes as the others.
 - [ ] G2e. Quick rest: the host discovers a site of grace, a player joins, and that site still heals the host.

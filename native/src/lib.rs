@@ -730,6 +730,8 @@ unsafe fn divert(call: *mut u8, c: &[u8]) -> bool {
 
 unsafe fn install(dir: PathBuf) {
     let base = GetModuleHandleW(std::ptr::null()); let code = code(base); let mut report = String::new();
+    // natives/Nightfarer holds this DLL, mod the files made from the players' games
+    report += &format!("attacks timed: {}\n", fs::read(dir.join("../../mod/hits.bin")).map_or(0, |raw| allies::learn(&raw)));
     let mut seek = |name: &str, pattern: &str| {
         let r = find(&code, pattern);
         report += &format!("{name}: {}\n", r.map_or("not found".into(), |p| format!("{:x}", p as usize - base as usize))); r
@@ -761,6 +763,7 @@ unsafe fn install(dir: PathBuf) {
     let body = seek("body type", "4D 8B C5 48 8D 54 24 60 48 8D 4C 24 40 E8 ?? ?? ?? ?? 90 4D 8B C4 49 8B D6 48 8B C8 E8");
     // the lock-on goes through all the characters around, and asks whether each one is hostile
     let lock = seek("lock-on", "48 8B D0 49 8B CF E8 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ?? 4D 3B F7 0F 84");
+    if let Some(p) = seek("aim points", "48 8B 05 ?? ?? ?? ?? 48 8B 78 10 48 89 7C 24 48 48 85 FF 0F 84") { rescue::AIMS.store(target(p.add(3)), Relaxed) }
     let own = seek("look", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // the function that tells whether a spirit can be called: it asks if there is already one, then looks at the player's state
     if let Some(p) = seek("player", "E8 ?? ?? ?? ?? 84 C0 75 0B 83 7B 20 00 7D 05 40 32 FF EB 03 40 B7 01 48 8B 05 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 80") {

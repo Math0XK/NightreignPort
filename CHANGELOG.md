@@ -2,7 +2,18 @@
 
 In co-op, every player must have the same version.
 
-## 0.2.3 (not released yet: under validation)
+## 0.3.0 (not released yet: under validation)
+### Changed
+- Wylder: jumping out of the Claw Shot carries him forward, as in Nightreign, instead of straight up.
+- Reviving an ally: the gauge goes down when the blow lands, not when the move starts. The instant is read in each attack's animation; an arrow
+  or a spell counts when it reaches the ally. Drawing a bow no longer counts as a shot.
+- A downed ally can be locked onto from 55 metres instead of 15, and arrows revive from that far.
+
+### Fixed
+- When the time to be revived ran out, the hero was downed again and again with a full gauge. They now die, once.
+- The revive gauge no longer stays in the corner of the screen, nor plays in a loop.
+
+## 0.2.3 (test version, not released)
 ### Added
 - `nightreign_boss_scaling` setting (on by default): in co-op, bosses are at least as tough as in Nightreign for your number of players. The health,
   posture and ailment resistance missing from Seamless Co-op's own scaling are added; where Seamless Co-op is harder, nothing changes.
