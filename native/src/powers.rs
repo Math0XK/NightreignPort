@@ -5,7 +5,7 @@
 //! its own hero.
 use super::*;
 use allies::{apart, crossing, foe, girth, moves, place, session};
-use std::time::Duration;
+use std::{sync::atomic::AtomicBool, time::Duration};
 
 /// Gives an effect to a character: (character, number, without telling the other computers). Each one already does it on its side.
 pub static GIVE: AtomicUsize = AtomicUsize::new(0);
@@ -42,30 +42,45 @@ unsafe fn song(me: *mut u8) {
 }
 
 // ---- Scholar: Analyse ---------------------------------------------------------------------------------------------
-/// While they observe, a dial fills up for each character they see, faster from up close, and it empties slowly once out of sight, view open
-/// or not (Nightreign's PlayerCommonParam and its curve 80). The result depends on the dial: the enemy hits
-/// less hard, then, dial full, becomes vulnerable to the next hit; for their own side, stamina, then an instant without damage.
-const LOW: i32 = 708000; const HIGH: i32 = 708010;            // weakened attack: dial under, over half
+/// While they observe, a dial fills up for each character in the lens. All the values are Nightreign's (PlayerCommonParam, its curves 80
+/// and 81, MenuCommonParam) and so are the rules, read in its code. On firing, every tier reached applies, not only the last one: the enemy hits less
+/// hard, twice so past half a dial, and becomes vulnerable to the next hit once full; for their own side, stamina, then an instant without damage.
+const LOW: i32 = 708000; const HIGH: i32 = 708010;            // weakened attack: any dial, over half
 const WEAK: i32 = 708020; const SHATTER: i32 = 708021;        // full dial: the next hit hurts much more
 const AID: [i32; 3] = [708031, 708041, 708050];
-/// Filling from which a dial counts as full: losing sight of the target for an instant must not deny the last bonus.
-const FULL: f32 = 0.95;
-struct Study { seen: Instant, at: (i32, f32), dials: HashMap<usize, f32> }
+const FULL: f32 = 0.999;
+/// Tier of a dial: 1, 2 from half, 3 once full.
+pub fn tier(full: f32) -> i32 { 1 + (full >= 0.5) as i32 + (full >= FULL) as i32 }
+/// A dial: filling; last time its bearer was in the lens, and at what distance.
+#[derive(Clone, Copy)]
+struct Dial { full: f32, lit: Instant, far: f32 }
+/// `kinds`: the kinds of enemies already analyzed. Each makes every dial start one hundredth higher, up to half.
+struct Study { seen: Instant, at: (i32, f32), dials: HashMap<usize, Dial>, kinds: Vec<i32>, fired: Option<Instant> }
 static STUDY: Mutex<Option<HashMap<usize, Study>>> = Mutex::new(None);
 /// Part of a dial filled per second at this distance, among `seen` characters: twice as fast for one or two.
 fn pace(far: f32, seen: usize) -> f32 {
     let near = if far < 12.0 { 4.0 - far / 4.0 } else if far < 20.0 { 1.0 } else { (1.0 - (far - 20.0) * 0.04).max(0.2) };
     near * if seen < 3 { 0.2 } else { 0.1 }
 }
-const FADING: f32 = 0.08;
-/// The dials of this computer's hero, for the screen: drawn on another thread, which must never wait nor miss a frame.
-static SHOWN: Mutex<Option<(Instant, HashMap<usize, f32>)>> = Mutex::new(None);
-/// Is `c` in front of `hero`, within sight, with no wall between them? Returns its distance.
-unsafe fn sees(hero: *mut u8, c: *mut u8) -> Option<f32> {
-    let (p, q, b) = (place(hero)?, chest(c)?, physics(hero)?); let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]); let flat = x.hypot(z);
-    if flat > 40.0 + girth(c).1 || (x * dx + z * dz) < 0.64 * flat { return None }
+const FADING: f32 = 0.08;                                     // part of a dial lost per second out of the lens, view open or not
+const BLINK: f32 = 0.25;                                      // a target hidden for less than this has not left the lens
+const HOLD: f32 = 0.6;                                        // a dial stays on screen, and counts, this long after its bearer left the lens
+const LENS: f32 = 0.73;                                       // the lens is still there this long after firing
+const RIM: f64 = 620.0;                                       // radius of the lens, on a 1920 x 1080 screen
+/// What the screen draws for one character: who, where, dial (none for an ally), distance, in the lens, just captured.
+#[derive(Clone, Copy)]
+pub struct Seen { pub who: usize, pub at: [f32; 3], pub full: Option<f32>, pub far: f32, pub lit: bool, pub caught: bool }
+/// The lens of this computer's hero, for the screen: drawn on another thread, which must never wait nor miss a frame.
+static SHOWN: Mutex<Option<(Instant, Vec<Seen>)>> = Mutex::new(None);
+/// Does `hero` see `c`, with no wall between them? Returns its distance. For this computer's hero, the camera decides: `c` must be in the lens.
+/// For the others, whose camera is unknown, it is in front of them.
+unsafe fn sees(hero: *mut u8, c: *mut u8, own: bool) -> Option<f32> {
+    let (p, q, b) = (place(hero)?, chest(c)?, physics(hero)?); let (x, z) = (q[0] - p[0], q[2] - p[2]); let flat = x.hypot(z); let wide = girth(c).1;
+    if flat > (if wide > 0.75 { 40.0 } else { 30.0 }) + wide { return None }
+    if own { let (x, y) = hud::aim(q)?; if (x - 960.0).hypot(y - 540.0) > RIM { return None } }
+    else { let (dx, dz) = facing(b); if (x * dx + z * dz) < 0.64 * flat { return None } }
     if RAY.load(Relaxed) != 0 && PHYSICS.load(Relaxed) != 0 && hit([p[0], p[1] + 1.5, p[2]], [x * 0.95, q[1] - p[1] - 1.5, z * 0.95]) { return None }
-    Some((flat - girth(c).1).max(0.0))
+    Some((flat - wide).max(0.0))
 }
 unsafe fn study(me: *mut u8, dt: f32) {
     let Ok(mut all) = STUDY.lock() else { return }; let all = all.get_or_insert_with(HashMap::new); let heroes: Vec<_> = session().into_iter().chain([me]).collect();
@@ -73,37 +88,64 @@ unsafe fn study(me: *mut u8, dt: f32) {
     for &hero in &heroes {
         // the view is open: one of these moves is progressing
         if let Some((n, _, _, t)) = moves(hero).into_iter().find(|m| (581000..581003).contains(&m.0)) {
-            let s = all.entry(hero as usize).or_insert_with(|| Study { seen: Instant::now() - Duration::from_secs(9), at: (n, t), dials: HashMap::new() });
+            let s = all.entry(hero as usize).or_insert_with(|| Study { seen: Instant::now() - Duration::from_secs(9), at: (n, t), dials: HashMap::new(), kinds: vec![], fired: None });
             if s.at != (n, t) { s.at = (n, t); s.seen = Instant::now() }
         }
-        let Some(s) = all.get_mut(&(hero as usize)) else { continue };
-        let open = s.seen.elapsed().as_secs_f32() < 0.2;
+        let Some(s) = all.get_mut(&(hero as usize)) else { continue }; let since = |t: Instant| t.elapsed().as_secs_f32();
+        let fire = crossing(hero, 9, 0.02, 1.0, |n, _| n == 581010); let aid = crossing(hero, 11, 0.02, 1.0, |n, _| n == 581020);
+        let mut crowd = crowd(); for &h in &heroes { if !crowd.contains(&h) { crowd.push(h) } }
+        let open = since(s.seen) < 0.2 && s.fired.map_or(true, |t| since(t) > LENS + 0.2);
         if open || !s.dials.is_empty() {
-            let who: Vec<_> = crowd().into_iter().filter(|c| foe(*c)).chain(heroes.iter().copied().filter(|h| *h != hero)).map(|c| (c, if open { sees(hero, c) } else { None })).collect();
-            let seen = who.iter().filter(|w| w.1.is_some()).count(); let mut now = HashMap::new();
-            for (c, far) in who {
-                let had = *s.dials.get(&(c as usize)).unwrap_or(&0.0);
-                let new = match far { Some(far) => (had + dt * pace(far, seen)).min(1.0), None => had - dt * FADING }; if new > 0.0 { now.insert(c as usize, new); }
+            s.dials.retain(|c, _| crowd.contains(&(*c as *mut u8)) && vitality(*c as *mut u8).is_some_and(|h| *h > 0));
+            let floor = s.kinds.len().min(50) as f32 / 100.0; let now = Instant::now();
+            if open { for &c in crowd.iter().filter(|c| **c != hero && (foe(**c) || heroes.contains(c))) {
+                if let Some(far) = sees(hero, c, hero == me) { let d = s.dials.entry(c as usize).or_insert(Dial { full: floor, lit: now, far }); (d.lit, d.far) = (now, far) }
+            } }
+            let seen = s.dials.values().filter(|d| since(d.lit) < BLINK).count();
+            for d in s.dials.values_mut() {
+                let lit = open && since(d.lit) < BLINK; d.full = (d.full + dt * if lit { pace(d.far, seen) } else { -FADING }).clamp(floor, 1.0);
             }
-            s.dials = now;
+            s.dials.retain(|_, d| d.full > floor || since(d.lit) < HOLD);
         }
-        if hero == me { if let Ok(mut d) = SHOWN.lock() { *d = open.then(|| (Instant::now(), s.dials.clone())) } }
-        if crossing(hero, 9, 0.05, 1.0, |n, _| n == 581010).is_some() {
-            for c in crowd() { let Some(d) = s.dials.get(&(c as usize)) else { continue }; if !foe(c) || *d < 0.05 { continue }
-                affect(c, if *d < 0.5 { LOW } else { HIGH }); if *d >= FULL { cure(c, WEAK); affect(c, WEAK) } }
-            s.dials.clear();
+        let ripe: Vec<_> = s.dials.iter().filter(|(_, d)| since(d.lit) < HOLD).map(|(c, d)| (*c as *mut u8, *d)).collect();
+        if fire.is_some() {
+            for &(c, d) in ripe.iter().filter(|r| foe(r.0)) { for (n, id) in (1..).zip([LOW, HIGH, WEAK]) { if tier(d.full) >= n { cure(c, id); affect(c, id) } } }
         }
-        if crossing(hero, 11, 0.05, 1.0, |n, _| n == 581020).is_some() {
-            let best = s.dials.values().fold(0.0f32, |a, b| a.max(*b)); let near = place(hero).zip(place(me)).is_some_and(|(a, b)| apart(a, b) < 15.0); s.dials.clear();
-            if near { affect(me, AID[0]); if best >= 0.5 { affect(me, AID[1]) } if best >= FULL { affect(me, AID[2]) } }
+        if aid.is_some() {
+            let best = ripe.iter().map(|r| r.1.full).fold(0.0f32, f32::max); let near = place(hero).zip(place(me)).is_some_and(|(a, b)| apart(a, b) < 15.0);
+            if near { for (n, id) in (1..).zip(AID) { if tier(best) >= n { cure(me, id); affect(me, id) } } }
+        }
+        let fired = fire.is_some() || aid.is_some();
+        if hero == me { if let Ok(mut shown) = SHOWN.lock() {
+            let best = ripe.iter().filter(|r| foe(r.0)).max_by(|a, b| a.1.full.total_cmp(&b.1.full)).map(|r| r.0);
+            if open || fired { *shown = Some((Instant::now(), ripe.iter().filter_map(|&(c, d)| Some(Seen { who: c as usize, at: chest(c)?, full: foe(c).then_some(d.full), far: d.far,
+                lit: since(d.lit) < BLINK, caught: fired && foe(c) && (fire.is_some() || best == Some(c)) })).collect())) }
+            else if s.fired.is_some_and(|t| since(t) < LENS) { if let Some((at, all)) = shown.as_mut() { *at = Instant::now(); for d in all { if crowd.contains(&(d.who as *mut u8)) { if let Some(p) = chest(d.who as *mut u8) { d.at = p } } } } }
+            else { *shown = None }
+        } }
+        if fired {
+            for kind in ripe.iter().filter(|r| foe(r.0)).map(|r| (r.0.add(0x60) as *const i32).read_unaligned() / 10_000) { if !s.kinds.contains(&kind) { s.kinds.push(kind) } }
+            s.dials.clear(); s.fired = Some(Instant::now());
         }
     }
 }
-/// Dials to draw: position on screen and filling, of this computer's hero.
-pub unsafe fn dials() -> Vec<([f32; 3], f32, usize)> {
-    let Some((at, dials)) = SHOWN.lock().ok().and_then(|d| d.clone()) else { return vec![] }; if at.elapsed().as_secs_f32() > 0.25 { return vec![] }
-    crowd().into_iter().filter_map(|c| Some((chest(c)?, *dials.get(&(c as usize))?, c as usize))).collect()
+/// The parry: the shield of a full dial (AID, third tier) takes one hit, whatever its strength, then breaks into a wave that strikes and staggers
+/// everything around, and gives 50 of the 1000 points of the ultimate gauge. The damage is already nil: the game only reports the hit here.
+const SHIELD: i32 = 708050; const WAVE: i32 = 708052;
+static MET: AtomicBool = AtomicBool::new(false);
+/// `from` just hit `who`, harmlessly or not. Only takes notes: the game is in the middle of the hit.
+pub unsafe fn met(who: *mut u8, from: *mut u8) { if player() == Some(who) && foe(from) { MET.store(true, Relaxed) } }
+unsafe fn parry(me: *mut u8) {
+    if MET.swap(false, Relaxed) && worn(me, |e| e == SHIELD).is_some() { cure(me, SHIELD); affect(me, WAVE); allies::earn(5) }
 }
+/// Turns this computer's hero towards where the camera looks, by `most` degrees at most: in Nightreign, the lens is aimed with the camera.
+pub unsafe fn gaze(most: f32) -> i32 {
+    let (Some(b), Some((dx, dz))) = (body(), hud::heading()) else { return 0 }; let (x, z) = facing(b);
+    let gap = (-dx).atan2(-dz) - (-x).atan2(-z); let gap = gap.sin().atan2(gap.cos()); let half = ((-x).atan2(-z) + gap.clamp(-most.to_radians(), most.to_radians())) / 2.0;
+    (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]); gap.to_degrees() as i32
+}
+/// The lens to draw, while it is open: what is in it.
+pub fn lens() -> Option<Vec<Seen>> { let (at, seen) = SHOWN.lock().ok()?.clone()?; (at.elapsed().as_secs_f32() < 0.25).then_some(seen) }
 
 // ---- Duchess: Restage -----------------------------------------------------------------------------------------
 /// What an enemy took in an instant: health, poise, and the seven status gauges (poison, rot, bleed, death, frost, sleep, madness).
@@ -137,4 +179,4 @@ pub unsafe fn echoes(mut known: impl FnMut(usize, i32)) {
 }
 
 /// At every frame of this computer's player.
-pub unsafe fn tick(dt: f32) { let Some(me) = player() else { return }; song(me); study(me, dt) }
+pub unsafe fn tick(dt: f32) { let Some(me) = player() else { return }; song(me); study(me, dt); parry(me) }

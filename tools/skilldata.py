@@ -84,7 +84,7 @@ GROUPS = (180, 166, 167, 168, 172, 173)    # spCategory where one effect replace
 # Nightreign effects the script applies itself
 SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003, 706010, 706011, 603060, 603061, 707051, 707060, 709000, 709001, 709002,
                   709010, 709011, 709020, 709021, 709055, 709071, 709100, 709300, 705000, 705010, 705050, 708110,
-                  706110, 706120, 708010, 708050)                                           # given by the DLL (native/src/powers.rs)
+                  706110, 706120, 708010)                                           # given by the DLL (native/src/powers.rs)
 
 # States Nightreign gives to the bearer of a relic: its animations already have the attack or projectile that depends on it. Effect BASE + 650 + rank
 RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)
@@ -268,6 +268,12 @@ class Port:
         self.shot(1, 97000020, 10660000, [708031, 708041], i0=-1)                # Analyse, support mode (Golden Vow's range)
         # (these waves only reach the computer that fires them: between players, the DLL watches, native/src/allies.rs)
         self.shot(3, 97000040, 10660000, [705000, BASE + 331, 705100], i0=-1, f68=30.0)    # Immortal March: the family can no longer die; the present spirit plays its special attack
+        # Analyse on oneself, dial full: the next hit is absorbed and sent back as a wave. In Nightreign the engine turns the shield (708050, state 2029,
+        # unknown to Elden Ring) into the wave (708052) when the hit lands; here the DLL does it (native/src/powers.rs, parry)
+        self.effect(708050); struct.pack_into("<H", self.er["SpEffectParam"].rows[708050], 342, 0); self.effect(708052); self.volley(708052)
+        # its stance damage: 20 points, plus 600 % of the skill weapon's 5. Elden Ring drops that second part, as an effect strikes with no weapon (measured)
+        r = self.er["AtkParam_Pc"].rows[atk_id(600000400)]; assert struct.unpack_from("<f", r, 132)[0] == 20 and struct.unpack_from("<f", r, 432)[0] == 600
+        struct.pack_into("<f", r, 132, 20 + 6 * 5); struct.pack_into("<f", r, 432, 0)
         self.mark(680, 0.1); self.er["SpEffectParam"].rows[BASE + 680][364] = 6
         looks = self.er["SpEffectVfxParam"].rows; r = looks[BASE + 681] = bytearray(self.nr["SpEffectVfxParam"].rows[503803])     # hit replayed by the Duchess
         self.effect_file(get(r, 0)); r[150:156] = looks[0][150:156]; self.mark(681, 0.5, i368=BASE + 681)
