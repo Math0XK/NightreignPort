@@ -36,6 +36,7 @@ Average of the areas below. Everything is playable solo; what is left is mostly 
 | Area | Progress | Done | Notes |
 |---|---|---|---|
 | Characters and outfits | `██████████` | 10/10 |  |
+| Other outfits | `██████████` | 50/50 | five per character, sold by hidden merchants |
 | Starting weapons and movesets | `██████████` | 10/10 |  |
 | Skills | `██████████` | 10/10 |  |
 | Ultimate arts | `██████████` | 10/10 |  |
@@ -62,7 +63,7 @@ What you need, on Windows:
 1. Extract the mod in a folder of its own, **outside the game folders**.
 2. To play in co-op, copy the `SeamlessCoop` folder into `natives/` and set `cooppassword` in its `ersc_settings.ini`.
 3. Run `python -m pip install cryptography pillow numpy` in a terminal, once.
-4. Double-click `1-install.bat`. It finds both games through Steam and never changes them. It took 7 minutes on the author's computer. At the
+4. Double-click `1-install.bat`. It finds both games through Steam and never changes them. It took 14 minutes on the author's computer. At the
    end, the result is compared with the one other players get: in co-op, everyone must have exactly the same files.
 5. Play: double-click `2-play.bat`.
 

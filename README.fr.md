@@ -37,6 +37,7 @@ Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des
 | Domaine | Progression | Fait | Remarques |
 |---|---|---|---|
 | Personnages et tenues | `██████████` | 10/10 |  |
+| Autres tenues | `██████████` | 50/50 | cinq par personnage, chez des marchands cachés |
 | Armes de départ et enchaînements | `██████████` | 10/10 |  |
 | Compétences | `██████████` | 10/10 |  |
 | Techniques ultimes | `██████████` | 10/10 |  |
@@ -63,7 +64,7 @@ Ce qu'il faut, sous Windows :
 1. Extraire le mod dans un dossier à lui, **en dehors des dossiers des jeux**.
 2. Pour jouer en coop, copier le dossier `SeamlessCoop` dans `natives/` et définir `cooppassword` dans son `ersc_settings.ini`.
 3. Lancer une fois `python -m pip install cryptography pillow numpy` dans un terminal.
-4. Double-cliquer `1-install.bat`. Il trouve les deux jeux par Steam et ne les modifie jamais. Il a mis 7 minutes sur l'ordinateur de
+4. Double-cliquer `1-install.bat`. Il trouve les deux jeux par Steam et ne les modifie jamais. Il a mis 14 minutes sur l'ordinateur de
    l'auteur. À la fin, le résultat est comparé à celui des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
 5. Jouer : double-cliquer `2-play.bat`.
 
