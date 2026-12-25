@@ -66,28 +66,28 @@ local function held(a)          -- how long it is held; the action key no longer
   return (latch[a] or 0 < d or 0 < env0(1108, ACTION_ARM_ACTION)) and t or 0
 end
 local function asked(a) return direct(9541, a) > 0 or env0(1106, button[a]) == TRUE and 0 < env0(1108, ACTION_ARM_ACTION) end
--- Scholar's Analyse: L2, or the skill again, weakens the enemy; R2, or the ultimate art's keys, supports allies; dodging closes the view.
+-- Scholar's Analyse, Nightreign's keys: L2 weakens the enemies, R2 supports their own side, the skill again closes the view without doing anything.
 -- L2 may be what just opened it: the triggers only count once released
--- There, a camera of its own (missing in Elden Ring) keeps the hero facing what they observe, and the script frees them from the lock-on
--- (action 2018). Here the lock-on does it, so it stays; they walk around their target, without running
 local watching = N.PhotoShootCommonFunction
 local function gazing() return NF.time - (NF.gazed or -1) < 0.1 end
 NF.gazing = gazing
 function N.act(id, ...) if id == 2018 and gazing() then return end; return act0(id, ...) end
 function N.PhotoShootCommonFunction(...)
   NF.gazed = NF.time; if not has(100020) then give(100020) end
-  if NF.view then
-    if N.ExecPhotoShoot() == TRUE then ResetRequest(); return TRUE end      -- read here: what follows erases the request
+  if GetVariable("IsLockon") ~= true then env0(9552, math.ceil((NF.dt or 0.016) * 540)) end        -- the hero looks where the camera does
+  if NF.view then                                      -- read here: what follows erases the request
+    if N.ExecPhotoShoot() == TRUE then ResetRequest(); return TRUE end
+    if asked(SKILL) then ResetRequest(); ExecEventHalfBlend(N.Event_PhotoShootFinish, (GetHalfBlendInfo())); return TRUE end
     return watching(...)
   end
   NF.view = env0(1108, ACTION_ARM_L2) <= 0 and env0(1108, ACTION_ARM_R2) <= 0 and held(SKILL) <= 0 and not asked(SKILL)
   SetAIActionState(); SetThrowAtkInvalid(); ResetRequest(); return ExecPassiveAction(FALSE, FALL_TYPE_DEFAULT, FALSE, FALSE)
 end
 function N.ExecPhotoShoot()
-  local function pressed(a) return direct(9541, a) > 0 or env0(1108, button[a]) > 0 or env0(1106, button[a]) == TRUE end
-  local mode = pressed(SKILL) and 0 or pressed(ULTRA) and 1
+  if 0 < env0(1108, ACTION_ARM_ACTION) then return FALSE end          -- with the action key, the triggers are the skill and the ultimate art
+  local function pressed(k) return env0(1106, k) == TRUE or 0 < env0(1108, k) end
+  local mode = pressed(ACTION_ARM_L2) and 0 or pressed(ACTION_ARM_R2) and 1
   if not mode then return FALSE end
-  direct(9541, SKILL, 1); direct(9541, ULTRA, 1)       -- the press is spent: it must not set off the ultimate art next
   SetVariable("IsBuffMode", mode); ExecEventHalfBlend(N.Event_PhotoShootAct, (GetHalfBlendInfo())); return TRUE
 end
 function NF.skill_ready()
@@ -199,16 +199,17 @@ local function charge()
   if cost and env0(9531, 6) >= cost[1] * 1000 then NF.gauge = math.max(0, NF.gauge - cost[2]); NF.due = nil; NF.boon("ult")
   elseif n < 600000 or n >= 700000 then if NF.time - NF.due > 0.5 then NF.due = nil end end
 end
+local function cool()
+  NF.cooling = NF.time; NF.full_at = math.max(NF.full_at or 0, NF.time) + COOLDOWN[NF.hero]
+  if not NF.spare then NF.full_at = NF.time + COOLDOWN[NF.hero]; act0(2002, BASE + 100 + NF.hero) end
+end
 local function spend(a)
   latch[a] = true; NF.last = NF.time
   if a == ULTRA then
     NF.bonus = NF.free()                                                                       -- the one offered by an ally costs nothing
     if NF.bonus then NF.freed = NF.time; NF.boon("ult") elseif dll then NF.due = NF.time else NF.gauge = 0 end
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
-  elseif COOLDOWN[NF.hero] > 0 then
-    NF.cooling = NF.time; NF.full_at = math.max(NF.full_at or 0, NF.time) + COOLDOWN[NF.hero]
-    if not NF.spare then NF.full_at = NF.time + COOLDOWN[NF.hero]; act0(2002, BASE + 100 + NF.hero) end
-  end
+  elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 then cool() end          -- Analyse only starts recharging once it has been fired (see each)
 end
 function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 4.5 end
 NF.spend = spend
@@ -413,6 +414,11 @@ function ExecDamage(...)
   if NF.down then return FALSE end
   if NF.mine and NF.hero == 1 and not NF.saved and env0(1000) <= 1 then NF.saved = true; give(BASE + 333); return dodge(FATAL) end
   if NF.mine and NF.hero == 10 and NF.trance and NF.better and env0(1000) < NF.whole() and env0(256) == TRUE then return dodge(TRANCE) end
+  -- Scholar, full dial on themselves: the hit does nothing, not even a flinch; the DLL sends it back as a wave (native/src/powers.rs, parry)
+  if NF.hero == 9 then
+    if has(708050) or has(708052) then NF.shield = NF.time end
+    if NF.time - (NF.shield or -1) < 0.2 then return FALSE end
+  end
   if NF.hero == 5 and has(103020) then
     local level = env0(236)
     if env0(256) == TRUE or level ~= DAMAGE_LEVEL_NONE then
@@ -778,7 +784,7 @@ local each = {
   end,
   function()                                         -- Scholar: analyzing for long brings more (native/src/powers.rs)
     if IsNodeActive("PhotoShootAct_Upper Selector") == TRUE then
-      if not NF.studied then NF.studied = true; if not dll then give(BASE + 520 + GetVariable("IsBuffMode")) end; NF.boon("study", GetVariable("IsBuffMode")) end
+      if not NF.studied then NF.studied = true; cool(); if not dll then give(BASE + 520 + GetVariable("IsBuffMode")) end; NF.boon("study", GetVariable("IsBuffMode")) end
     else NF.studied = nil end
   end,
   trance}
@@ -989,7 +995,7 @@ function Update()
   if NF.mine and on(REST) and NF.clock > (NF.sought or 0) then NF.sought = NF.clock + 0.25; if env0(9543) == 1 then NF.rested(); give(BASE + 675) end end
   if h == 0 then return end
   SetVariable("IndexHero", h)
-  local dt = math.min(GetDeltaTime(), 0.25); NF.time = NF.time + dt
+  local dt = math.min(GetDeltaTime(), 0.25); NF.time = NF.time + dt; NF.dt = dt
   NF.life3, NF.life2, NF.life1 = NF.life2, NF.life1, env0(1000)
   if env0(1000) > 0 then
     local hit = has(BASE + 301)

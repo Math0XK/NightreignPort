@@ -222,6 +222,7 @@ pub unsafe fn mark(c: *mut u8) -> u64 { (c.add(8) as *const u64).read_unaligned(
 /// (see witness): `part` handles the victim's damage, `from` is the attacker.
 static STRUCK: Mutex<Vec<(usize, i32)>> = Mutex::new(vec![]);
 pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
+    if !part.is_null() && !from.is_null() { powers::met(*(part.add(8) as *const *mut u8), from) }
     if part.is_null() || from.is_null() || hit.is_null() || player() != Some(from) && ghost() != Some(from) { return }
     let lost = (hit.add(0x228) as *const i32).read_unaligned(); if lost <= 0 { return }
     if let Ok(mut s) = STRUCK.lock() { if s.len() < 64 { s.push((*(part.add(8) as *const usize), lost)) } }
@@ -248,6 +249,7 @@ unsafe fn remember() {
 /// What the damage of the hero and their spirit adds to the ultimate gauge, in hundredths of a point: three points for an ordinary
 /// hit (one hundred damage at level 1, four more per level), five for a kill. Reset at each request.
 static DEALT: AtomicI32 = AtomicI32::new(0);
+pub fn earn(points: i32) { DEALT.fetch_add(points * 100, Relaxed); }
 pub fn earned() -> i32 { DEALT.swap(0, Relaxed) }
 unsafe fn replay(who: *mut u8, floor: i32, share: f32) -> i32 {
     let (Ok(mut all), Some(at)) = (LOSSES.lock(), place(who)) else { return 0 }; let Some(all) = all.as_mut() else { return 0 }; let mut total = 0;

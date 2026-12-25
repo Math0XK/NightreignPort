@@ -152,8 +152,8 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
   rise and fight for her for a while. The ultimate makes nearby allies immortal and instantly revives those who are down (30 m).
 - **Recluse**: Soulblood Song costs her health, never the last of it, and marks the enemies around her; hitting them gives back health and FP.
 - **Executor**: parrying earns points; at 50, the cursed sword is unleashed. L2 ends the stance.
-- **Scholar**: Analyse opens a view of its own: left trigger (L2) weakens the enemy in sight, right trigger (R2) helps allies, dodging
-  closes it. The longer a target is watched, the stronger the effect. During Communion, each blow on a linked enemy also heals. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
+- **Scholar**: Analyse opens a lens: left trigger (L2) weakens the enemies observed, right trigger (R2) strengthens the Scholar and their allies,
+  the skill again closes it at no cost. With a full dial, R2 gives a brief shield that sends the next hit back as a shockwave. During Communion, each blow on a linked enemy also heals. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
   over with each game session.
 - **Undertaker**: the trance lasts 8 s; with a full gauge, hold the skill and press the right trigger for an enhanced 15 s trance that
   dodges on its own. An ally's ultimate offers the Undertaker theirs for 4 s (45 m), without emptying the gauge.

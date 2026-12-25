@@ -23,10 +23,13 @@ static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
 /// Marks shown at the same time ("Mark_0" and following, in tools/hud.py).
 const BRANDS: usize = 4;
 /// Analyse dials ("Dial_0" and following).
-const DIALS: usize = 6;
-struct Memory { root: usize, values: HashMap<String, i32>, flash: Option<Instant>, ready: bool, ring: Option<(bool, Instant)>, brands: [Option<(usize, Instant)>; BRANDS] }
+const DIALS: usize = 8;
+/// One dial: whose, since when, since when it is leaving, filled since, captured since, size (0 near to 2 far), last thing known.
+#[derive(Clone, Copy)]
+struct Dial { who: usize, born: Instant, left: Option<Instant>, full: Option<Instant>, caught: Option<Instant>, size: usize, last: powers::Seen }
+struct Memory { root: usize, values: HashMap<String, i32>, flash: Option<Instant>, ready: bool, ring: Option<(bool, Instant)>, brands: [Option<(usize, Instant)>; BRANDS], lens: Option<(bool, Instant)>, dials: [Option<Dial>; DIALS] }
 
-impl Memory { fn new(root: usize) -> Self { Memory { root, values: HashMap::new(), flash: None, ready: false, ring: None, brands: [None; BRANDS] } } }
+impl Memory { fn new(root: usize) -> Self { Memory { root, values: HashMap::new(), flash: None, ready: false, ring: None, brands: [None; BRANDS], lens: None, dials: [None; DIALS] } } }
 
 pub fn set(slot: i32, value: i32) -> i32 {
     let Some(s) = SHOWN.get(slot as usize) else { return 0 }; s.store(value, Relaxed);
@@ -40,14 +43,23 @@ pub fn burst(who: usize, at: [f32; 3]) { if let Ok(mut b) = BURSTS.lock() { b.pu
 
 /// Position of a point of the world on the 1920 x 1080 screen, if it is in front of the camera. The latter: three axes and its position at +0x10,
 /// vertical field of view at +0x50, width over height at +0x54.
-unsafe fn project(at: [f32; 3]) -> Option<(f64, f64)> {
+unsafe fn project(at: [f32; 3]) -> Option<(f64, f64)> { aim(at).filter(|(x, y)| (x - 960.0).abs() < 1056.0 && (y - 540.0).abs() < 594.0) }
+/// The same, even beyond the edges of the screen.
+pub unsafe fn aim(at: [f32; 3]) -> Option<(f64, f64)> {
     let all = *(CAMERA.load(Relaxed) as *const *const u8).as_ref()?; if all.is_null() { return None }
     let camera = *(all.add(8) as *const *const u8); if camera.is_null() { return None }
     let m = (camera.add(0x10) as *const [[f32; 4]; 4]).read_unaligned(); let [angle, wide] = (camera.add(0x50) as *const [f32; 2]).read_unaligned();
     let [x, y, z] = [0, 1, 2].map(|k| (0..3).map(|n| (at[n] - m[3][n]) * m[k][n]).sum::<f32>());
     if z < 0.1 || !(0.05..3.0).contains(&angle) { return None }
     let half = z * (angle / 2.0).tan(); let (x, y) = (x / (half * wide), y / half);
-    (x.abs() < 1.1 && y.abs() < 1.1).then(|| (960.0 + 960.0 * x as f64, 540.0 - 540.0 * y as f64))
+    Some((960.0 + 960.0 * x as f64, 540.0 - 540.0 * y as f64))
+}
+
+/// Horizontal direction the camera looks in.
+pub unsafe fn heading() -> Option<(f32, f32)> {
+    let all = *(CAMERA.load(Relaxed) as *const *const u8).as_ref()?; if all.is_null() { return None }
+    let camera = *(all.add(8) as *const *const u8); if camera.is_null() { return None }
+    let m = (camera.add(0x10) as *const [[f32; 4]; 4]).read_unaligned(); let long = m[2][0].hypot(m[2][2]); (long > 0.1).then(|| (m[2][0] / long, m[2][2] / long))
 }
 
 /// Screen element, found by its path; `use_it` receives its value: operation table at +0x18, kind at +0x20, object at +0x28.
@@ -130,15 +142,42 @@ impl Pen<'_> {
             match s.4 { Some(t) => self.frame(&pieces, (2 + (t.elapsed().as_secs_f32() * 30.0) as i32).min(40)), None => self.frame(&pieces, 1) }
         }
     }
-    /// Analyse dials: one per observed character; it fills up, then shines once full.
+    /// The Analyse lens and its dials, as Nightreign's code draws them: a dial keeps its place as long as its bearer is followed, stays within the screen, is
+    /// larger from up close, brighter at each tier, dimmed out of the lens. Allies only get a blue ring.
     unsafe fn dials(&mut self, shown: bool) {
-        let mut seen = if shown { powers::dials() } else { vec![] }; seen.sort_by_key(|d| d.2); seen.sort_by(|a, b| b.1.total_cmp(&a.1)); seen.truncate(DIALS); seen.sort_by_key(|d| d.2);
+        let step = |t: Instant| (t.elapsed().as_secs_f32() * 30.0) as i32; let now = Instant::now(); let view = if shown { powers::lens() } else { None };
+        match self.memory.lens { Some((on, _)) if on == view.is_some() => {} None if view.is_none() => {} _ => self.memory.lens = Some((view.is_some(), now)) }
+        let n = match self.memory.lens { Some((true, t)) => (2 + step(t)).min(9), Some((false, t)) if step(t) < 8 => 10 + step(t), _ => 0 };
+        self.visible("NF/Lens", n > 0); if n > 0 { self.frame("NF/Lens", n) }
+        let guide = shown && view.is_some() && n < 10;
+        for k in 0..3 { let line = format!("NF/Guide_{k}"); self.visible(&line, guide); if guide { self.frame(&line, 9); self.frame(&format!("{line}/Line_0/Text_0"), 1); self.text(&format!("{line}/Line_0/Text_0/Text/Text"), 274004 + k) } }
+        let mut seen = view.unwrap_or_default(); seen.sort_by(|a, b| b.full.unwrap_or(-1.0).total_cmp(&a.full.unwrap_or(-1.0)).then(a.far.total_cmp(&b.far)));
+        for slot in self.memory.dials.iter_mut() {
+            let Some(d) = slot else { continue };
+            match seen.iter().position(|s| s.who == d.who) {
+                Some(k) => { d.last = seen.remove(k); if d.left.take().is_some() { d.born = now } }
+                None => { let t = *d.left.get_or_insert(now); if !shown || step(t) >= 8 { *slot = None } }
+            }
+        }
+        for s in seen { if let Some(free) = self.memory.dials.iter_mut().find(|d| d.is_none()) {
+            *free = Some(Dial { who: s.who, born: now, left: None, full: None, caught: None, size: (s.far >= 12.0) as usize + (s.far >= 20.0) as usize, last: s }) } }
         for k in 0..DIALS {
-            let own = format!("NF/Dial_{k}"); let Some((at, full)) = seen.get(k).and_then(|d| Some((project(d.0)?, d.1))) else { self.visible(&own, false); continue };
-            self.place(&own, at); self.visible(&own, true);
-            for other in ["State_1", "State_2", "State_0/State_1"] { self.visible(&format!("{own}/{other}"), false) }
-            let gauge = format!("{own}/State_0/State_0"); self.frame(&gauge, 1); self.frame(&format!("{gauge}/Item"), 1);
-            self.frame(&format!("{gauge}/Item/Gauge"), 1 + (full * 1999.0) as i32); self.visible(&format!("{gauge}/Item/Charge"), full >= 1.0);
+            let own = format!("NF/Dial_{k}"); let Some(mut d) = self.memory.dials[k] else { self.visible(&own, false); continue }; let (far, full) = (d.last.far.powi(2), d.last.full.unwrap_or(0.0));
+            // Nightreign's limits, 12 and 20 meters, and its margin: a dial does not change size back and forth
+            let edge = |at: f32, from: usize| at * at + if d.size < from { 25.0 } else { 0.0 }; d.size = (far >= edge(12.0, 1)) as usize + (far >= edge(20.0, 2)) as usize;
+            d.full = if full >= 0.999 { d.full.or(Some(now)) } else { None }; d.caught = if d.last.caught { d.caught.or(Some(now)) } else { None }; self.memory.dials[k] = Some(d);
+            let Some((x, y)) = aim(d.last.at) else { self.visible(&own, false); continue };
+            if step(d.born) < 3 { let (whole, inside) = (format!("v{own}"), format!("{own}/")); self.memory.values.retain(|k, _| *k == whole || !k.contains(&inside)) }      // its content may have just been created again
+            self.place(&own, (x.clamp(130.0, 1790.0), y.clamp(175.0, 990.0))); self.visible(&own, true);
+            self.frame(&own, match d.left { Some(t) => (10 + step(t)).min(17), None => (2 + step(d.born)).min(9) });
+            for n in 0..3 { self.visible(&format!("{own}/Fade/State_{n}"), n == d.size) }
+            let part = format!("{own}/Fade/State_{}", d.size); let foe = d.last.full.is_some(); self.visible(&format!("{part}/State_1"), !foe); self.visible(&format!("{part}/State_0"), foe); if !foe { continue }
+            self.frame(&format!("{part}/State_0"), d.caught.map_or(1, |t| (2 + step(t)).min(11)));
+            // each part of the dial has one frame per tier: left alone, it would play them in a loop
+            let item = format!("{part}/State_0/Item"); self.frame(&item, 1); let gauge = format!("{item}/Gauge"); self.frame(&gauge, 1 + (full * 1999.0) as i32);
+            for bright in ["Gauge_0", "Gauge_1", "Arrow/Arrow"] { self.frame(&format!("{gauge}/{bright}"), powers::tier(full)) }
+            let dim = d.last.lit || d.caught.is_some(); if self.changed('a', &gauge, dim as i32) { with(self.screen, &gauge, |v| arrange(v, &[0.0, 0.0, 0.0, 0.0, 0.0, if dim { 100.0 } else { 60.0 }], 0x20)); }
+            let charge = format!("{item}/Charge"); self.visible(&charge, d.full.is_some()); if let Some(t) = d.full { self.frame(&charge, (2 + step(t)).min(20)) }
         }
     }
     /// Text `id` in the game's language, stored by classes.py with the names of the ashes. Key codes become images in it.
