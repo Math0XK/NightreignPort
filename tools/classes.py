@@ -9,6 +9,7 @@ import re, struct, sys, textwrap
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import analyze as a
+import outfits
 import regulation as reg
 from convert import read_bnd, write_bnd, compressor
 
@@ -186,6 +187,7 @@ def params(er, nr, out, heroes):
     for new, old in WEAPONS.items():
         weapon(new, old, er_arms, nr_arms)
         assert (out / f"parts/wp_a_{struct.unpack_from('<H', er_arms[0].rows[new], 188)[0]}.partsbnd.dcx").exists(), f"weapon {new} not converted"
+    stalls = reg.Param(find(files, "ShopLineupParam")[2])
     pictures = (out / "menu/04_200_chrmake_basechrselect.gfx").exists()
     # "Origin" list: the game hides two Elden Ring classes in it (rows 100210 and 100211) but counts them when placing the cursor: everything
     # after them is off by two, and the last class crashes it. So the list gets its own series of rows, without those two; the game's own,
@@ -201,7 +203,8 @@ def params(er, nr, out, heroes):
         struct.pack_into("<4i", base.add(2000 + s, 2000), 4, 3100 + 2 * s, 3000 + s,
                          IMAGE + n if pictures else DEFAULT_IMAGE, MENU_NAME + s)
         for k in (100200 + s, 100609 + n): struct.pack_into("<2i", items.add(k, 100200), 0, s, TEXT + s)
-    for k, t in zip(names + arms + hits, tables + er_arms + er_hits): find(files, k)[2] = t.pack()
+    outfits.rows(prot, stalls, nr_prot, lambda m: (out / f"parts/bd_m_{m}.partsbnd.dcx").exists())
+    for k, t in zip(names + arms + hits + ("ShopLineupParam",), tables + er_arms + er_hits + [stalls]): find(files, k)[2] = t.pack()
     reg.write(out / "regulation.bin", dcx, head, files)
     assert reg.read(out / "regulation.bin", "er")[2] == files, "regulation.bin differs when read back"
 
@@ -224,9 +227,11 @@ def texts(er, root, heroes, story):
             for _, _, d in read_bnd(a.undcx(undo, f.read_bytes()))[1]:
                 for k, v in reg.fmg_read(d).items():
                     if v: src.setdefault(k, v)
+        goods = {}
         arms = {11: {}, 25: {}, 42: {}, 43: {}}                                       # names and descriptions of the weapons
         for f in (root / f"_work/nr/msg/{lang}").glob("item*.dcx"):
             for i, _, d in read_bnd(a.undcx(undo, f.read_bytes()))[1]:
+                if i in (10, 411): goods |= {k: v for k, v in reg.fmg_read(d).items() if 40000 <= k < 41000 and v}      # names of the outfits
                 i = {426: 11, 428: 25}.get(i, i)                         # texts of Nightreign's DLC
                 if i in arms: arms[i] |= {k: v for k, v in reg.fmg_read(d).items() if (k in WEAPONS if i < 40 else k == DAGGER) and v}
         assert all(set(v) == (set(WEAPONS) if i < 40 else {DAGGER}) for i, v in arms.items()), f"{lang}: weapon texts missing"
@@ -239,7 +244,7 @@ def texts(er, root, heroes, story):
         lines = re.split(r"\s*<\?keyicon@[^>]*>", src[144891])[1:]                         # not by line: one language lacks a line break
         for k, (line, key) in enumerate(zip(lines, ("<?keyicon@25?>", "<?keyicon@23?>", "<?keyicon@26?> + <?keyicon@25?>"), strict=True)):
             spirits[274004 + k] = key + line
-        full = {n: src[story[n]] for n in heroes}
+        full = {n: src[story[n]] for n in heroes}; others = outfits.texts(lang, goods, name)
         relic = src[136036].replace("\u200b", "").strip()                              # "Relic": title of the grail's slots, see native/src/grail.rs
         for file, want in (("menu_dlc02", {200: [(MENU_NAME, name), (TEXT, name)], 201: [(TEXT, {n: short(t, lang) for n, t in full.items()})]}),
                            ("item_dlc02", {12: name, 18: {904027000 + k: v for k, v in enumerate(family)}, 22: name, 26: full, 46: spirits, **arms})):
@@ -253,7 +258,7 @@ def texts(er, root, heroes, story):
                     assert not any(t.get(TITLE + k) for k in range(3)), f"{lang}: text already in use"
                     t |= {k: v.ljust(len(new[k])) for k, v in own.items()} | {TITLE + k - 103050: v for k, v in new.items()}      # the game's text leaves room for ours
                 add = ({b + heroes[n]["slot"]: v for b, d in want[f[0]] for n, v in d.items()} if file[0] == "m"
-                       else want[f[0]] if f[0] in arms or f[0] in (18, 46) else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()})
+                       else want[f[0]] if f[0] in arms or f[0] in (18, 46) else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()} | others.get(f[0], {}))
                 assert not any(t.get(k) for k in add), f"{lang} {file}: text already in use"
                 f[2] = reg.fmg_write(f[2], t | add)
                 assert reg.fmg_read(f[2]) == t | add

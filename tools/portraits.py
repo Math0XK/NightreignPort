@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 import analyze as a
 from convert import read_bnd, write_bnd, tpf_read, tpf_write, compressor
-import relics
+import outfits, relics
 from skilldata import SKILL_ICON, WAIT_ICON, ULT_ICON, ELEMENT_ICONS
 
 GFX = "menu/04_200_chrmake_basechrselect.gfx"
@@ -23,6 +23,7 @@ ICONS = "SB_Icon_NR"
 STATUS = "SB_Status_NR"
 WEAPON_ICONS = (10102, 12021, 10697, 12109, 11048, 10017, 10896, 10813, 11220, 10329, 10167, 10415)
 ITEM_ICONS = (*WEAPON_ICONS, *relics.ICONS, relics.VESSEL_ICON)
+LOOKS = [(n, kind) for n in range(1, COUNT + 1) for kind in (0, *outfits.KINDS)]         # the heroes' outfits: portrait and full-length image
 
 def icons(nr, undo, kind="ItemIcon", wanted=None):
     """Icons of the base weapons and relics (or others), cut out of Nightreign's sheets."""
@@ -80,7 +81,20 @@ def pictures(src, nr, mod, undo, dcx, folder, letter):
             for path, size, off in entries:
                 m = re.fullmatch(r"MENU_Knowledge_(\d+)\.tpf\.dcx", path)
                 if m and int(m[1]) in ITEM_ICONS: data.seek(off); new["00_Solo\\" + path] = data.read(size)
-    assert len(new) == len(ITEM_ICONS) and not set(new) & {f[0] for f in files}
+    # outfits: Nightreign shows them on its character screen, Elden Ring as large item images
+    ours, size = {f"MENU_Character_{outfits.FACE(*k)}.tpf.dcx": outfits.ICON(*k) for k in LOOKS}, 1024 if letter == "h" else 512
+    def look(job):
+        name, raw = job; k = f"MENU_Knowledge_{ours[name]:05}"; head, (texture,) = tpf_read(a.undcx(undo, raw))
+        dds = io.BytesIO(); Image.open(io.BytesIO(texture[-1])).convert("RGBA").resize((size, size), Image.LANCZOS).save(dds, "DDS", pixel_format="DXT5")
+        return f"00_Solo\\{k}.tpf.dcx", dcx(raw, tpf_write(head, [[k, (5, 0, 1, 0), dds.getvalue()]]))
+    found = {}
+    for name in (f"00_solo_{letter}", f"20_solo_dlc01_{letter}"):
+        with open(nr / f"menu/{name}.tpfbdt", "rb") as data:
+            for path, length, off in archive(nr / f"menu/{name}.tpfbhd")[1]:
+                if path in ours: data.seek(off); found[path] = data.read(length)
+    assert len(found) == len(LOOKS)
+    with ThreadPoolExecutor(4) as pool: new |= dict(pool.map(look, sorted(found.items())))
+    assert len(new) == len(ITEM_ICONS) + len(LOOKS) and not set(new) & {f[0] for f in files}
     dest = mod / f"menu/{folder}/00_solo.tpfbdt"
     shutil.copyfile(src / f"menu/{folder}/00_solo.tpfbdt", dest)
     with open(dest, "r+b") as out:
@@ -171,7 +185,7 @@ def main():
     er, root = Path(sys.argv[1]), Path(sys.argv[2])
     src, mod, undo, dcx = root / "_work/er", root / "mod", a.oodle(er), compressor(er)
     images = {n: frame(i) for n, i in portraits(root / "_work/nr", undo).items()}
-    small = icons(root / "_work/nr", undo); status = status_icons(root / "_work/nr", undo)
+    small = icons(root / "_work/nr", undo) | (lambda v: {outfits.ICON(*k): v[outfits.SMALL(*k)] for k in LOOKS})(icons(root / "_work/nr", undo, wanted=[outfits.SMALL(*k) for k in LOOKS])); status = status_icons(root / "_work/nr", undo)
     gfx = (src / GFX).read_bytes()
     (mod / "menu").mkdir(exist_ok=True)
     (mod / GFX).write_bytes(screen(gfx))
@@ -200,12 +214,12 @@ def main():
         eol = "\r\n" if "\r\n" in text else "\n"
         new = text[:first].replace("SB_Preset_2", SHEET) + "".join(lines).replace("\r\n", eol) + text[last:]
         files.append([max(f[0] for f in files) + 1, model[1].replace("SB_Preset_2", SHEET), new.encode("utf-8")])
-        # icons of weapons and relics: rows of six, same size in hi and low like the original ones
-        page2, rows = Image.new("RGBA", (1024, 2048)), []
+        # icons of weapons, relics and outfits: rows of twelve, same size in hi and low like the original ones
+        page2, rows = Image.new("RGBA", (2048, 2048)), []
         for k, (n, image) in enumerate(sorted(small.items())):
-            x, y = k % 6 * 164, k // 6 * 164
+            x, y = k % 12 * 164, k // 12 * 164
             page2.paste(image, (x, y))
-            rows.append(f'\t<SubTexture name="MENU_ItemIcon_{n}.png" x="{x}" y="{y}" width="160" height="160" half="0"/>{eol}')
+            rows.append(f'\t<SubTexture name="MENU_ItemIcon_{n:05}.png" x="{x}" y="{y}" width="160" height="160" half="0"/>{eol}')
         dds = io.BytesIO(); page2.save(dds, "DDS", pixel_format="DXT5")
         at = 1 + next(i for i, t in enumerate(textures) if t[0] == "SB_Icon_07_dlc_A")
         textures.insert(at, [ICONS, (5, 0, 1, 0), dds.getvalue()])

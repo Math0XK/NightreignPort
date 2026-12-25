@@ -58,7 +58,7 @@ Ce qu'il faut, sous Windows :
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | la dernière ; nécessaire pour jouer ensemble, facultatif en solo |
 | [Python](https://www.python.org) | 3.12 ou plus récent ; cocher « Add Python to PATH » |
 | [Node.js](https://nodejs.org) | 22.15 ou plus récent |
-| Place libre | 16 Go sur le disque où se trouve le mod |
+| Place libre | 20 Go sur le disque où se trouve le mod |
 
 1. Extraire le mod dans un dossier à lui, **en dehors des dossiers des jeux**.
 2. Pour jouer en coop, copier le dossier `SeamlessCoop` dans `natives/` et définir `cooppassword` dans son `ersc_settings.ini`.
@@ -125,6 +125,10 @@ Un dernier est là pour le plaisir, et chacun le choisit : `nightreign_title_mus
 | Exécuteur (Executor) | Épée maudite | Aspects du Creuset : bête | Ténacité |
 | Érudit (Scholar) | Analyse | Communion | Artisanat |
 | Fossoyeuse (Undertaker) | Transe | Malédiction abjecte | Confluence |
+
+### Autres tenues
+Les cinq autres tenues Nightreign de chaque personnage se vendent chez dix marchands à l'écart des chemins, de 1 500 à 25 000 runes : plus le marchand est
+loin, plus la tenue est rare. Seule l'apparence change. Où les trouver : [soluce](docs/GUIDE.fr.md#les-tenues).
 
 ### Reliques
 Chaque personnage a quatre de ses reliques de Nightreign, vendues par des marchands. Une relique n'agit que pour son personnage. Plus elle est

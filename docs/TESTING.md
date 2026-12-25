@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.2.3 by Math0XK". *(checked)*
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.0 by Math0XK". *(checked)*
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
@@ -26,6 +26,10 @@ Do these seven checks for Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, 
 - [ ] B5. Skill: right animation, visual effect and sound; the gauge empties, then comes back. *(cast checked for all ten)*
 - [ ] B6. Ultimate art: same, and no damage taken during the move. *(cast checked for all ten)*
 - [ ] B7. Passive ability: works as in the [guide](GUIDE.md).
+
+### Other outfits
+- [ ] B8. Each of the ten merchants of the [guide](GUIDE.md#the-outfits) sells five outfits, at the right price, with their name, icon and large image.
+- [ ] B9. Each of the 50 outfits: right looks from the front and from behind, cloth that moves, no missing or black part, and the hero keeps their skill.
 
 Particular points:
 - [ ] B8. Revenant: Helen, Frederick and Sebastian come, attack, leave; the box of one that fell turns grey and keeps its own portrait; a killed enemy sometimes rises.
@@ -65,13 +69,13 @@ Particular points:
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
 - [ ] G2. A downed hero is revived by an ally's blows; heavy attacks go twice as fast; an ultimate is enough.
 - [ ] G2b. A downed ally can be locked onto; an ally on their feet never can, and the lock ends when they get up.
-- [ ] G2d. A downed ally can be locked onto from far away with a bow (about 50 m), and arrows revive them from there.
-- [ ] G2e. The gauge goes down when the blow lands: try a dagger, a colossal weapon and a bow.
-- [ ] G2f. Let the time run out: the hero dies once and is not downed again before coming back to life.
 - [ ] G2c. Everyone sees the gauge above a downed ally, with the same number of steps; the downed player's controller shakes at each blow.
 - [ ] G2d. A boss is defeated while a hero is down: they get up, with as many runes as the others.
 - [ ] G2e. Quick rest: the host discovers a site of grace, a player joins, and that site still heals the host.
 - [ ] G2f. `nightreign_boss_scaling`: with two or three players, a boss's stance takes longer to break than with `no`.
+- [ ] G2g. A downed ally can be locked onto from far away with a bow (about 50 m), and arrows revive them from there.
+- [ ] G2h. The gauge goes down when the blow lands: try a dagger, a colossal weapon and a bow.
+- [ ] G2i. Let the time run out: the hero dies once and is not downed again before coming back to life.
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.

@@ -14,6 +14,7 @@ marchands d'origine sont à leur place habituelle.
 | Reliques de palier 2 | Rive sud du lac de Liurnia | 6 000 runes pièce |
 | Reliques de palier 3 | Viaduc enjambant la forêt, plateau Altus | 12 000 runes pièce |
 | Reliques de palier 4 | est des Cimes des Géants | 25 000 runes pièce |
+| Les 50 autres tenues des personnages | [dix marchands à l'écart](#les-tenues) | 1 500 à 25 000 runes pièce |
 
 Une relique n'agit que pour son personnage : inutile d'acheter celles des autres. Les quatre siennes et le Graal coûtent **46 000 runes** en
 tout.
@@ -44,6 +45,34 @@ de l'observatoire céleste.
 | Palier 2 | Perle cinéraire de marchand nomade (5) |
 | Palier 3 | Perle cinéraire de marchand nomade (7) |
 | Palier 4 | Perle cinéraire de marchand ermite (2) |
+
+## Les tenues
+Chaque personnage a ses cinq autres tenues de Nightreign. Elles protègent comme la première et ne changent rien d'autre : seule l'apparence diffère.
+Des marchands à l'écart des chemins les vendent, en plus de leur étalage habituel ; les deux marchands d'un palier se partagent les dix personnages.
+
+| Palier | Prix | Rôdeur, Gardien, Œil perçant, Duchesse, Forban | Revenante, Anachorète, Exécuteur, Érudit, Fossoyeuse |
+|---|---|---|---|
+| 1 | 1 500 runes | Nécrolimbe : au bout est du Pont-saint | Péninsule larmoyante : Cabane du marchand ascétique, à l'ouest |
+| 2 | 4 000 runes | Liurnia : Grande porte de l'Académie de Raya Lucaria | Liurnia : tout au nord, après l'Église martiale |
+| 3 | 8 000 runes | Caelid : à l'est du site « Nord de la chaussée de Caelid » | Caelid : au sud, près de la Rive sud du marais d'Ivoine |
+| 4 | 14 000 runes | Faubourgs de la capitale : Cabane du marchand ermite | Mont Gelmir : au nord, près de la Cabane fétide |
+| 5 | 25 000 runes | L'Ainsel : Ruines du palais d'Uhl | Mausolée de la dynastie Mohgwyn |
+
+| Personnage | Palier 1 | Palier 2 | Palier 3 | Palier 4 | Palier 5 |
+|---|---|---|---|---|---|
+| Rôdeur | Aube | Ténèbres | Marche-abysse | Chevalier-lion | Souvenir |
+| Gardien | Aube | Ténèbres | Chevalier solaire | Nomade | Souvenir |
+| Œil perçant | Aube | Ténèbres | Annulaire | Mercenaire | Souvenir |
+| Duchesse | Aube | Ténèbres | Cuir noir | Spectre | Souvenir |
+| Forban | Aube | Ténèbres | Armure de roche | Catarina | Souvenir |
+| Revenante | Aube | Ténèbres | Sœur du tableau | École draconique | Souvenir |
+| Anachorète | Aube | Ténèbres | Sorcière hérétique | Messagère d'émeraude | Souvenir |
+| Exécuteur | Aube | Ténèbres | Armure d'épines | Église d'ébène | Souvenir |
+| Érudit | Aube | Ténèbres | Pardonneur | Xanthous | Souvenir |
+| Fossoyeuse | Aube | Ténèbres | Cuivre | Lame de Seigneur | Souvenir |
+
+Une tenue est une pièce de torse, et c'est elle qui fait le héros : **qui la porte a la compétence, l'ultime et le passif de ce personnage.** Prendre
+les siennes, sauf pour changer de héros. Si un marchand est mort, sa perle cinéraire remet les tenues en vente au Bastion de la Table ronde.
 
 ## Les reliques
 Elles se portent dans les [emplacements du Graal](#le-graal-pas-à-pas). Les textes sont ceux de Nightreign : « la technique » y désigne la technique ultime.
@@ -257,7 +286,6 @@ cocktail. L'ordre ne compte pas, et « magie + feu » vaut aussi bien pour deux 
 
 ## Ce qui n'est pas dans le mod
 - Les autres reliques de Nightreign et ses coupes : seulement quatre reliques par personnage.
-- Les tenues alternatives des personnages.
 - Les autres armes, les boss, les cartes et les expéditions de Nightreign.
 
 ## Options à connaître

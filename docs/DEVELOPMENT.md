@@ -40,6 +40,8 @@
 - `tools/hud.py`: gauges, the Recluse's cocktail, spirit health bars; `tools/title.py`: title screen lettering, and Nightreign's
   smoke (`tools/smoke.py` reads it from the title movie with Nightreign's own `bink2w64.dll`).
 - `tools/relics.py`: relics, Grail and their merchants (used by `skills.py`).
+- `tools/outfits.py`: the heroes' 50 other outfits and their merchants (used by `classes.py`, `skilldata.py` and `portraits.py`).
+- `tools/hits.py`: the instant each attack lands, read in the animations, for the revival of downed allies; run last. Writes `mod/hits.bin`, read by the DLL.
 - `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds, voices, and the title music (`mod/title_music`, a package
   `launch.ps1` adds when the setting asks for it).
 - `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows,
@@ -62,5 +64,9 @@ Skills: `SpEffectParam` 9700000 to 9700544 (540 to 544: Nightreign effects whose
 
 Relics: `EquipParamAccessory` 7700000 to 7700390 (every 10), `EquipParamGoods` 7700000, `SpEffectParam` 9700571 to 9700580 and 9700600 to
 9700675; new rows in `ShopLineupParam` in the free numbers of merchants 100500, 100575, 100625, 100750 and 100900.
+
+Outfits: `EquipParamProtector` 9500100+10000(n-1)+100k, where k is Nightreign's number of the outfit (10, 20, 30, 50, 60); icons and large images
+9000+100(n-1)+k (9005+100(n-1) for the first outfit); new rows in `ShopLineupParam` in the free numbers of merchants 100525, 100650, 100675, 100700,
+100725, 100775, 100800, 100825, 100950 and 100975.
 
 Outfit IDs are tracked in `docs/id_registry.csv`.

@@ -57,7 +57,7 @@ What you need, on Windows:
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | latest; needed to play together, optional to play solo |
 | [Python](https://www.python.org) | 3.12 or later; tick "Add Python to PATH" |
 | [Node.js](https://nodejs.org) | 22.15 or later |
-| Free space | 16 GB on the drive that holds the mod |
+| Free space | 20 GB on the drive that holds the mod |
 
 1. Extract the mod in a folder of its own, **outside the game folders**.
 2. To play in co-op, copy the `SeamlessCoop` folder into `natives/` and set `cooppassword` in its `ersc_settings.ini`.
@@ -123,6 +123,10 @@ One more is only for fun, and each player chooses it: `nightreign_title_music = 
 | Executor | Cursed Sword | Aspects of the Crucible: Beast | Tenacity |
 | Scholar | Analyse | Communion | Bagcraft |
 | Undertaker | Trance | Loathsome Hex | Confluence |
+
+### Other outfits
+Each character's five other Nightreign outfits are sold by ten merchants off the beaten track, for 1,500 to 25,000 runes: the further the merchant, the rarer
+the outfit. Only the looks change. Where to find them: [guide](docs/GUIDE.md#the-outfits).
 
 ### Relics
 Each character has four of their Nightreign relics, sold by merchants. A relic only works for its own character. The stronger it is, the

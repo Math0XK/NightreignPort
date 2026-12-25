@@ -12,7 +12,7 @@ joueurs. Cocher ce qui marche ; pour le reste, noter le personnage, ce qui a ét
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
 - [ ] A2. `1-install.bat` finit par « All 136 files are identical to those of the other players ». *(vu)*
 - [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
-- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.2.3 by Math0XK ». *(vu)*
+- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.0 by Math0XK ». *(vu)*
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
 - [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
   *(vu : chargement, déplacement, une compétence, sauvegarde à part)*
@@ -26,6 +26,10 @@ Refaire ces sept contrôles pour Rôdeur, Gardien, Œil perçant, Duchesse, Forb
 - [ ] B5. Compétence : bon geste, bon effet visuel, bon son ; la jauge se vide puis revient. *(lancement vu pour les dix)*
 - [ ] B6. Ultime : de même, et aucun dégât subi pendant le geste. *(lancement vu pour les dix)*
 - [ ] B7. Passif : agit comme dans la [soluce](GUIDE.fr.md).
+
+### Autres tenues
+- [ ] B8. Chacun des dix marchands de la [soluce](GUIDE.fr.md#les-tenues) vend cinq tenues, au bon prix, avec leur nom, leur icône et leur grande image.
+- [ ] B9. Chacune des 50 tenues : bonne apparence de face et de dos, tissus qui bougent, aucune partie manquante ou noire, et le héros garde sa compétence.
 
 Points particuliers :
 - [ ] B8. Revenante : Helen, Frederick et Sebastian arrivent, attaquent, repartent ; la case d'un esprit tombé devient grise et garde son propre portrait ; un ennemi tué se relève parfois.
@@ -70,6 +74,9 @@ Points particuliers :
 - [ ] G2d. Un boss est vaincu pendant qu'un héros est à terre : il se relève, avec autant de runes que les autres.
 - [ ] G2e. Repos rapide : l'hôte découvre un site de grâce, un joueur rejoint, et ce site soigne toujours l'hôte.
 - [ ] G2f. `nightreign_boss_scaling` : à deux ou trois, la posture d'un boss est plus longue à briser qu'avec `no`.
+- [ ] G2g. Un allié à terre se verrouille de loin à l'arc (environ 50 m), et les flèches le relèvent de là.
+- [ ] G2h. La jauge baisse quand le coup touche : essayer une dague, une arme colossale et un arc.
+- [ ] G2i. Laisser le temps s'écouler : le héros meurt une seule fois, sans être remis à terre avant de réapparaître.
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.

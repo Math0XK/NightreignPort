@@ -8,6 +8,7 @@ import struct
 from pathlib import Path
 import analyze as a
 import fxr
+import outfits
 import regulation as reg
 from convert import SFX_MODELS, read_bnd, write_bnd
 from moveset import GLOW, SAFE, SHARED
@@ -478,7 +479,8 @@ class Port:
         passive[5] = 704300                                                                         # Fighter's Resolve
         passive[6] = add(466, source=rows[350300], i0=-1, i780=BASE + 361) and BASE + 466; add(361, 0.3); add(362, 4.0)      # Necromancy: enemy killed
         file = next(f for f in self.all if leaf(f[1]) == "EquipParamProtector.param"); armor = reg.Param(file[2])
-        for n in range(1, 11): struct.pack_into("<3i", armor.rows[ARMOR + 10000 * (n - 1)], 40, BASE + n, BASE + 300, passive[n] or -1)
+        for n in range(1, 11):
+            for kind in (0, *outfits.KINDS): struct.pack_into("<3i", armor.rows[outfits.ROW(n, kind)], 40, BASE + n, BASE + 300, passive[n] or -1)
         struct.pack_into("<3i", armor.rows[BEAST + 100], 40, BASE + 8, BASE + 300, -1)
         file[2] = armor.pack()
 
