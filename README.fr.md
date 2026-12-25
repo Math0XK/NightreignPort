@@ -213,6 +213,7 @@ Fabrication, outils et IDs ajoutés : [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 [docs/TESTING.fr.md](docs/TESTING.fr.md). Remerciements : [version anglaise](README.md#credits).
 
 ## Licence
-Le code et la documentation de ce projet sont sous [licence MIT](LICENSE) : chacun peut les reprendre et les modifier en gardant la mention de
-l'auteur. Elle ne couvre pas ce qui appartient à FromSoftware et Bandai Namco : les noms, textes et données des deux jeux, et le dossier `mod/`
+Le code et la documentation de ce projet sont sous licence [PolyForm Noncommercial 1.0.0](LICENSE) (en anglais) : chacun peut les utiliser,
+les modifier et les partager sans but commercial, en transmettant la licence et sa mention d'auteur (« Required Notice »). Vendre le mod, ou une
+œuvre qui en est tirée, n'est pas permis. Les parties venues d'autres projets gardent leur propre licence. Elle ne couvre pas ce qui appartient à FromSoftware et Bandai Namco : les noms, textes et données des deux jeux, et le dossier `mod/`
 fabriqué à partir de vos copies, qui ne doit pas être partagé.
