@@ -144,12 +144,18 @@ unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> {
     }
     best.map(|b| b.1)
 }
+/// Turns the hero towards the enemy that is caught, by `most` degrees at once: the blow that comes with the chain goes straight ahead.
+unsafe fn aim(c: *mut u8, most: f32) {
+    let (Some(p), Some(q), Some(b)) = (player().and_then(|p| place(p)), place(c), body()) else { return }; let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]);
+    let gap = x.atan2(z) - dx.atan2(dz); let most = most.to_radians(); let gap = gap.sin().atan2(gap.cos()).clamp(-most, most);
+    let half = (-dx).atan2(-dz) / 2.0 + gap / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]);
+}
 /// Kind of catch, as in Nightreign: 21 the enemy is pulled, 20 it is too heavy and the hero goes to it, 0 nobody.
 static PREY: AtomicUsize = AtomicUsize::new(0);
 /// `t`: time since the throw (ms). The chain leaves the hand at 0.17 s and covers its 21 m in 0.3 s: a close enemy is caught at once.
 pub unsafe fn hook(t: i32) -> i32 {
     let near = |c: &*mut u8| player().and_then(|p| Some((place(p)?, place(*c)?))).is_some_and(|(p, q)| (q[0] - p[0]).hypot(q[2] - p[2]) - girth(*c).1 <= (t - 170) as f32 / 300.0 * CHAIN + 0.5);
-    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { 21 }
+    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); 21 }
 }
 
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.
@@ -173,11 +179,13 @@ unsafe fn haul(dt: f32) {
     for hero in session().into_iter().chain([me]) {
         if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.8) { if let Ok(mut l) = THROWS.lock() { l.retain(|t| t.0 != hero as usize) } continue }
         let Some(c) = hooked(hero) else { continue }; if large(c) { continue }
+        if hero == me && moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.2) { aim(c, 20.0) }
         let Ok(mut l) = THROWS.lock() else { continue }; let key = (hero as usize, c as usize);
         if !l.iter().any(|t| (t.0, t.1) == key) { l.push((key.0, key.1, place(hero).is_some_and(|p| guards(c, p)))) }
         let Some(throw) = l.iter_mut().find(|t| (t.0, t.1) == key) else { continue };
-        throw.2 |= moves(c).iter().take(3).any(|(n, _, _, t)| (matches!(*n % 1_000_000, 8200..=8229 | 8410)) && *t < 0.5);
-        if throw.2 { continue } drop(l);
+        let early = moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.08);       // the chain tightens: the blow lands first
+        throw.2 |= early && place(hero).is_some_and(|p| guards(c, p)) || moves(c).iter().take(3).any(|(n, _, _, t)| (matches!(*n % 1_000_000, 8200..=8229 | 8410)) && *t < 0.5);
+        if throw.2 || early { continue } drop(l);
         let (Some(p), Some(q), Some(b)) = (place(hero), place(c), physics(c)) else { continue };
         let (x, z) = (p[0] - q[0], p[2] - q[2]); let flat = x.hypot(z); let (_, wide) = girth(c); let left = flat - (wide + 1.3).max(2.2); if left < 0.02 { continue }          // Nightreign stops it 2.5 m away, at sword's length
         let step = (left * (1.0 - (-9.0 * dt).exp())).min(45.0 * dt); let to = [q[0] + x / flat * step, q[1] + ((p[1] - q[1]) * step / flat).max(0.0), q[2] + z / flat * step];
