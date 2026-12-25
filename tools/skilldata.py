@@ -70,6 +70,7 @@ class Vfx:
 # effects of the mod itself, read by nightfarer.lua
 BASE, ARMOR, BEAST, LEVELS = 9700000, 9500100, 9690000, 90000000
 BEAST_VIEW = 1500                                               # LockCamParam row taken from Nightreign: 8.8 m behind, 2.2 m high
+STUDY_VIEW = 1071                                               # likewise, for Analyse: a meter closer than usual
 BEAST_POINTS = {n: 320 + k for k, n in enumerate((1, 2, 10, 11, 12, 13, 15, 16, 17, 30, 32, 91, 220, 235, 960))}   # attachment points of the beast: free numbers of the body
 BEAST_ANIMS = (670000, 670010)                                  # Executor: roar, then wait
 COOLDOWN = (8, 13.5, 10, 12, 12, 0, 0, 0, 12, 14)             # seconds (Nightreign's HeroParam)
@@ -409,8 +410,9 @@ class Port:
         # Aspects of the Crucible: the beast's outfit, twice the health, 30% of the damage taken, does not die (Nightreign's 707110 and 707115)
         self.effect(707115); assert rows[707115][16:20] == struct.pack("<f", 2.0)
         r = add(370, 45.0, source=rows[707115], i0=20406, i368=BASE + 370, i372=-1, i396=-1, **{f"f{o}": 0.3 for o in (*range(28, 56, 4), 464)}); group(r, 2)
-        views = next(f for f in self.all if leaf(f[1]) == "LockCamParam.param"); table = reg.Param(views[2]); assert BEAST_VIEW not in table.rows   # camera moved back
-        table.rows[BEAST_VIEW] = bytearray(reg.Param(next(f for f in self.nr_files if leaf(f[1]) == "LockCamParam.param")[2]).rows[BEAST_VIEW][:table.size]); views[2] = table.pack()
+        views = next(f for f in self.all if leaf(f[1]) == "LockCamParam.param"); table = reg.Param(views[2]); theirs = reg.Param(next(f for f in self.nr_files if leaf(f[1]) == "LockCamParam.param")[2]).rows
+        for view in (BEAST_VIEW, STUDY_VIEW): assert view not in table.rows; table.rows[view] = bytearray(theirs[view][:table.size])   # camera moved back, camera moved closer
+        views[2] = table.pack()
         add(371, 0.0, f156=-100.0)                                                                  # its health is full when it appears
         looks = self.er["SpEffectVfxParam"].rows; r = looks[BASE + 370] = bytearray(looks[21201000])            # like Elden Ring's transformations
         struct.pack_into("<i", r, 32, BEAST); r[47] |= 1                                                        # outfit worn; weapons hidden
@@ -425,7 +427,11 @@ class Port:
         self.effect(708160); struct.pack_into("<f", rows[708160], 8, 20.0); struct.pack_into("<i", rows[708160], 292, -1)
         # Orb of linked characters: 708110 on the Scholar and their allies; linked enemies have the same one (Nightreign's 708100)
         self.effect(708110); struct.pack_into("<H", rows[708110], 342, 0)                          # state unknown to Elden Ring
-        rows[708160][368:372], rows[708160][396:400] = rows[708110][368:372], rows[708110][396:400]
+        # it hangs from the head there (point 907): at the chest, as on heroes, the body of a large enemy hides it
+        looks = self.er["SpEffectVfxParam"].rows
+        for n, (o, point) in enumerate(((368, 36), (396, 38))):
+            r = looks[BASE + 690 + n] = bytearray(looks[get(rows[708110], o)]); assert struct.unpack_from("<h", r, point)[0] == 220
+            struct.pack_into("<h", r, point, 907); struct.pack_into("<i", rows[708160], o, BASE + 690 + n)
         rows[708160][364], rows[708110][364] = 1, 6                                                # targets: 1 enemy, 2 ally, 4 self
         self.bullet(30908010); r = self.er["Bullet"].rows[30908010]; assert get(r, 116) <= 0       # Communion's projectile sets both
         struct.pack_into("<i", r, 116, 708110)

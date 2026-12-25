@@ -66,22 +66,28 @@ local function held(a)          -- how long it is held; the action key no longer
   return (latch[a] or 0 < d or 0 < env0(1108, ACTION_ARM_ACTION)) and t or 0
 end
 local function asked(a) return direct(9541, a) > 0 or env0(1106, button[a]) == TRUE and 0 < env0(1108, ACTION_ARM_ACTION) end
--- Scholar's Analyse: L2 weakens the enemy, R2 supports allies, the skill again closes the view. In Nightreign the skill has its own
--- key; here L2, which just opened it, would conclude at once: the triggers only count once released
+-- Scholar's Analyse: L2, or the skill again, weakens the enemy; R2, or the ultimate art's keys, supports allies; dodging closes the view.
+-- L2 may be what just opened it: the triggers only count once released
+-- There, a camera of its own (missing in Elden Ring) keeps the hero facing what they observe, and the script frees them from the lock-on
+-- (action 2018). Here the lock-on does it, so it stays; they walk around their target, without running
 local watching = N.PhotoShootCommonFunction
+local function gazing() return NF.time - (NF.gazed or -1) < 0.1 end
+NF.gazing = gazing
+function N.act(id, ...) if id == 2018 and gazing() then return end; return act0(id, ...) end
 function N.PhotoShootCommonFunction(...)
+  NF.gazed = NF.time; if not has(100020) then give(100020) end
   if NF.view then
-    if asked(SKILL) then ResetRequest(); ExecEventHalfBlend(N.Event_PhotoShootFinish, (GetHalfBlendInfo())); return TRUE end      -- read here: what follows erases the request
+    if N.ExecPhotoShoot() == TRUE then ResetRequest(); return TRUE end      -- read here: what follows erases the request
     return watching(...)
   end
   NF.view = env0(1108, ACTION_ARM_L2) <= 0 and env0(1108, ACTION_ARM_R2) <= 0 and held(SKILL) <= 0 and not asked(SKILL)
   SetAIActionState(); SetThrowAtkInvalid(); ResetRequest(); return ExecPassiveAction(FALSE, FALL_TYPE_DEFAULT, FALSE, FALSE)
 end
 function N.ExecPhotoShoot()
-  local l2, r2 = env0(1108, ACTION_ARM_L2) > 0, env0(1108, ACTION_ARM_R2) > 0
-  if 0 < env0(1108, ACTION_ARM_ACTION) or held(SKILL) > 0 or asked(SKILL) then return FALSE end
-  local mode = (l2 or env0(1106, ACTION_ARM_L2) == TRUE) and 0 or (r2 or env0(1106, ACTION_ARM_R2) == TRUE) and 1
+  local function pressed(a) return direct(9541, a) > 0 or env0(1108, button[a]) > 0 or env0(1106, button[a]) == TRUE end
+  local mode = pressed(SKILL) and 0 or pressed(ULTRA) and 1
   if not mode then return FALSE end
+  direct(9541, SKILL, 1); direct(9541, ULTRA, 1)       -- the press is spent: it must not set off the ultimate art next
   SetVariable("IsBuffMode", mode); ExecEventHalfBlend(N.Event_PhotoShootAct, (GetHalfBlendInfo())); return TRUE
 end
 function NF.skill_ready()

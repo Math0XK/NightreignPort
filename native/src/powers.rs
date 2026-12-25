@@ -42,18 +42,28 @@ unsafe fn song(me: *mut u8) {
 }
 
 // ---- Scholar: Analyse ---------------------------------------------------------------------------------------------
-/// While they observe, a dial fills up for each character they see, faster from up close. The result depends on the dial: the enemy hits
+/// While they observe, a dial fills up for each character they see, faster from up close, and it empties slowly once out of sight, view open
+/// or not (Nightreign's PlayerCommonParam and its curve 80). The result depends on the dial: the enemy hits
 /// less hard, then, dial full, becomes vulnerable to the next hit; for their own side, stamina, then an instant without damage.
 const LOW: i32 = 708000; const HIGH: i32 = 708010;            // weakened attack: dial under, over half
 const WEAK: i32 = 708020; const SHATTER: i32 = 708021;        // full dial: the next hit hurts much more
 const AID: [i32; 3] = [708031, 708041, 708050];
+/// Filling from which a dial counts as full: losing sight of the target for an instant must not deny the last bonus.
+const FULL: f32 = 0.95;
 struct Study { seen: Instant, at: (i32, f32), dials: HashMap<usize, f32> }
 static STUDY: Mutex<Option<HashMap<usize, Study>>> = Mutex::new(None);
-fn pace(far: f32) -> f32 { if far < 6.0 { 1.0 / 2.0 } else if far < 14.0 { 1.0 / 3.5 } else { 1.0 / 6.0 } }
+/// Part of a dial filled per second at this distance, among `seen` characters: twice as fast for one or two.
+fn pace(far: f32, seen: usize) -> f32 {
+    let near = if far < 12.0 { 4.0 - far / 4.0 } else if far < 20.0 { 1.0 } else { (1.0 - (far - 20.0) * 0.04).max(0.2) };
+    near * if seen < 3 { 0.2 } else { 0.1 }
+}
+const FADING: f32 = 0.08;
+/// The dials of this computer's hero, for the screen: drawn on another thread, which must never wait nor miss a frame.
+static SHOWN: Mutex<Option<(Instant, HashMap<usize, f32>)>> = Mutex::new(None);
 /// Is `c` in front of `hero`, within sight, with no wall between them? Returns its distance.
 unsafe fn sees(hero: *mut u8, c: *mut u8) -> Option<f32> {
     let (p, q, b) = (place(hero)?, chest(c)?, physics(hero)?); let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]); let flat = x.hypot(z);
-    if flat > 25.0 + girth(c).1 || (x * dx + z * dz) < 0.64 * flat { return None }
+    if flat > 40.0 + girth(c).1 || (x * dx + z * dz) < 0.64 * flat { return None }
     if RAY.load(Relaxed) != 0 && PHYSICS.load(Relaxed) != 0 && hit([p[0], p[1] + 1.5, p[2]], [x * 0.95, q[1] - p[1] - 1.5, z * 0.95]) { return None }
     Some((flat - girth(c).1).max(0.0))
 }
@@ -62,35 +72,37 @@ unsafe fn study(me: *mut u8, dt: f32) {
     all.retain(|h, _| heroes.contains(&(*h as *mut u8)));
     for &hero in &heroes {
         // the view is open: one of these moves is progressing
-        if let Some((n, _, _, t)) = moves(hero).into_iter().find(|m| (581000..581004).contains(&m.0)) {
+        if let Some((n, _, _, t)) = moves(hero).into_iter().find(|m| (581000..581003).contains(&m.0)) {
             let s = all.entry(hero as usize).or_insert_with(|| Study { seen: Instant::now() - Duration::from_secs(9), at: (n, t), dials: HashMap::new() });
-            if s.at != (n, t) { if s.seen.elapsed().as_secs_f32() > 1.0 { s.dials.clear() } s.at = (n, t); s.seen = Instant::now() }
-            if s.seen.elapsed().as_secs_f32() < 0.2 {
-                let mut now = HashMap::new();
-                for c in crowd().into_iter().filter(|c| foe(*c)).chain(heroes.iter().copied().filter(|h| *h != hero)) {
-                    let had = *s.dials.get(&(c as usize)).unwrap_or(&0.0);
-                    let new = match sees(hero, c) { Some(far) => (had + dt * pace(far)).min(1.0), None => had - dt / 4.0 }; if new > 0.0 { now.insert(c as usize, new); }
-                }
-                s.dials = now;
-            }
+            if s.at != (n, t) { s.at = (n, t); s.seen = Instant::now() }
         }
         let Some(s) = all.get_mut(&(hero as usize)) else { continue };
-        if crossing(hero, 9, 0.3, 1.0, |n, _| n == 581010).is_some() {
+        let open = s.seen.elapsed().as_secs_f32() < 0.2;
+        if open || !s.dials.is_empty() {
+            let who: Vec<_> = crowd().into_iter().filter(|c| foe(*c)).chain(heroes.iter().copied().filter(|h| *h != hero)).map(|c| (c, if open { sees(hero, c) } else { None })).collect();
+            let seen = who.iter().filter(|w| w.1.is_some()).count(); let mut now = HashMap::new();
+            for (c, far) in who {
+                let had = *s.dials.get(&(c as usize)).unwrap_or(&0.0);
+                let new = match far { Some(far) => (had + dt * pace(far, seen)).min(1.0), None => had - dt * FADING }; if new > 0.0 { now.insert(c as usize, new); }
+            }
+            s.dials = now;
+        }
+        if hero == me { if let Ok(mut d) = SHOWN.lock() { *d = open.then(|| (Instant::now(), s.dials.clone())) } }
+        if crossing(hero, 9, 0.05, 1.0, |n, _| n == 581010).is_some() {
             for c in crowd() { let Some(d) = s.dials.get(&(c as usize)) else { continue }; if !foe(c) || *d < 0.05 { continue }
-                affect(c, if *d < 0.5 { LOW } else { HIGH }); if *d >= 1.0 { cure(c, WEAK); affect(c, WEAK) } }
+                affect(c, if *d < 0.5 { LOW } else { HIGH }); if *d >= FULL { cure(c, WEAK); affect(c, WEAK) } }
             s.dials.clear();
         }
-        if crossing(hero, 11, 0.3, 1.0, |n, _| n == 581020).is_some() {
+        if crossing(hero, 11, 0.05, 1.0, |n, _| n == 581020).is_some() {
             let best = s.dials.values().fold(0.0f32, |a, b| a.max(*b)); let near = place(hero).zip(place(me)).is_some_and(|(a, b)| apart(a, b) < 15.0); s.dials.clear();
-            if near { affect(me, AID[0]); if best >= 0.5 { affect(me, AID[1]) } if best >= 1.0 { affect(me, AID[2]) } }
+            if near { affect(me, AID[0]); if best >= 0.5 { affect(me, AID[1]) } if best >= FULL { affect(me, AID[2]) } }
         }
     }
 }
 /// Dials to draw: position on screen and filling, of this computer's hero.
 pub unsafe fn dials() -> Vec<([f32; 3], f32, usize)> {
-    let (Ok(all), Some(me)) = (STUDY.try_lock(), player()) else { return vec![] }; let Some(s) = all.as_ref().and_then(|a| a.get(&(me as usize))) else { return vec![] };
-    if s.seen.elapsed().as_secs_f32() > 0.25 { return vec![] }
-    crowd().into_iter().filter_map(|c| Some((chest(c)?, *s.dials.get(&(c as usize))?, c as usize))).collect()
+    let Some((at, dials)) = SHOWN.lock().ok().and_then(|d| d.clone()) else { return vec![] }; if at.elapsed().as_secs_f32() > 0.25 { return vec![] }
+    crowd().into_iter().filter_map(|c| Some((chest(c)?, *dials.get(&(c as usize))?, c as usize))).collect()
 }
 
 // ---- Duchess: Restage -----------------------------------------------------------------------------------------
