@@ -1,4 +1,4 @@
-//! Bosses: their defeat gets downed heroes back on their feet, with their runes.
+//! Bosses: their defeat gets downed heroes back on their feet, with their runes; with several players, they are at least as tough as in Nightreign.
 //!
 //! A boss is recognized from the game's own tables. Elden Ring's scripts reward the players a few seconds after its death, then raise the flag of that
 //! victory, which co-op shares: a hero on the ground at that moment can be left out.
@@ -58,5 +58,53 @@ pub unsafe fn tick() {
         if let Some((_, before)) = s.missed.take().filter(|m| m.0.elapsed().as_secs_f32() < 60.0).or(s.lying) { s.due = Some((Instant::now(), read(if allies::session().is_empty() { 4 } else { 8 }), before)) }
     }
 }
+// ---- Nightreign's scaling, where it is harder than Seamless Co-op's --------------------------------------------------
+/// For 2 players, then 3 and more: health, posture damage received, and ailment build-up received (Nightreign's own effects).
+const HARDER: [(f32, f32, f32); 2] = [(2.0, 0.55, 0.85), (3.0, 0.30, 0.70)];
+const POSTURE: i32 = 9_700_750;                               // +k: posture damage received x (0.95 - 0.05 k), k < 15 (skilldata.markers)
+const AILMENT: i32 = 9_700_770;                               // +0, +1: the two rates above
+const HEALTH: i32 = 9_700_780;                                // +k: health x (1.1 + 0.1 k), k < 20
+/// What Seamless Co-op adds to bosses for each other player: health, posture (percent). Its own defaults if its settings are missing.
+static ADDED: [AtomicI32; 2] = [AtomicI32::new(100), AtomicI32::new(20)];
+pub static PLAYERS: AtomicI32 = AtomicI32::new(0);            // trial version: number of players to pretend
+pub fn read(dir: &std::path::Path) {
+    let Ok(text) = fs::read_to_string(dir.join("../SeamlessCoop/ersc_settings.ini")) else { return };
+    for line in text.lines() {                                // these two lines only
+        let Some(k) = ["boss_health_scaling", "boss_posture_scaling"].iter().position(|n| line.trim_start().starts_with(n)) else { continue };
+        if let Some(v) = line.split_once('=').and_then(|v| v.1.trim().parse().ok()) { ADDED[k].store(v, Relaxed) }
+    }
+}
+/// Effects a boss must carry with `n` players: only what is missing for Seamless Co-op's scaling to reach Nightreign's.
+fn harder(n: usize) -> [Option<i32>; 3] {
+    if n < 2 { return [None; 3] }
+    let (health, posture, _) = HARDER[(n - 2).min(1)]; let theirs = |k: usize| 1.0 + ADDED[k].load(Relaxed).max(0) as f32 / 100.0 * (n - 1) as f32;
+    let step = ((1.0 - posture * theirs(1)) * 20.0).round() as i32; let more = ((health / theirs(0) - 1.0) * 10.0).round() as i32;
+    [(step > 0).then(|| POSTURE + step.min(15) - 1), Some(AILMENT + (n > 2) as i32), (more > 0).then(|| HEALTH + more.min(20) - 1)]
+}
+struct Scaling { looked: Instant, n: usize, since: Instant, full: Vec<(usize, i32)> }
+static SCALING: Mutex<Option<Scaling>> = Mutex::new(None);
+/// Every computer does it for itself, as a boss's posture and ailments are counted by the one whose hero hits it.
+pub unsafe fn scale() {
+    if VALUES[14].load(Relaxed) == 0 { return } let Ok(mut s) = SCALING.lock() else { return }; let now = Instant::now();
+    let s = s.get_or_insert_with(|| Scaling { looked: now, n: 0, since: now, full: vec![] });
+    if !s.full.is_empty() {                                   // the health just added is not missing: the boss was unharmed
+        let all = crowd(); s.full.retain(|(c, had)| all.contains(&(*c as *mut u8)) && vitality(*c as *mut u8).is_some_and(|h| if *h == *had && *h.add(1) > *had { *h = *h.add(1); false } else { *h == *had }));
+    }
+    if now.duration_since(s.looked).as_secs_f32() < 0.5 { return } s.looked = now;
+    let fake = PLAYERS.load(Relaxed) as usize; let n = if fake > 0 { fake } else { allies::session().len() + 1 }; if n != s.n { s.n = n; s.since = now }
+    let moved = now.duration_since(s.since).as_secs_f32() < 5.0; if n < 2 && !moved { return }
+    let wanted = harder(n);
+    for c in crowd() {
+        if !foe(c) || !boss(c) { continue }
+        for (k, (from, count)) in [(POSTURE, 15), (AILMENT, 2), (HEALTH, 20)].into_iter().enumerate() {
+            let has = worn(c, |e| (from..from + count).contains(&e)).map(|e| e.1); if has == wanted[k] { continue }
+            if has.is_some() && !moved { continue }           // another computer counts the players differently for a moment: no tug of war
+            let Some(h) = vitality(c) else { continue }; if k == 2 && *h != *h.add(1) { continue }          // never in the middle of a fight
+            if let Some(e) = has { powers::cure(c, e) }
+            if let Some(e) = wanted[k] { if k == 2 { s.full.push((c as usize, *h)) } powers::affect(c, e) }
+        }
+    }
+}
+
 /// 1 for a few seconds after a boss is defeated nearby.
 pub fn won() -> i32 { STATE.lock().ok().and_then(|s| s.as_ref().and_then(|s| s.won)).is_some_and(|t| t.elapsed().as_secs_f32() < 5.0) as i32 }
