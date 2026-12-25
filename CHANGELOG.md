@@ -6,7 +6,7 @@ In co-op, every player must have the same version.
 ### Added
 - Heroes have their Nightreign voices.
 - Character creation no longer offers body type, age or appearance for a Nightreign class, which has its own.
-- Restage shows a phantom of the Duchess replaying her last moves (solo).
+- Restage shows a phantom of each enemy hit going through its last seconds again while the hits land, as in Nightreign (solo).
 - An enemy the Revenant kills may rise and fight for her (solo; a spectre in co-op).
 - The Revenant's spirits try to revive her, heal slowly while away and fully at a rest.
 - The mod can be played without Seamless Co-op, solo and offline, in a save file of its own (`NightreignPort.sl2`).
@@ -28,6 +28,14 @@ In co-op, every player must have the same version.
 - Wall runs reach their full height, and ledges are grabbed more reliably.
 - The hero no longer appears in the void after loading or travelling.
 - An ally missing for an instant no longer kills a downed hero.
+- During the Duchess's Finale, enemies no longer hear her steps and turn to look at her.
+- Scholar: during Analyse the hero walks, faces the locked target and the camera moves closer; dials empty as slowly as in Nightreign and
+  no longer flicker; both triggers work every time, and so do the skill's and ultimate art's keys. The shield no longer needs an
+  absolutely full dial.
+- Scholar: Communion's orb hangs from the head of linked enemies, so it can be seen on large ones too.
+- Losing the first fight against the Grafted Scion plays its cutscene normally: the hero is not downed, and the Revenant's spirit leaves.
+- Climbing: the hero hangs from the ledge, then pulls themselves up at the animation's pace instead of appearing on top of it.
+- Revenant: once a spirit has fallen, its box at the bottom of the screen keeps its own portrait instead of showing all three in turn.
 
 ## 0.2.0
 ### Added

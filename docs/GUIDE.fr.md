@@ -206,13 +206,14 @@ Rangés, les esprits se soignent lentement, et entièrement à un repos.
 | L2, ou la même touche | renvoyer l'esprit présent |
 
 ### Érudit : Analyse
-La compétence ouvre une vue à part. Garder une cible dans le cercle : plus on l'observe, plus l'effet est fort.
+La compétence ouvre une vue à part : l'Érudit marche et fait face à la cible verrouillée. Garder une cible en vue, de près si possible : son cadran
+se remplit, et plus il est plein, plus l'effet est fort. Il se vide lentement, en une douzaine de secondes.
 
 | Touche | Effet |
 |---|---|
-| L2 | affaiblir l'ennemi visé |
-| R2 | aider les alliés visés |
-| compétence, encore | refermer la vue |
+| L2, ou de nouveau la compétence | affaiblir les ennemis observés ; cadran plein : le prochain coup fait aussi bien plus mal |
+| R2, ou les touches de la technique ultime | aider les alliés en vue ; cadran plein : aussi un bref bouclier, une bulle discrète pendant une seconde et demie |
+| esquive ou saut | refermer la vue |
 
 ### Anachorète : les 14 cocktails
 Les attaques élémentaires laissent des résidus sur les ennemis. La compétence les absorbe un à un ; après trois, l'usage suivant lance le

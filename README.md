@@ -144,17 +144,17 @@ talismans. Use it with no relic on to empty it. Its content is saved per charact
 - **Wylder's hook** brings small enemies to him, and takes him to those too big to be pulled, if the way is clear.
 - **Ironeye**: unlimited arrows and fast locked-on shots. The mark is the red cross; it stores the damage dealt, then breaks. The ultimate
   hits twice.
-- **Duchess**: Restage deals again half of what enemies within 6 m lost in the last three seconds, whoever dealt it, while a phantom of her
-  plays her last moves again. Finale hides her and her
-  allies from enemies for 15 s.
+- **Duchess**: Restage deals again half of what enemies within 15 m lost in the last three seconds, whoever dealt it: a phantom of each enemy
+  hit goes through its last seconds again while the hits land. Finale hides her and her allies from enemies for 15 s: they are neither seen
+  nor heard.
 - **Raider**: the stela stays for 20 s and can be climbed.
 - **Revenant**: the skill brings out the lyre, then R1 calls Helen, R2 Frederick and L1 Sebastian; the same button again, or L2, sends the
   spirit away. Spirits heal slowly while away, and fully at a rest. They try to revive her when she is down. An enemy she kills may
   rise and fight for her for a while. The ultimate makes nearby allies immortal and instantly revives those who are down (30 m).
 - **Recluse**: Soulblood Song costs her health, never the last of it, and marks the enemies around her; hitting them gives back health and FP.
 - **Executor**: parrying earns points; at 50, the cursed sword is unleashed. L2 ends the stance.
-- **Scholar**: Analyse opens a view of its own: left trigger (L2) weakens the enemy in sight, right trigger (R2) helps allies, the skill again
-  closes it. During Communion, each blow on a linked enemy also heals. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
+- **Scholar**: Analyse opens a view of its own: left trigger (L2) weakens the enemy in sight, right trigger (R2) helps allies, dodging
+  closes it. The longer a target is watched, the stronger the effect. During Communion, each blow on a linked enemy also heals. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
   over with each game session.
 - **Undertaker**: the trance lasts 8 s; with a full gauge, hold the skill and press the right trigger for an enhanced 15 s trance that
   dodges on its own. An ally's ultimate offers the Undertaker theirs for 4 s (45 m), without emptying the gauge.
@@ -172,7 +172,8 @@ talismans. Use it with no relic on to empty it. Its content is saved per charact
 - The 0.1.1 fixes and what later versions add have not been played in co-op yet (see above for what to look at).
 - An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does: these limits were chosen.
 - In co-op, two effects are simplified, because an extra character cannot be shown on every computer: Necromancy calls a spectre instead of
-  raising the enemy itself, and Restage has no phantom (its damage is the same).
+  raising the enemy itself, and Restage has no phantom (its damage is the same). Even alone, humans (the enemies that wear armor sets) have
+  none, and at most three enemies of the same kind.
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's
   could not be found in its data.
 - The beast form lasts 25 s (a chosen value; Nightreign's could not be found). Using the ultimate again, or L2, ends it.

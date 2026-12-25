@@ -76,7 +76,7 @@ The README covers the usual problems, updating and uninstalling. docs/GUIDE.md s
 [*]In co-op, every player needs the same version and the same settings file.
 [*]After a game update, wait for a new version of the mod.
 [*]Not compatible with mods that change regulation.bin, the player's animations or script, or the menus.
-[*]In co-op, the Duchess's phantom is not shown, and the Revenant's risen enemies are replaced by a spectre.
+[*]In co-op, Restage's phantoms are not shown, and the Revenant's risen enemies are replaced by a spectre.
 [/list]
 
 [size=4][b]Credits[/b][/size]

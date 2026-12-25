@@ -28,15 +28,15 @@ Refaire ces sept contrôles pour Rôdeur, Gardien, Œil perçant, Duchesse, Forb
 - [ ] B7. Passif : agit comme dans la [soluce](GUIDE.fr.md).
 
 Points particuliers :
-- [ ] B8. Revenante : Helen, Frederick et Sebastian arrivent, attaquent, repartent ; un ennemi tué se relève parfois.
-- [ ] B9. Duchesse : le fantôme rejoue ses gestes, aussi après un changement d'arme et à deux mains.
-- [ ] B10. Érudit : L2 affaiblit un ennemi, R2 aide les alliés, la compétence referme la vue.
+- [ ] B8. Revenante : Helen, Frederick et Sebastian arrivent, attaquent, repartent ; la case d'un esprit tombé devient grise et garde son propre portrait ; un ennemi tué se relève parfois.
+- [ ] B9. Duchesse : Répétition montre un fantôme des ennemis touchés, qui revivent leurs dernières secondes ; pendant le Grand final, les ennemis ne se tournent plus vers elle.
+- [ ] B10. Érudit : dans la vue d'Analyse, le héros marche, fait face à la cible verrouillée et son cadran ne clignote pas ; L2 affaiblit un ennemi, R2 aide les alliés, une esquive la referme.
 - [ ] B11. Anachorète : l'attaque lourde lance le second sort, à pied, à cheval, et avec le bâton tenu à deux mains.
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 
 ## C. Règles communes
 - [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt.
-- [ ] C2. Franchir un rebord, courir sur un mur, tomber de haut sans dégâts. *(vu)*
+- [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter. Courir sur un mur, tomber de haut sans dégâts.
 - [ ] C3. Les gouffres tuent toujours.
 - [ ] C4. Voyager, mourir, charger une partie : le héros est toujours posé sur le sol. *(vu)*
 - [ ] C5. Coup critique pendant qu'un esprit frappe l'ennemi : sa vie baisse et le geste finit normalement. *(vu sur des soldats, pas sur un boss)*
@@ -63,6 +63,7 @@ Points particuliers :
 - [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.
 - [ ] G2. Un héros à terre est relevé par les coups d'un allié ; les attaques lourdes vont deux fois plus vite ; un ultime suffit.
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
+- [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.
 - [ ] G5. L'ultime d'un allié offre le sien à la Fossoyeuse pendant 4 secondes.
 - [ ] G6. La marque d'Œil perçant, frappée à plusieurs, se brise une seule fois pour tout le monde.
