@@ -107,6 +107,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
 `unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`,
 `carried_spells`, `quick_rest`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
+Un dernier est là pour le plaisir, et chacun le choisit : `nightreign_title_music = yes` joue la musique de Nightreign à l'écran titre.
 
 | Personnage | Compétence | Ultime | Passif |
 |---|---|---|---|

@@ -10,7 +10,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 
 ## A. Installation (each tester, about 15 minutes)
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
-- [ ] A2. `1-install.bat` ends with "All 134 files are identical to those of the other players". *(checked)*
+- [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
 - [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.2.1 by Math0XK". *(checked)*
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
@@ -57,6 +57,7 @@ Particular points:
 - [ ] F1. With a controller: skill (action + LT), ultimate (action + RT), and quick items still work.
 - [ ] F2. Each line of `nightfarer.ini` set to the opposite value does what it says.
 - [ ] F3. `skill_key` and `ultimate_key` accept another key.
+- [ ] F4. `nightreign_title_music = yes`: Nightreign's music on the title screen. `no`: Elden Ring's. *(checked)*
 
 ## G. Co-op (two players at least, three if possible)
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.

@@ -250,6 +250,7 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 | `grail_relic_slots` | nombre de reliques que garde le Graal, de 0 à 3 |
 | `carried_spells = no` | les bâtons et sceaux n'apportent plus leurs deux sorts : ils s'achètent et se mémorisent, comme dans Elden Ring |
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
+| `nightreign_title_music = yes` | la musique de Nightreign à l'écran titre (désactivée d'origine ; chacun choisit) |
 
 ## Sources
 Le contenu des étalages vient du mod lui-même. Les emplacements des paliers 2 et 3 ont été vérifiés en jeu ; ceux des paliers 1 et 4 viennent
