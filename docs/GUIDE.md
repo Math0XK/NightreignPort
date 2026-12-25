@@ -265,6 +265,7 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 | `fall_damage = yes` | falls hurt and kill, as in Elden Ring (harmless by default, as in Nightreign) |
 | `grail_relic_slots` | how many relic slots the Grail gives, from 1 to 3. 0: no Grail slots, relics are worn as talismans |
 | `carried_spells = no` | staffs and seals no longer bring their two spells: spells are bought and memorized, as in Elden Ring |
+| `nightreign_boss_scaling = no` | co-op bosses only follow Seamless Co-op's scaling, even where Nightreign's is harder |
 | `relics = no` | relics are still sold but do nothing |
 | `nightreign_title_music = yes` | Nightreign's music and blue smoke on the title screen (off by default; players may differ) |
 

@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.2.2 by Math0XK". *(checked)*
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.2.3 by Math0XK". *(checked)*
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
@@ -64,6 +64,11 @@ Particular points:
 ## G. Co-op (two players at least, three if possible)
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
 - [ ] G2. A downed hero is revived by an ally's blows; heavy attacks go twice as fast; an ultimate is enough.
+- [ ] G2b. A downed ally can be locked onto; an ally on their feet never can, and the lock ends when they get up.
+- [ ] G2c. Everyone sees the gauge above a downed ally, with the same number of steps; the downed player's controller shakes at each blow.
+- [ ] G2d. A boss is defeated while a hero is down: they get up, with as many runes as the others.
+- [ ] G2e. Quick rest: the host discovers a site of grace, a player joins, and that site still heals the host.
+- [ ] G2f. `nightreign_boss_scaling`: with two or three players, a boss's stance takes longer to break than with `no`.
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.

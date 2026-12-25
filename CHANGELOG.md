@@ -2,7 +2,26 @@
 
 In co-op, every player must have the same version.
 
-## 0.2.2 (not released yet: under validation)
+## 0.2.3 (not released yet: under validation)
+### Added
+- `nightreign_boss_scaling` setting (on by default): in co-op, bosses are at least as tough as in Nightreign for your number of players. The health,
+  posture and ailment resistance missing from Seamless Co-op's own scaling are added; where Seamless Co-op is harder, nothing changes.
+- When a boss is defeated, downed heroes get back up at once and receive the runes like everyone else.
+- A downed ally can be locked onto, and only while they are down.
+- The controller of a downed hero shakes at each blow that revives them.
+
+### Changed
+- Wylder's Claw Shot: it reaches 21 metres, starts slowly and speeds up as in Nightreign, bends towards the enemy, and leaves at sword's length those
+  it pulls, who stagger. Jumping out of it is Nightreign's long leap, and Wylder lands sprinting.
+- Ironeye's heavy attack looses three arrows in a fan, with Nightreign's power and stance damage, a shine at full draw, and the backward leap when
+  dodge is held.
+- Jumping while sprinting no longer breaks the sprint on landing.
+
+### Fixed
+- Every player sees the revive gauge above a downed ally.
+- Quick rest: the site of grace the host had just discovered no longer stops working when somebody joins.
+
+## 0.2.2 (test version, not released)
 ### Fixed
 - Undertaker: the ultimate art offered by an ally (Confluence) no longer uses her own gauge, neither as an enhanced trance, nor when the key is
   pressed twice, nor when both arts start together.

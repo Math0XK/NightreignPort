@@ -6,7 +6,7 @@ Text and settings to use when the version is validated. Not included in the ZIP.
 |---|---|
 | Game / category | Elden Ring / Gameplay |
 | Name | Nightreign Port |
-| Version | 0.2.2 |
+| Version | 0.2.3 |
 | Author | Math0XK |
 | AI tag | **AI-Generated Content**: most of the code and the Grail's translations were written with an AI. Nexus requires the declaration, and the tag from 2 January 2027 ([AI policy](https://help.nexusmods.com/article/180-ai-policy-changes-2026)) |
 | Requirements | off-site: me3, Python, Node.js. Seamless Co-op (Nexus, Elden Ring, mod 510): needed for co-op, optional solo |

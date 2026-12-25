@@ -12,7 +12,7 @@ joueurs. Cocher ce qui marche ; pour le reste, noter le personnage, ce qui a ét
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
 - [ ] A2. `1-install.bat` finit par « All 136 files are identical to those of the other players ». *(vu)*
 - [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
-- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.2.2 by Math0XK ». *(vu)*
+- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.2.3 by Math0XK ». *(vu)*
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
 - [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
   *(vu : chargement, déplacement, une compétence, sauvegarde à part)*
@@ -65,6 +65,11 @@ Points particuliers :
 ## G. Coop (deux joueurs au moins, trois si possible)
 - [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.
 - [ ] G2. Un héros à terre est relevé par les coups d'un allié ; les attaques lourdes vont deux fois plus vite ; un ultime suffit.
+- [ ] G2b. Un allié à terre peut être verrouillé ; un allié debout, jamais, et le verrouillage cesse quand il se relève.
+- [ ] G2c. Tout le monde voit la jauge au-dessus d'un allié à terre, avec le même nombre de crans ; la manette du joueur à terre vibre à chaque coup.
+- [ ] G2d. Un boss est vaincu pendant qu'un héros est à terre : il se relève, avec autant de runes que les autres.
+- [ ] G2e. Repos rapide : l'hôte découvre un site de grâce, un joueur rejoint, et ce site soigne toujours l'hôte.
+- [ ] G2f. `nightreign_boss_scaling` : à deux ou trois, la posture d'un boss est plus longue à briser qu'avec `no`.
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.
