@@ -205,3 +205,8 @@ Ne jamais partager `ersc_settings.ini` : il contient le mot de passe de coop.
 ## Pour aller plus loin
 Fabrication, outils et IDs ajoutés : [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (en anglais). Tests avant publication :
 [docs/TESTING.fr.md](docs/TESTING.fr.md). Remerciements : [version anglaise](README.md#credits).
+
+## Licence
+Le code et la documentation de ce projet sont sous [licence MIT](LICENSE) : chacun peut les reprendre et les modifier en gardant la mention de
+l'auteur. Elle ne couvre pas ce qui appartient à FromSoftware et Bandai Namco : les noms, textes et données des deux jeux, et le dossier `mod/`
+fabriqué à partir de vos copies, qui ne doit pas être partagé.

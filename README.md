@@ -208,7 +208,12 @@ What to check before a release: [docs/TESTING.md](docs/TESTING.md).
 - FromSoftware and Bandai Namco, for both games.
 - [Mod Engine 3](https://github.com/garyttierney/me3) by garyttierney, which loads the mod without touching the game.
 - [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) by LukeYui, not included here.
-- [BinderKeys](https://github.com/JKAnderson/BinderKeys) (file names in the archives),
+- [BinderKeys](https://github.com/JKAnderson/BinderKeys) (file names in the archives; Apache 2.0 license),
   [fromsoftware-rs](https://github.com/vswarte/fromsoftware-rs) and
   [The Grand Archives' table](https://github.com/The-Grand-Archives/Elden-Ring-CT-TGA) (knowledge of the game's memory).
 - Everyone who took part in the test sessions.
+
+## License
+The code and documentation of this project are under the [MIT license](LICENSE): you may reuse and change them, as long as you keep the copyright notice.
+It does not cover what belongs to FromSoftware and Bandai Namco: names, texts and data of both games, and the `mod/` folder built from your copies,
+which must not be shared.
