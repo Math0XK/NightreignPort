@@ -41,6 +41,24 @@ const BUFFER: Duration = Duration::from_millis(350);      // a press slightly to
 pub static KEYS: [AtomicI32; 2] = [AtomicI32::new(b'T' as i32), AtomicI32::new(b'G' as i32)];
 static READ: AtomicUsize = AtomicUsize::new(0);
 
+// ---- vibration: a downed hero feels each hit that revives them -------------------------------------------------------
+type Shake = unsafe extern "system" fn(u32, *const [u16; 2]) -> u32;
+static PULSE: Mutex<Option<(Instant, u16)>> = Mutex::new(None);
+/// Shakes the controller for an instant, harder for a strong hit, as strongly as the game's own setting allows.
+pub unsafe fn pulse(blows: i32) {
+    let force = crate::vibration().clamp(0, 10); if force == 0 { return }
+    let power = (if blows > 1 { 65535 } else { 42000 }) * force / 10; let long = if blows > 1 { 320 } else { 200 };
+    if let Ok(mut p) = PULSE.lock() { *p = Some((Instant::now() + Duration::from_millis(long), power as u16)) }
+}
+/// At every frame: the game also sets the motors, so ours is repeated as long as it lasts, then stopped once.
+pub unsafe fn tick() {
+    let Ok(mut p) = PULSE.lock() else { return }; let Some((end, power)) = *p else { return };
+    let port = STATE.lock().ok().and_then(|s| s.port); let over = Instant::now() >= end; if over { *p = None }
+    let name: Vec<u16> = "XINPUT1_4.dll\0".encode_utf16().collect(); let module = GetModuleHandleW(name.as_ptr()); if module.is_null() { return }
+    let shake = GetProcAddress(module, b"XInputSetState\0".as_ptr()); let Some(port) = port else { return }; if shake.is_null() { return }
+    let motors = if over { [0, 0] } else { [power, power] }; std::mem::transmute::<*mut c_void, Shake>(shake)(port, &motors);
+}
+
 struct State { learnt: Option<Instant>, polled: Option<Instant>, sought: Option<Instant>, port: Option<u32>, since: [Option<Instant>; 2], fresh: [Option<Instant>; 2] }
 static STATE: Mutex<State> = Mutex::new(State { learnt: None, polled: None, sought: None, port: None, since: [None; 2], fresh: [None; 2] });
 

@@ -49,7 +49,7 @@ unsafe fn known(me: *mut u8, site: i32) -> bool {
     if !k.1.contains(&site) && (seated(allies::moves(me).first().map_or(0, |m| m.0)) || found(site)) { k.1.push(site) }
     k.1.contains(&site)
 }
-fn seated(n: i32) -> bool { matches!(n, 67000 | 67010 | 67011 | 68010 | 68011 | 68110 | 68111) }
+pub fn seated(n: i32) -> bool { matches!(n, 67000 | 67010 | 67011 | 68010 | 68011 | 68110 | 68111) }
 /// Log (log = yes): why nothing happens near a site, once per change.
 static WHY: Mutex<String> = Mutex::new(String::new());
 fn note(why: String) {

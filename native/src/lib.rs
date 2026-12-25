@@ -20,6 +20,7 @@ mod pad;
 mod phantom;
 mod powers;
 mod relics;
+mod rescue;
 mod rest;
 mod risen;
 mod spells;
@@ -219,6 +220,11 @@ unsafe fn crowd() -> Vec<*mut u8> {
 unsafe fn vitality(c: *mut u8) -> Option<*mut i32> {
     let data = **(c.add(0x190) as *const *const *mut u8); if data.is_null() { return None }
     let p = data.add(0x138) as *mut i32; (*p.add(1) > 0).then_some(p)
+}
+/// Strength of the controller's vibration in the game's settings, 0 to 10.
+unsafe fn vibration() -> i32 {
+    let (at, own) = (creation::SHEET.load(Relaxed), 10); if at == 0 { return own } let all = *(at as *const *const u8); if all.is_null() { return own }
+    let set = *(all.add(0x58) as *const *const u8); if set.is_null() { own } else { *set.add(1) as i32 }
 }
 /// First effect carried by `c` whose number fits: its link in the list, and that number.
 unsafe fn worn(c: *mut u8, wanted: impl Fn(i32) -> bool) -> Option<(*mut u8, i32)> {
@@ -705,6 +711,8 @@ unsafe fn through(call: *mut u8, first: usize) -> bool {
     c.extend(own.to_le_bytes()); c.extend([0xFF, 0xE0]);                                                   // jmp rax
     divert(call, &c)
 }
+/// Code that only jumps to `to`: mov rax,to ; jmp rax.
+fn leap(to: usize) -> Vec<u8> { let mut c = vec![0x48, 0xB8]; c.extend(to.to_le_bytes()); c.extend([0xFF, 0xE0]); c }
 /// The `call` instruction now calls code `c`, placed within reach.
 unsafe fn divert(call: *mut u8, c: &[u8]) -> bool {
     let mut room = std::ptr::null_mut();
@@ -747,6 +755,8 @@ unsafe fn install(dir: PathBuf) {
     let tongue = seek("voices", "48 83 EC 28 48 8B 01 FF 90 68 01 00 00 48 85 C0 74 0C 0F B6 80 C2 00 00 00 48 83 C4 28 C3");
     if let Some(p) = seek("session data", "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 05 48 8B 40 58 C3 C3") { creation::SHEET.store(target(p.add(3)), Relaxed) }
     let body = seek("body type", "4D 8B C5 48 8D 54 24 60 48 8D 4C 24 40 E8 ?? ?? ?? ?? 90 4D 8B C4 49 8B D6 48 8B C8 E8");
+    // the lock-on goes through all the characters around, and asks whether each one is hostile
+    let lock = seek("lock-on", "48 8B D0 49 8B CF E8 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ?? 4D 3B F7 0F 84");
     let own = seek("look", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // the function that tells whether a spirit can be called: it asks if there is already one, then looks at the player's state
     if let Some(p) = seek("player", "E8 ?? ?? ?? ?? 84 C0 75 0B 83 7B 20 00 7D 05 40 32 FF EB 03 40 B7 01 48 8B 05 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 80") {
@@ -762,6 +772,9 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = request {
         let turn = target(p.add(15)) as *mut u8; let call = |o: usize| (*turn.add(o) == 0xE8).then(|| target(turn.add(o + 1)));
         if let (Some(name), Some(send)) = (call(0x4D), call(0x79)) { phantom::NAME.store(name, Relaxed); phantom::SEND.store(send, Relaxed); report += &format!("named moves: {}\n", through(p.add(14), phantom::utter as *const () as usize)) }
+    }
+    if let (Some(p), true) = (lock, VALUES[2].load(Relaxed) != 0) {
+        rescue::HOSTILE.store(target(p.add(7)), Relaxed); report += &format!("downed allies aimed at: {}\n", divert(p.add(6), &leap(rescue::aimed as *const () as usize)))
     }
     if let Some(p) = tongue { VOICE.store(p as usize, Relaxed); report += &format!("voice tables: {}\n", swap(base, p as usize, voice as *const () as usize)) }
     report += &creation::install(base, body.map(|p| p.add(13)));
