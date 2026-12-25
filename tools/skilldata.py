@@ -427,7 +427,11 @@ class Port:
         self.effect(708160); struct.pack_into("<f", rows[708160], 8, 20.0); struct.pack_into("<i", rows[708160], 292, -1)
         # Orb of linked characters: 708110 on the Scholar and their allies; linked enemies have the same one (Nightreign's 708100)
         self.effect(708110); struct.pack_into("<H", rows[708110], 342, 0)                          # state unknown to Elden Ring
-        rows[708160][368:372], rows[708160][396:400] = rows[708110][368:372], rows[708110][396:400]
+        # it hangs from the head there (point 907): at the chest, as on heroes, the body of a large enemy hides it
+        looks = self.er["SpEffectVfxParam"].rows
+        for n, (o, point) in enumerate(((368, 36), (396, 38))):
+            r = looks[BASE + 690 + n] = bytearray(looks[get(rows[708110], o)]); assert struct.unpack_from("<h", r, point)[0] == 220
+            struct.pack_into("<h", r, point, 907); struct.pack_into("<i", rows[708160], o, BASE + 690 + n)
         rows[708160][364], rows[708110][364] = 1, 6                                                # targets: 1 enemy, 2 ally, 4 self
         self.bullet(30908010); r = self.er["Bullet"].rows[30908010]; assert get(r, 116) <= 0       # Communion's projectile sets both
         struct.pack_into("<i", r, 116, 708110)
