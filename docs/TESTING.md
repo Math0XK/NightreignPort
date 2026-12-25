@@ -57,7 +57,7 @@ Particular points:
 - [ ] F1. With a controller: skill (action + LT), ultimate (action + RT), and quick items still work.
 - [ ] F2. Each line of `nightfarer.ini` set to the opposite value does what it says.
 - [ ] F3. `skill_key` and `ultimate_key` accept another key.
-- [ ] F4. `nightreign_title_music = yes`: Nightreign's music on the title screen. `no`: Elden Ring's. *(checked)*
+- [ ] F4. `nightreign_title_music = yes`: Nightreign's music, as loud as Elden Ring's, and blue smoke around the logo on the title screen. `no`: neither. *(checked)*
 
 ## G. Co-op (two players at least, three if possible)
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.

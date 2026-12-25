@@ -305,9 +305,9 @@ def compressor(gamedir):
     f = dll.OodleLZ_Compress
     f.restype = ctypes.c_int64
     f.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int64, ctypes.c_void_p, ctypes.c_int] + [ctypes.c_void_p] * 4 + [ctypes.c_int64]
-    def dcx(head, raw):
+    def dcx(head, raw, level=6):
         buf = ctypes.create_string_buffer(len(raw) + 274 * (len(raw) // 0x40000 + 2))
-        size = f(8, raw, len(raw), buf, 6, options, None, None, None, 0)  # 8 = Kraken
+        size = f(8, raw, len(raw), buf, level, options, None, None, None, 0)  # 8 = Kraken
         assert size > 0, "compression failed"
         h = bytearray(head[:0x4C]); struct.pack_into(">II", h, 0x1C, len(raw), size)
         return bytes(h) + buf.raw[:size]

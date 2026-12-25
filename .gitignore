@@ -22,3 +22,6 @@ _backup/
 *.sl2
 tools/keys/
 __pycache__/
+
+# Profile written by launch.ps1 for the Nightreign title screen
+/_title.me3

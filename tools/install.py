@@ -28,8 +28,8 @@ FILES = {"nr": [r"parts/(bd_m_5|wp_a_(0|10|50))[0-9]+(_l)?\.partsbnd", r"chr/c00
 NAMES = {"er": ("ELDEN RING", "eldenring.exe"), "nr": ("ELDEN RING NIGHTREIGN", "nightreign.exe")}
 WEAPONS = "5000 5001 5010 5011 5020 5030 5040 5052 5060 5070 5080 5090".split()
 
-# title screen: depends on everyone's Steam library, and changes nothing in the game; so it is not compared
-OWN = {"menu/05_001_title_logo.gfx", "menu/hi/02_title.tpf.dcx", "menu/low/02_title.tpf.dcx"}
+# title screen: depends on everyone's Steam library and Python packages, and changes nothing in the game; so it is not compared
+OWN = {p + "menu/" + f for p in ("", "title_music/") for f in ("05_001_title_logo.gfx", "hi/02_title.tpf.dcx", "low/02_title.tpf.dcx")}
 
 def stop(text): sys.exit("\n[FAILED] " + text)
 
@@ -120,7 +120,7 @@ def main():
     run("The Raider's stone", ("convert.py", er, here, "aeg302_000"))
     run("Illustrations", ("portraits.py", er, here), ("charms.py", er, here))
     run("Interface and movesets", ("hud.py", er, here), ("moveset.py", er, here))
-    run("Title screen", ("title.py", er, here))
+    run("Title screen", ("title.py", er, nr, here))
     run("Starting classes", ("classes.py", er, nr, here))
     run("Skills", ("skills.py", er, nr, here))
     run("Sounds", ("sound.py", er, nr, here))

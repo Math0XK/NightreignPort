@@ -79,13 +79,19 @@ if (Test-Path $saves) {
 # --no-boot-boost: with me3 0.14.0 and Elden Ring 1.17.2, me3's archive cache
 # crashes the game at startup, even without any mod. The price: a slower start.
 if ($Save -eq 'ER0000.sl2') { Write-Host 'ER0000.sl2 is the save of the unmodified game: choose another name.' -ForegroundColor Red; exit 1 }
-# Nightreign's title music is a small package of its own, added only if nightfarer.ini asks for it
-$music = Join-Path $root 'mod\title_music'
+# Nightreign's title screen (music and smoke) is a small package of its own, added only if nightfarer.ini asks for it.
+# When two packages hold the same file, me3 keeps the last one: this one must come after mod, hence a copy of the profile.
+$title = Join-Path $root 'mod\title_music'
 $settings = Join-Path $root 'natives\Nightfarer\nightfarer.ini'
-$wanted = (Test-Path $settings) -and (Select-String -Path $settings -Pattern '^\s*nightreign_title_music\s*=\s*yes\b' -Quiet)
-if ($wanted -and -not (Test-Path $music)) { Write-Warn 'nightreign_title_music: run 1-install.bat again to get the music' }
+if ((Test-Path $settings) -and (Select-String -Path $settings -Pattern '^\s*nightreign_title_music\s*=\s*yes\b' -Quiet)) {
+    if (Test-Path $title) {
+        $text = [IO.File]::ReadAllText($profilePath); $at = $text.IndexOf("[[natives]]")
+        $profilePath = Join-Path $root '_title.me3'
+        [IO.File]::WriteAllText($profilePath, $text.Insert($at, "[[packages]]`nid = `"nightfarer-title`"`npath = 'mod/title_music'`n`n"))
+    }
+    else { Write-Warn 'nightreign_title_music: run 1-install.bat again to get the title screen' }
+}
 $options = @()
 if ($Save) { $options += '--savefile', $Save, '--savefile-exts', [IO.Path]::GetExtension($Save).TrimStart('.') }
-if ($wanted -and (Test-Path $music)) { $options += '--package', $music }
 & $me3 launch -p $profilePath --no-boot-boost @options
 exit $LASTEXITCODE

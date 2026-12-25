@@ -10,7 +10,7 @@ In co-op, every player must have the same version.
 - An enemy the Revenant kills may rise and fight for her (solo; a spectre in co-op).
 - The Revenant's spirits try to revive her, heal slowly while away and fully at a rest.
 - The mod can be played without Seamless Co-op, solo and offline, in a save file of its own (`NightreignPort.sl2`).
-- `nightreign_title_music` setting (off by default): Nightreign's music on the title screen.
+- `nightreign_title_music` setting (off by default): Nightreign's music and blue smoke on the title screen.
 - `requirements.txt`, a testing checklist, a troubleshooting section and this changelog.
 
 ### Changed
