@@ -38,7 +38,7 @@ Points particuliers :
 ## C. Règles communes
 - [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt.
 - [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter. Courir sur un mur, tomber de haut sans dégâts.
-- [ ] C3. Les gouffres tuent toujours.
+- [ ] C3. Les gouffres tuent toujours, environ trois secondes après le début de la chute. *(vu)*
 - [ ] C4. Voyager, mourir, charger une partie : le héros est toujours posé sur le sol. *(vu)*
 - [ ] C5. Coup critique pendant qu'un esprit frappe l'ennemi : sa vie baisse et le geste finit normalement. *(vu sur des soldats, pas sur un boss)*
 - [ ] C6. Une heure de jeu sans plantage.
