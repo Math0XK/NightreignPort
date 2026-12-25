@@ -317,10 +317,33 @@ for k, theirs in pairs(pace) do
   local ours = ER[k]
   ER[k] = function(...) if runs() and (k == "SpeedUpdate" or read("MoveSpeedIndex") == 3) then return theirs(...) end; return ours(...) end
 end
-local fire = ExecEventNoReset
-function ExecEventNoReset(e) if e == "W_Jump_Land_To_Dash" and read("MoveSpeedIndex") == 3 then e = "W_Jump_Land_To_Sprint" end; return fire(e) end
+-- Out of the claw shot, the hero leaps, and lands sprinting; a jump made while sprinting lands sprinting too
+local fire = hkbFireEvent
+local LANDING = {W_Jump_Land_To_Dash = true, W_Jump_Land_To_Run = true}
+function hkbFireEvent(e)
+  if NF.hero > 0 and type(e) == "string" and string.sub(e, 1, 7) == "W_Jump_" then
+    if LANDING[e] then
+      if runs() and (NF.vault and GetVariable("MoveSpeedLevel") > 0.6 or e == "W_Jump_Land_To_Dash" and read("MoveSpeedIndex") == 3) then
+        e = "W_Jump_Land_To_Sprint"; SetVariable("MoveSpeedIndex", 3)
+      end
+    elseif not string.find(e, "Land") and e ~= "W_Jump_Loop" then
+      if NF.vaulting and e ~= "W_Jump_Overweight" then
+        if e ~= "W_Jump_F" then SetVariable("JumpDirection", 0); SetVariable("JumpAngle", 0) end
+        e = "W_Jump_FookShot"
+      end
+      NF.vault = e == "W_Jump_FookShot"
+    end
+  end
+  return fire(e)
+end
+local jump = ExecJump
+function ExecJump(...)
+  if NF.hero ~= 1 or not has(700511) then return jump(...) end
+  SetVariable("JumpFookShotVariation", 0); NF.vaulting = true; local r = jump(...); NF.vaulting = nil; return r
+end
 local MOVING = {"NewJump LayerGenerator", "Fall_SM", "Move_Upper Selector", "HandChange_Upper_SM", "WeaponChange_Upper_SM", "Sprint180_CMSG", "Rolling_To_Sprint_Selector",
-                "SprintStart_Selector", "Jump_Land_To_Sprint_Height_Selector", "FookShotFire_CMSG00", "FookShotMove_CMSG", "FookShotMoveBreak_CMSG", "DragoonJumpStart_CMSG"}
+                "SprintStart_Selector", "Jump_Land_To_Sprint_Height_Selector", "FookShotFire_CMSG00", "FookShotMove_CMSG", "FookShotMoveBreak_CMSG", "FookShotPull_CMSG",
+                "AirFookShotFire_CMSG", "AirFookShotMove_CMSG", "AirFookShotMove_Land_CMSG", "AirFookShotPull_CMSG", "DragoonJumpStart_CMSG"}
 local function pacing()
   if read("MoveSpeedIndex") ~= 3 then return end
   local still = not runs() or GetVariable("MoveSpeedLevel") == 0
@@ -733,11 +756,11 @@ local each = {
     if GetVariable("AddFookShotBlend") == 1 then N.ExecFookShot() end
     if GetVariable("TimeActEditor_07") == 1 then SetVariable("AddFookShotBlendSelector", 1) end
     local fire = IsNodeActive("FookShotFire_CMSG00") == TRUE or IsNodeActive("AirFookShotFire_CMSG") == TRUE
-    if not fire then NF.thrown = nil elseif not NF.thrown then NF.thrown = NF.time end
+    if not fire then NF.thrown = nil elseif not NF.thrown then NF.thrown = NF.time; NF.thrown_at = NF.time end
     local since = fire and NF.time - NF.thrown or 0  -- the chain unfolds from 0.17 to 0.47 s
     if since > 0.17 and since < 0.65 and NF.hook == 0 then
       -- the targeted enemy comes before the scenery behind it; 20 and 21 come from the DLL, according to its size
-      local prey = NF.mine and (NF.hit or has(BASE + 310) or since > 0.35) and env0(9534) or 0
+      local prey = NF.mine and env0(9534, math.floor(since * 1000)) or 0
       NF.hook = prey > 0 and prey or NF.hit and 21 or has(BASE + 310) and 1 or 0
     end
     -- only once per throw
@@ -892,6 +915,17 @@ end
 local falling = ExecFallStart
 function ExecFallStart(...)                            -- leaving the ground with the stela is not a fall
   if NF.lofty and NF.time < NF.lofty then return FALSE end
+  if NF.hero == 1 and env0(200) == TRUE then           -- nor is leaving it at the end of the claw shot: the hero leaps on
+    local ground = IsNodeActive("FookShotMove_CMSG") == TRUE or IsNodeActive("AirFookShotMove_Land_CMSG") == TRUE
+    if ground or IsNodeActive("AirFookShotMove_CMSG") == TRUE then
+      if NF.hook == 20 and not NF.landed and NF.thrown_at and NF.time - NF.thrown_at < 1.8 then return FALSE end      -- still being pulled to the enemy
+      SetVariable("JumpAttackForm", 0); SetVariable("JumpUseMotion_Bool", false); SetVariable("JumpMotion_Override", 0.01)
+      SetVariable("JumpAttack_Land", 0); SetVariable("SwingPose", 0); IS_ATTACKED_JUMPMAGIC = FALSE
+      SetVariable("JumpDirection", 0); SetVariable("JumpAngle", 0); SetVariable("JumpFookShotVariation", ground and 1 or 2)
+      ExecEventAllBody("W_Jump_FookShot"); return TRUE
+    end
+  end
+  NF.vault = nil
   return falling(...)
 end
 local function hoisted()
