@@ -69,6 +69,8 @@ def main():
         if new == 292:                             # Single Shot's wave follows the arrow for 0.45 s: the lifetime of its parent projectile (see WAVES)
             waves = [at for anim in t.anims for at, kind, p in t.events(anim) if kind == 2 and struct.unpack_from("<i", t.d, p + 8)[0] in map(sd.judge, sd.WAVES)]
             assert len(waves) == 4; [t.delay(at, 0.45) for at in waves]
+        if new == 298:                             # Analyse: in Nightreign its own camera moves closer; here, the camera of these moves
+            for anim in (581000, 581001, 581002): t.add(anim, 0.0, 3600.0, 150, struct.pack("<4i", sd.STUDY_VIEW, 0, 0, 0))
         assert f"a{new}.tae" not in known, "already done: run moveset.py again first"
         files.append([base + new, f"{folder}\\a{new}.tae", bytes(t.d)])
     natives = {}
