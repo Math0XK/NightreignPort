@@ -41,6 +41,7 @@ for _n, _h in HEROES.items(): _h["slot"] = 11 + _n
 IMAGE = 17           # hero n uses image IMAGE + n, added by portraits.py
 DEFAULT_IMAGE = 6    # Vagabond, if the portraits were not generated
 TEXT = 298000        # name and description in the creation menu (range free in every language)
+TITLE = 298100       # "Relic 1" and following
 MENU_NAME = 288100   # name of the class elsewhere in the menus
 BEAST, BEAST_MODEL = 9690000, 5971      # the Executor's transformation outfit, see beast.py
 ARMOR = 9500100      # outfit of hero n: ARMOR + 10000 * (n - 1)
@@ -235,6 +236,7 @@ def texts(er, root, heroes, story):
         spell = lambda text, key: re.sub(r"<\?keyicon@\d+\?>\s*", f"<?keyicon@{key}?> ", text)              # Elden Ring's keys: R1, R2, L1, L2
         spirits |= {274000 + k: spell(src[n], 22 + k) for k, n in enumerate((332002, 332001, 332003, 332004))}       # shown by the DLL
         full = {n: src[story[n]] for n in heroes}
+        relic = src[136036].replace("\u200b", "").strip()                              # "Relic": title of the grail's slots, see native/src/grail.rs
         for file, want in (("menu_dlc02", {200: [(MENU_NAME, name), (TEXT, name)], 201: [(TEXT, {n: short(t, lang) for n, t in full.items()})]}),
                            ("item_dlc02", {12: name, 18: {904027000 + k: v for k, v in enumerate(family)}, 22: name, 26: full, 46: spirits, **arms})):
             raw = (folder / f"{file}.msgbnd.dcx").read_bytes()
@@ -242,6 +244,10 @@ def texts(er, root, heroes, story):
             for f in files:
                 if f[0] not in want: continue
                 t = reg.fmg_read(f[2])
+                if f[0] == 200 and file[0] == "m":
+                    own = {103050 + k: t[103050 + k].rstrip() for k in range(3)}; new = {k: relic + re.search(r"\W*\d$", v)[0] for k, v in own.items()}
+                    assert not any(t.get(TITLE + k) for k in range(3)), f"{lang}: text already in use"
+                    t |= {k: v.ljust(len(new[k])) for k, v in own.items()} | {TITLE + k - 103050: v for k, v in new.items()}      # the game's text leaves room for ours
                 add = ({b + heroes[n]["slot"]: v for b, d in want[f[0]] for n, v in d.items()} if file[0] == "m"
                        else want[f[0]] if f[0] in arms or f[0] in (18, 46) else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()})
                 assert not any(t.get(k) for k in add), f"{lang} {file}: text already in use"

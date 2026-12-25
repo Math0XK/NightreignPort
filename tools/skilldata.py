@@ -464,7 +464,6 @@ class Port:
         """Relic effects (relics.py): the script sets them, and the DLL removes them. The armor that follows the level is here too."""
         rows, bodies = self.er["SpEffectParam"].rows, (*range(28, 56, 4), 464)
         for k in range(40): self.mark(600 + k)
-        self.mark(640, 0.5)                                                                        # the grail was just used
         for k, state in enumerate(RELIC_STATES): self.mark(650 + k, H342=state)
         for i in RELIC_EFFECTS:
             assert self.effect(i), i; r = rows[i]; r[696:700] = bytes(4); r[364] |= 4              # Nightreign reserves them for those carrying a state; here the script chooses

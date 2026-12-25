@@ -15,6 +15,7 @@ GFX = "menu/02_010_equiptop.gfx"
 FRONT, BACK, CELL = 60, 46, 45                    # ItemList (content of the slots), BackItemList (slots), slot of a talisman
 ROW, COLUMNS = 212.4, (-204.35, -84.7, 34.95, 154.6)              # height of the first row of items, middle of the columns
 LOW = (*range(47, 66, 2), *range(81, 91))         # slots and drawings of the two rows of items
+STEP = 126.1                                      # from one row to the next
 SIZE = 0.62                                       # size of the item images in a slot
 
 def icons(er):
@@ -30,10 +31,12 @@ def screen(d, names):
         extra.extend(tag(1009, struct.pack("<IHHH", i, 13, 160, 160) + bytes([len(name)]) + name + bytes([len(name) + 4]) + name + b".tga")); return i
     sprite = lambda states: add(SPRITE, show(states)[2:])
     def content(states):
-        """Content of the slots: the grail itself, then three relics whose image 2 + rank is the one to show."""
-        at = lambda x: matrix(SIZE, SIZE, x - 82 * SIZE, ROW + 3.5 - 80 * SIZE); draw = lambda i: {1: place(1, i, matrix(1, 1, 0, 0), image=True)}
+        """Content of the slots: the grail itself, then three relics whose image 2 + rank is the one to show. Same thing for the
+        worn talismans, on the row above: their own cells leave it while the cursor is on the grail's row."""
+        at = lambda x, y=ROW: matrix(SIZE, SIZE, x - 82 * SIZE, y + 3.5 - 80 * SIZE); draw = lambda i: {1: place(1, i, matrix(1, 1, 0, 0), image=True)}
         slot = sprite([{}, *(draw(image(n)) for n in names)]); vessel = sprite([draw(image(VESSEL_ICON))])
-        row = {1: place(1, vessel, at(COLUMNS[0])), **{k + 2: place(k + 2, slot, at(COLUMNS[k + 1]), f"Slot_{k}") for k in range(3)}}
+        row = {1: place(1, vessel, at(COLUMNS[0])), **{k + 2: place(k + 2, slot, at(COLUMNS[k + 1]), f"Slot_{k}") for k in range(3)},
+               **{k + 5: place(k + 5, slot, at(COLUMNS[k], ROW - STEP), f"Worn_{k}") for k in range(4)}}
         return [{**states[0], 1000: place(1000, sprite([{}, {}, row]), matrix(1, 1, 0, 0), "NF")}]
     def cells(states):
         now = states[0]; low = {k: now[k] for k in LOW}; assert all("name" not in p for p in low.values())

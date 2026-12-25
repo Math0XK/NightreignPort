@@ -7,11 +7,12 @@
 //!   - summons the Revenant's spirits without a stake nor a limit, and keeps their ghostly look;
 //!   - animates Nightreign's display (hud.rs);
 //!   - reads the keys of the skill and the ultimate art (pad.rs);
-//!   - keeps the relics of the grail and counts what relics ask for (relics.rs);
+//!   - keeps the relics of the grail, put on in the equipment screen (relics.rs, grail.rs), and counts what relics ask for;
 //!   - watches what other players do: revive, ultimate art offered (allies.rs).
 //! Addresses are found by pattern: if a game update moves one, only the option concerned turns off.
 mod allies;
 mod creation;
+mod grail;
 #[cfg(feature = "trial")]
 mod trial;
 mod hud;
@@ -579,14 +580,13 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9501 => VALUES.get(arg(2) as usize).map_or(0, |v| v.load(Relaxed)),
         9533 => owner(state).map_or(0, |c| allies::pace(c)),
         9516 => owner(state).map_or(0, |c| relics::remove(c, arg(2))),
-        9503..=9599 if !mine(state) => if matches!(id, 9514 | 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550 | 9551) { 0 } else { 999 },
+        9503..=9599 if !mine(state) => if matches!(id, 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550 | 9551) { 0 } else { 999 },
         9531 => { let what = arg(2); allies::ask(what, if what == 99 || what == 9 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
         9534 => allies::hook(),
         9535 => allies::tick(arg(2)),
         9536 => allies::anchor(arg(2)),
         9537 => allies::restage(arg(2), arg(3)),
-        9514 => relics::store(arg(2)),
         9517 => relics::stored(arg(2), arg(3)),
         9518 => relics::specimens(),
         9519 => relics::wound(arg(2)),
@@ -754,6 +754,7 @@ unsafe fn install(dir: PathBuf) {
     #[cfg(feature = "trial")]
     { report += &trial::install(&code); let ok = pad::intercept(base, |p| { let mut old = 0; VirtualProtect(p, 8, 4, &mut old); }); report += &format!("simulated controller: {ok}\n"); }
     if VALUES[5].load(Relaxed) != 0 { report += &hud::install(base, &code) }
+    if VALUES[5].load(Relaxed) != 0 && VALUES[9].load(Relaxed) != 0 { report += &grail::install(&code) }
     if let Some(p) = critical { report += &format!("shared criticals: {}\n", soften(p)) }
     if let Some(p) = group { report += &format!("victims within reach: {}\n", expose(p)) }
     if let Some(p) = blows { report += &format!("hits followed: {}\n", witness(p.add(23))) }

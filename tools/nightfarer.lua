@@ -658,7 +658,6 @@ function NF.burden(h)
   if not on(RELICS) then for k = 1, 4 do worn[k] = false end
   elseif NF.clock >= (NF.weighed or 0) then for k = 1, 4 do worn[k] = h > 0 and has(BASE + 595 + 4 * h + k) end end
   for k = 1, 4 do local i = INSTEAD[10 * h + k]; if worn[k] and i and has(i) then drop(i) end end
-  if NF.mine and has(BASE + 640) then if not NF.poured then NF.poured = true; env0(9514, options[SLOTS]); NF.weighed = 0 end else NF.poured = nil end
   if NF.clock < (NF.weighed or 0) then return end
   NF.weighed = NF.clock + 0.25; WISH = {}
   if NF.mine then for slot = 0, options[SLOTS] - 1 do for j = 0, 4 do want(env0(9517, slot, j)) end end end
