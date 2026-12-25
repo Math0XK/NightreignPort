@@ -38,7 +38,7 @@ Particular points:
 ## C. Rules shared by all
 - [ ] C1. Sprint with the left stick; it stops with a second click or when stopping.
 - [ ] C2. Climb a low, a middle and a high ledge: the hero hangs, then pulls themselves up without a jump. Run up a wall, fall from high ground without damage.
-- [ ] C3. Bottomless pits still kill.
+- [ ] C3. Bottomless pits still kill, about three seconds into the fall. *(checked)*
 - [ ] C4. Travel, die and load a save: the hero always stands on the ground. *(checked)*
 - [ ] C5. Critical hit on an enemy while a spirit hits it: its health drops and the move ends normally. *(checked on soldiers, not on a boss)*
 - [ ] C6. One hour of play without a crash.

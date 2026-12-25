@@ -12,12 +12,14 @@ In co-op, every player must have the same version.
 
 ### Changed
 - Wylder's Claw Shot: it reaches 21 metres, starts slowly and speeds up as in Nightreign, bends towards the enemy, and leaves at sword's length those
-  it pulls, who stagger. Jumping out of it is Nightreign's long leap, and Wylder lands sprinting.
+  it pulls, who stagger. An enemy that is guarding has its guard broken and stays where it is. Jumping out of it is Nightreign's long leap, and Wylder lands sprinting.
 - Ironeye's heavy attack looses three arrows in a fan, with Nightreign's power and stance damage, a shine at full draw, and the backward leap when
   dodge is held.
+- Falling into a bottomless pit kills about three seconds into the fall instead of thirteen, when falls are harmless.
 - Jumping while sprinting no longer breaks the sprint on landing.
 
 ### Fixed
+- Wylder's Claw Shot: a pulled enemy passes over debris and bumps instead of staying stuck behind them.
 - Every player sees the revive gauge above a downed ally.
 - Quick rest: the site of grace the host had just discovered no longer stops working when somebody joins.
 
