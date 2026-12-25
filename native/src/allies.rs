@@ -224,6 +224,35 @@ pub unsafe fn fly(t: i32, dt: f32) -> i32 {
     if passes(p, stop, 0.3) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); risk(); 0 } else { PREY.store(0, Relaxed); 1 }
 }
 
+/// Out of the claw shot, the hero leaps ahead. In Nightreign the leap's own move only rises: the way forward is the momentum of the rush, of which its engine
+/// keeps 80% (event 784, found in no other move). Elden Ring's drops it, so the leap would go straight up: the DLL carries the hero instead.
+/// Only what the game does not cover by itself is added, and nothing against a wall or an enemy: past the edge, the momentum goes on.
+struct Leap { base: [f32; 3], last: [f32; 3], speed: f32, rushed: Option<Instant>, since: Option<(Instant, f32)> }
+static LEAP: Mutex<Option<Leap>> = Mutex::new(None);
+const KEPT: f32 = 0.8;
+const LEAPS: (f32, f32) = (10.0, 17.0);                          // slowest and fastest start (m/s): a leap goes further than a sprinting jump
+const DRAG: f32 = 0.5;
+unsafe fn vault(dt: f32) {
+    let (Ok(mut own), Some(me)) = (LEAP.lock(), player()) else { return }; let (Some(at), Some(b)) = (place(me), physics(me)) else { return };
+    let list: Vec<i32> = moves(me).iter().take(2).map(|m| m.0).collect(); let now = drift();
+    let l = own.get_or_insert(Leap { base: now, last: at, speed: 0.0, rushed: None, since: None });
+    let was = moved(l.last, l.base, now); l.base = now; l.last = at; if dt <= 0.0 { return }
+    let (x, z) = (at[0] - was[0], at[2] - was[2]); let v = x.hypot(z) / dt;
+    if matches!(list.first(), Some(500010 | 505010)) { l.speed = if v < 40.0 { v.max(l.speed - 20.0 * dt) } else { l.speed }; l.rushed = Some(Instant::now()); l.since = None; return }
+    let leaps = list.iter().any(|n| (202060..=202062).contains(n));
+    if l.since.is_none() && leaps && l.rushed.is_some_and(|t| t.elapsed().as_secs_f32() < 0.5) { l.since = Some((Instant::now(), (KEPT * l.speed).clamp(LEAPS.0, LEAPS.1))) }
+    if l.rushed.is_some_and(|t| t.elapsed().as_secs_f32() >= 0.5) { l.rushed = None; l.speed = 0.0 }
+    let Some((since, start)) = l.since else { return }; let t = since.elapsed().as_secs_f32();
+    // in the air: the leap, the fall that follows, an attack on the way. Landing, climbing, dodging or another throw ends it
+    let aloft = leaps || list.iter().any(|n| matches!(*n, 202000..=202099 | 31000..=31999));
+    if !aloft || t > 2.5 || t > 0.35 && floor(at, 0.15) || vitality(me).is_some_and(|h| *h <= 0) { l.since = None; l.rushed = None; l.speed = 0.0; return }
+    let (dx, dz) = facing(b); let step = start * (-DRAG * t).exp() * dt - (x * dx + z * dz).max(0.0); if step < 0.005 { return }
+    let to = [at[0] + dx * step, at[1], at[2] + dz * step];
+    let free = passes(at, to, 0.35) && !hit([at[0], at[1] + 0.15, at[2]], [dx * (step + 0.35), 0.0, dz * (step + 0.35)]);
+    let met = crowd().into_iter().any(|c| c != me && foe(c) && place(c).is_some_and(|q| { let (tall, wide) = girth(c); (q[0] - to[0]).hypot(q[2] - to[2]) < wide + 0.5 && to[1] < q[1] + tall && to[1] + 1.7 > q[1] }));
+    if free && !met { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); l.last = to; risk() }
+}
+
 // ---- the Revenant's family ------------------------------------------------------------------------------------------
 unsafe fn kin(c: *mut u8) -> bool { FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 /// Puts spirit `s` next to `goal`, facing it, on the side `from` comes from.
@@ -354,7 +383,7 @@ unsafe fn vanish() {
 static FRAME: Mutex<Option<Instant>> = Mutex::new(None);
 pub unsafe fn tick(floor: i32) -> i32 {
     let dt = { let Ok(mut f) = FRAME.lock() else { return 0 }; let now = Instant::now(); f.replace(now).map_or(0.0, |t| (now - t).as_secs_f32().min(0.05)) };
-    drift(); haul(dt); remember(); rescue::tick(); bosses::tick(); bosses::scale(); pad::tick(); vanish(); powers::tick(dt); risen::tick(); phantom::tick();
+    drift(); haul(dt); vault(dt); remember(); rescue::tick(); bosses::tick(); bosses::scale(); pad::tick(); vanish(); powers::tick(dt); risen::tick(); phantom::tick();
     powers::echoes(|who, lost| if let Ok(mut all) = LOSSES.lock() { if let Some(p) = all.as_mut().and_then(|a| a.get_mut(&who)) { p.life -= lost } });
     for c in session() { if crossing(c, 7, 0.0, 3.0, |n, _| (539000..539200).contains(&n) && n != 539001).is_some() { replay(c, floor, if worn(c, |e| e == DEW).is_some() { 0.6 } else { AGAIN.1 }); }
         if crossing(c, 8, 0.6, 1.0, |n, cat| LAST.contains(&n) && DAGGERS.contains(&cat)).is_some() && worn(c, |e| e == CROWN).is_some() { replay(c, floor, 0.4); } }
