@@ -269,6 +269,7 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 | `fall_damage = yes` | les chutes blessent et tuent, comme dans Elden Ring (sans danger d'origine, comme dans Nightreign) |
 | `grail_relic_slots` | nombre d'emplacements de reliques que donne le Graal, de 1 à 3. 0 : pas d'emplacements, les reliques se portent comme des talismans |
 | `carried_spells = no` | les bâtons et sceaux n'apportent plus leurs deux sorts : ils s'achètent et se mémorisent, comme dans Elden Ring |
+| `nightreign_boss_scaling = no` | en coop, les boss ne suivent que le réglage de Seamless Co-op, même là où celui de Nightreign est plus dur |
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
 | `nightreign_title_music = yes` | la musique et la fumée bleue de Nightreign à l'écran titre (désactivée d'origine ; chacun choisit) |
 

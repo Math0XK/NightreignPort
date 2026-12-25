@@ -88,7 +88,11 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant. Une attaque lourde compte double, un ultime qui
   l'atteint suffit, et la jauge remonte si personne ne le frappe pendant 3 secondes.
   Les flèches, le grappin du Rôdeur et le tourbillon du Gardien comptent aussi. L'ultime du Gardien relève là où il retombe, celui
-  d'Œil perçant tout le long de sa flèche ; celui de la Duchesse ne relève personne.
+  d'Œil perçant tout le long de sa flèche ; celui de la Duchesse ne relève personne. Tout le monde voit la jauge au-dessus d'un allié à
+  terre, que l'on peut verrouiller tant qu'il y reste, et dont la manette vibre à chaque coup. Vaincre un boss relève tout le monde, avec
+  ses runes.
+- **Boss en coop** (`nightreign_boss_scaling`) : ils ont au moins la vie, la posture et les résistances que Nightreign leur donne pour votre
+  nombre de joueurs. Le réglage de Seamless Co-op reste maître là où il est plus dur.
 - **Création du personnage** : une classe de Nightreign a son corps, son visage et sa voix ; le menu ne propose donc plus de les changer.
 - **Coups critiques** : un ennemi pris dans un coup critique encaisse aussi les coups des autres ; aucun ultime n'est perdu sur lui.
 - **Lancer un ultime rend invulnérable le temps du geste**, comme dans Nightreign.
@@ -106,7 +110,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
 `unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`,
-`carried_spells`, `quick_rest`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
+`carried_spells`, `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
 Un dernier est là pour le plaisir, et chacun le choisit : `nightreign_title_music = yes` joue la musique de Nightreign à l'écran titre et y ajoute sa fumée bleue.
 
 | Personnage | Compétence | Ultime | Passif |
@@ -142,7 +146,8 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 ### Bon à savoir
 - **Rôdeur** : une fois par repos, un coup mortel déclenche sa vraie esquive de Nightreign, et il garde la vie qu'il avait.
 - **Grappin du Rôdeur** : il attire les petits ennemis, et emmène le Rôdeur vers ceux qui sont trop gros, si la voie est libre.
-- **Œil perçant** : flèches illimitées, tirs rapides en visée verrouillée. Sa marque est la croix rouge ; elle retient les dégâts reçus, puis
+  Sauter pendant le trajet prolonge l'élan ; garder le stick en avant fait atterrir en sprint.
+- **Œil perçant** : flèches illimitées, tirs rapides en visée verrouillée. L'attaque lourde tire trois flèches en éventail : de près, toutes touchent. Sa marque est la croix rouge ; elle retient les dégâts reçus, puis
   se brise. Son ultime frappe deux fois.
 - **Duchesse** : Répétition inflige de nouveau la moitié de ce que les ennemis à moins de 15 m ont perdu depuis trois secondes, quel qu'en
   soit l'auteur : un fantôme de chaque ennemi touché revit ses dernières secondes pendant que les coups retombent. Le Grand final la cache aux

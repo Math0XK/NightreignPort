@@ -87,7 +87,10 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. Heavy attacks count double, an ultimate art
   that reaches them is enough on its own, and the gauge fills up again if nobody hits them for 3 seconds.
   Arrows, Wylder's hook and the Guardian's whirlwind count too. The Guardian's ultimate revives where he lands, Ironeye's all along the arrow;
-  the Duchess's revives nobody.
+  the Duchess's revives nobody. Everyone sees the gauge above a downed ally, who can be locked onto as long as they lie there, and whose controller
+  shakes at each blow. Defeating a boss gets everybody back up, with their runes.
+- **Co-op bosses** (`nightreign_boss_scaling`): they have at least the health, posture and resistances Nightreign gives them for your number of
+  players. Seamless Co-op's own scaling stays in charge where it is harder.
 - **Character creation**: a Nightreign class has its own body, face and voice, so the menu no longer offers to change them.
 - **Critical hits**: an enemy caught in a critical hit still takes the blows of everyone else, so no ultimate is wasted on it.
 - **Ultimate arts make you invulnerable while you perform them**, as in Nightreign.
@@ -105,7 +108,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
 `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
-`quick_rest`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
+`quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
 One more is only for fun, and each player chooses it: `nightreign_title_music = yes` plays Nightreign's music on the title screen and adds its blue smoke.
 
 | Character | Skill | Ultimate art | Passive ability |
@@ -140,8 +143,9 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 
 ### Good to know
 - **Wylder**: once per rest, a fatal blow triggers his real Nightreign dodge, and he keeps the health he had.
-- **Wylder's hook** brings small enemies to him, and takes him to those too big to be pulled, if the way is clear.
-- **Ironeye**: unlimited arrows and fast locked-on shots. The mark is the red cross; it stores the damage dealt, then breaks. The ultimate
+- **Wylder's hook** brings small enemies to him, and takes him to those too big to be pulled, if the way is clear. Jump during the flight to leap
+  on; keep the stick forward to land sprinting.
+- **Ironeye**: unlimited arrows and fast locked-on shots. The heavy attack looses three arrows in a fan: up close, all three hit. The mark is the red cross; it stores the damage dealt, then breaks. The ultimate
   hits twice.
 - **Duchess**: Restage deals again half of what enemies within 15 m lost in the last three seconds, whoever dealt it: a phantom of each enemy
   hit goes through its last seconds again while the hits land. Finale hides her and her allies from enemies for 15 s: they are neither seen
