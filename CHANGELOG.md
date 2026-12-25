@@ -2,7 +2,12 @@
 
 In co-op, every player must have the same version.
 
-## 0.2.1 (not released yet: under validation)
+## 0.2.2 (not released yet: under validation)
+### Fixed
+- Undertaker: the ultimate art offered by an ally (Confluence) no longer uses her own gauge, neither as an enhanced trance, nor when the key is
+  pressed twice, nor when both arts start together.
+
+## 0.2.1 (test version, not released)
 ### Added
 - Heroes have their Nightreign voices.
 - Character creation no longer offers body type, age or appearance for a Nightreign class, which has its own.
