@@ -9,7 +9,7 @@ use std::sync::atomic::AtomicUsize;
 /// Players of the session, just before the local player in the same array; six slots, the first one is ours.
 const SESSION: usize = 0xD628;
 #[cfg(feature = "trial")]
-static FAKE: AtomicUsize = AtomicUsize::new(0);           // a game character standing in for an ally
+pub static FAKE: AtomicUsize = AtomicUsize::new(0);           // a game character standing in for an ally
 
 pub unsafe fn session() -> Vec<*mut u8> {
     let Some(me) = player() else { return vec![] }; let world = *(WORLD.load(Relaxed) as *const *mut u8);
@@ -43,26 +43,26 @@ pub unsafe fn crossing(c: *mut u8, key: i32, at: f32, rest: f32, wanted: impl Fn
 const BOWS: [i32; 6] = [44, 45, 46, 50, 51, 272];         // categories of bows and crossbows: they hit from afar
 /// A strong hit (heavy, charged, or jumping heavy attack) revives twice as fast, as in Nightreign.
 fn weight(n: i32) -> i32 { if (30000..45000).contains(&n) && (n % 1000 / 100 == 5 || n / 1000 % 2 == 1 && n % 1000 / 100 == 2) { 2 } else { 1 } }
-/// Hits my allies just landed on my body: an attack aimed at it, within reach. An ultimate art revives at once: the
-/// Guardian's where he lands, Ironeye's all along the arrow.
-unsafe fn blows() -> i32 {
-    let Some(at) = player().and_then(|p| place(p)) else { return 0 }; let mut n = 0;
-    for c in session() {
+/// Hits the heroes of `from` just landed on the body of `target`: an attack aimed at it, within reach. An ultimate art revives at once: the
+/// Guardian's where he lands, Ironeye's all along the arrow. `key` tells the bodies apart (a multiple of 100).
+pub unsafe fn blows(target: *mut u8, from: &[*mut u8], key: i32) -> i32 {
+    let Some(at) = place(target) else { return 0 }; let mut n = 0; let crossing = |c, k: i32, at, rest, wanted: &dyn Fn(i32, i32) -> bool| crossing(c, key + k, at, rest, wanted);
+    for &c in from {
         let (Some(p), Some(b)) = (place(c), physics(c)) else { continue }; let (dx, dz) = facing(b);
         let (x, y, z) = (at[0] - p[0], at[1] - p[1], at[2] - p[2]); let flat = x.hypot(z); let front = if flat < 0.05 { 1.0 } else { (x * dx + z * dz) / flat };
         let near = y.abs() < 2.5 && (flat < 1.2 || flat < 3.5 && front > 0.5); let aimed = y.abs() < 6.0 && flat < 25.0 && front > 0.97;
         let swing = |n: i32, _: i32| (30000..45000).contains(&n) || (510000..526000).contains(&n) || (540000..550000).contains(&n) || (570000..580000).contains(&n);
-        if let Some(k) = near.then(|| crossing(c, 1, 0.3, 0.25, swing)).flatten() { n += weight(k) }
-        else if aimed && crossing(c, 1, 0.6, 0.25, |n, cat| (45000..46000).contains(&n) || (30000..45000).contains(&n) && BOWS.contains(&cat)).is_some() { n += 1 }
-        if y.abs() < 6.0 && flat < 25.0 && front > 0.95 && crossing(c, 12, 0.3, 1.0, |n, _| n == 500005 || n == 505005).is_some() { n += 1 }        // Wylder's claw shot
-        if flat < 12.0 && crossing(c, 2, 0.06, 2.0, |n, _| n == 610012).is_some() { n += 9 }                                   // the Guardian lands
-        if flat < 80.0 && front > 0.97 && crossing(c, 2, 0.06, 2.0, |n, _| n == 620005).is_some() { n += 9 }
-        if flat < 9.0 && crossing(c, 2, 0.6, 2.0, |n, _| (600000..700000).contains(&n) && !(610000..640000).contains(&n)).is_some() { n += 9 }        // the Duchess's does not strike
+        if let Some(k) = near.then(|| crossing(c, 1, 0.3, 0.25, &swing)).flatten() { n += weight(k) }
+        else if aimed && crossing(c, 1, 0.6, 0.25, &|n, cat| (45000..46000).contains(&n) || (30000..45000).contains(&n) && BOWS.contains(&cat)).is_some() { n += 1 }
+        if y.abs() < 6.0 && flat < 25.0 && front > 0.95 && crossing(c, 12, 0.3, 1.0, &|n, _| n == 500005 || n == 505005).is_some() { n += 1 }        // Wylder's claw shot
+        if flat < 12.0 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 610012).is_some() { n += 9 }                                   // the Guardian lands
+        if flat < 80.0 && front > 0.97 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 620005).is_some() { n += 9 }
+        if flat < 9.0 && crossing(c, 2, 0.6, 2.0, &|n, _| (600000..700000).contains(&n) && !(610000..640000).contains(&n)).is_some() { n += 9 }        // the Duchess's does not strike
     }
     // the Revenant's spirits revive too: her, and her allies
     for c in crowd() {
         if !kin(c) { continue } let Some(p) = place(c) else { continue };
-        if apart(p, at) < girth(c).1 + 4.0 && crossing(c, 1, 0.5, 0.25, |n, _| (3000..4000).contains(&n)).is_some() { n += 1 }
+        if apart(p, at) < girth(c).1 + 4.0 && crossing(c, 1, 0.5, 0.25, &|n, _| (3000..4000).contains(&n)).is_some() { n += 1 }
     }
     n
 }
@@ -72,7 +72,7 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
     let near = |far: f32| session().into_iter().filter(move |c| place(*c).is_some_and(|p| apart(p, at) < far));
     match what {
         0 => near(100.0).filter(|c| vitality(*c).is_some_and(|h| *h > 1)).count() as i32,           // allies standing
-        1 => blows(),
+        1 => { let n = player().map_or(0, |p| blows(p, &session(), 0)); if n > 0 { pad::pulse(n) } n }      // hits that revive me: the controller shakes
         2 => near(45.0).filter(|c| crossing(*c, 3, 0.1, 3.0, |n, _| (600000..690000).contains(&n)).is_some()).count() as i32,       // an ally's ultimate art
         3 => near(30.0).filter(|c| crossing(*c, 4, 1.4, 3.0, |n, _| (650000..660000).contains(&n)).is_some()).count() as i32,       // Immortal March
         5 => player().map_or(0, |p| moves(p)[0].0),                                                     // my move
@@ -85,6 +85,8 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         #[cfg(feature = "trial")]
         99 => { let far = |c: *mut u8| place(c).map_or(1e9, |p| apart(p, at)); let mut all: Vec<_> = crowd().into_iter().filter(|c| Some(*c) != player() && ((c.add(0x60) as *const i32).read_unaligned() - _x).abs() < 64).collect();       // the script's numbers are rounded
                 all.sort_by(|a, b| far(*a).total_cmp(&far(*b))); FAKE.store(all.first().map_or(0, |c| *c as usize), Relaxed); all.len() as i32 }
+        #[cfg(feature = "trial")]
+        97 => { rescue::LYING.store(_x, Relaxed); 1 }                                                    // the stand-in lies on the ground, or not
         _ => 0,
     }
 }
@@ -189,8 +191,7 @@ unsafe fn beside(s: *mut u8, goal: *mut u8, from: [f32; 3]) -> bool {
     }
     false
 }
-/// A downed ally: the mod leaves them a single health point.
-unsafe fn fallen(at: [f32; 3], far: f32) -> Option<*mut u8> { session().into_iter().find(|c| vitality(*c).is_some_and(|h| *h == 1) && place(*c).is_some_and(|p| apart(p, at) < far)) }
+unsafe fn fallen(at: [f32; 3], far: f32) -> Option<*mut u8> { session().into_iter().find(|c| rescue::down(*c) && place(*c).is_some_and(|p| apart(p, at) < far)) }
 /// The arriving spirit appears next to the locked target: an enemy, otherwise a downed ally. Returns 1 if it goes there.
 pub unsafe fn join() -> i32 {
     let (Some(s), Some(at)) = (ghost(), player().and_then(|p| place(p))) else { return 0 };
@@ -304,7 +305,7 @@ unsafe fn vanish() {
 static FRAME: Mutex<Option<Instant>> = Mutex::new(None);
 pub unsafe fn tick(floor: i32) -> i32 {
     let dt = { let Ok(mut f) = FRAME.lock() else { return 0 }; let now = Instant::now(); f.replace(now).map_or(0.0, |t| (now - t).as_secs_f32().min(0.05)) };
-    drift(); haul(dt); remember(); vanish(); powers::tick(dt); risen::tick(); phantom::tick();
+    drift(); haul(dt); remember(); rescue::tick(); pad::tick(); vanish(); powers::tick(dt); risen::tick(); phantom::tick();
     powers::echoes(|who, lost| if let Ok(mut all) = LOSSES.lock() { if let Some(p) = all.as_mut().and_then(|a| a.get_mut(&who)) { p.life -= lost } });
     for c in session() { if crossing(c, 7, 0.0, 3.0, |n, _| (539000..539200).contains(&n) && n != 539001).is_some() { replay(c, floor, if worn(c, |e| e == DEW).is_some() { 0.6 } else { AGAIN.1 }); }
         if crossing(c, 8, 0.6, 1.0, |n, cat| LAST.contains(&n) && DAGGERS.contains(&cat)).is_some() && worn(c, |e| e == CROWN).is_some() { replay(c, floor, 0.4); } }

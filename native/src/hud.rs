@@ -24,6 +24,8 @@ static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
 const BRANDS: usize = 4;
 /// Analyse dials ("Dial_0" and following).
 const DIALS: usize = 8;
+/// Gauges of downed allies ("Ally_0" and following).
+const ALLIES: usize = 4;
 /// One dial: whose, since when, since when it is leaving, filled since, captured since, size (0 near to 2 far), last thing known.
 #[derive(Clone, Copy)]
 struct Dial { who: usize, born: Instant, left: Option<Instant>, full: Option<Instant>, caught: Option<Instant>, size: usize, last: powers::Seen }
@@ -180,6 +182,23 @@ impl Pen<'_> {
             let charge = format!("{item}/Charge"); self.visible(&charge, d.full.is_some()); if let Some(t) = d.full { self.frame(&charge, (2 + step(t)).min(20)) }
         }
     }
+    /// Gauge of a downed hero: one sector per fall, three hits to empty it, and a ring that shrinks with the time left (`left`, thousandths).
+    unsafe fn rescue(&mut self, own: &str, falls: i32, need: i32, left: i32) {
+        self.visible(&format!("{own}/_/State_1"), false); self.frame(&format!("{own}/_/State_0/CircleGauge"), 1 + 1999 * left.clamp(0, 1000) / 1000);
+        for k in 0..3 {
+            let own = format!("{own}/RescuePointGauge"); let hits = (need - 3 * k).clamp(0, 3);
+            self.visible(&format!("{own}/Base_{k}"), falls > k); self.visible(&format!("{own}/Item_{k}"), hits > 0); self.frame(&format!("{own}/Item_{k}/Current"), 1 + 33 * hits);
+        }
+    }
+    /// The same above each downed ally, kept within the screen: everyone knows whom to help, and how much is left.
+    unsafe fn allies(&mut self, shown: bool) {
+        let seen = if shown { rescue::shown() } else { vec![] };
+        for k in 0..ALLIES {
+            let own = format!("NF/Ally_{k}"); let spot = seen.get(k).and_then(|a| Some((a, aim([a.1[0], a.1[1] + 1.4, a.1[2]])?)));
+            let Some((&(_, _, falls, need, left), (x, y))) = spot else { self.visible(&own, false); continue };
+            self.visible(&own, true); self.place(&own, (x.clamp(80.0, 1840.0) - 40.0, y.clamp(90.0, 940.0) - 40.0)); self.rescue(&own, falls, need, (1000.0 * left) as i32);
+        }
+    }
     /// Text `id` in the game's language, stored by classes.py with the names of the ashes. Key codes become images in it.
     unsafe fn text(&mut self, path: &str, id: i32) {
         if WORDS.load(Relaxed) == 0 || !self.changed('t', path, id) { return }
@@ -210,7 +229,7 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
     let ready = get(1) >= 1000; let flash = hero != 0 && ready && !m.ready && !m.values.is_empty(); m.ready = ready;
     if flash { m.flash = Some(Instant::now()) }
     let mut p = Pen { screen, memory: m };
-    p.brands(hero != 0); p.dials(hero == 9);
+    p.brands(hero != 0); p.dials(hero == 9); p.allies(hero != 0);
     // ultimate art
     p.visible("NF/Ult", hero != 0); p.visible("NF/Skill", hero != 0 && hero != 7); p.visible("NF/Mix", hero == 7);
     p.visible("PlayerHUD/ItemPanel", hero != 6 || get(12) == 0);                            // lyre in hand: the spirits' names take the place of the items
@@ -254,11 +273,7 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
         p.visible("NF/Stance/Unsummon", get(8) != 0); p.text("NF/Stance/Unsummon/KeyGuide/Text", 274003);
     }
     if get(13) != 0 {
-        p.visible("NF/Rescue/_/State_1", false); p.frame("NF/Rescue/_/State_0/CircleGauge", 1 + 1999 * get(14).clamp(0, 1000) / 1000);
-        for k in 0..3 {                                                                // one sector per fall, three hits to empty it
-            let own = "NF/Rescue/RescuePointGauge"; let left = (get(13) - 3 * k).clamp(0, 3);
-            p.visible(&format!("{own}/Base_{k}"), get(17) > k); p.visible(&format!("{own}/Item_{k}"), left > 0); p.frame(&format!("{own}/Item_{k}/Current"), 1 + 33 * left);
-        }
+        p.rescue("NF/Rescue", get(17), get(13), get(14));
     }
 }
 

@@ -168,7 +168,7 @@ pub unsafe fn install(code: &[(*mut u8, usize)]) -> String {
         return format!("grail slots: not found {put_at:?} {take_at:?} {count_at:?} {worn_at:?} {move_at:?} {fresh_at:?}\n")
     };
     FRESH.store(target(f.add(13)), Relaxed);
-    let jump = |to: usize| { let mut c = vec![0x48, 0xB8]; c.extend(to.to_le_bytes()); c.extend([0xFF, 0xE0]); c };                    // mov rax,to ; jmp rax
+    let jump = leap;
     PUT.store(p as usize, Relaxed); TAKE.store(t as usize, Relaxed); COUNT.store(target(c.add(8)), Relaxed); WORN.store(target(w.add(10)), Relaxed);
     let mut n = 0;
     if let Some(s) = find(code, "E8 ?? ?? ?? ?? 90 E8 ?? ?? ?? ?? 48 8B C8 4C 8D 87 ?? ?? 00 00 48 8D 95 E0 00 00 00 E8") {
