@@ -40,6 +40,21 @@ unsafe fn found(site: i32) -> bool {
         .is_some_and(|r| { let flag = read(r, 4); flag > 0 && raised(flag) == Some(true) })
 }
 
+/// Sites where the hero sat down on this computer: discovered, whatever the session says. In co-op, nothing guarantees that a guest's game
+/// remembers its own sites as the host's does.
+static SAT: Mutex<Vec<i32>> = Mutex::new(vec![]);
+fn seated(n: i32) -> bool { matches!(n, 67000 | 67010 | 67011 | 68010 | 68011 | 68110 | 68111) }
+/// Log (log = yes): why nothing happens near a site, once per change.
+static WHY: Mutex<String> = Mutex::new(String::new());
+fn note(why: String) {
+    if VALUES[7].load(Relaxed) == 0 { return } let Ok(mut last) = WHY.lock() else { return }; if *last == why { return }
+    if let Ok(d) = DIR.try_lock() { if let Some(d) = d.as_ref() {
+        use std::io::Write;
+        if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(d.join("nightfarer.log")) { let _ = writeln!(f, "quick rest: {why}"); }
+    } }
+    *last = why;
+}
+
 /// Site where the hero last rested without leaving it since, and when.
 static LAST: Mutex<Option<(i32, Instant)>> = Mutex::new(None);
 /// Returns 1 at the instant the hero is restored. If they stay and get hurt again, they are restored again, once the danger is over.
@@ -50,8 +65,14 @@ pub unsafe fn quick() -> i32 {
     let site = crowd.iter().filter(|c| read(**c, 0x64) == SITE && read(**c, 0x1E8) > 0).map(|c| (far(*c), read(*c, 0x1E8))).min_by(|a, b| a.0.total_cmp(&b.0));
     let Some((away, site)) = site else { *last = None; return 0 }; if away > LEAVE { *last = None }
     if away > NEAR { return 0 }
+    let known = { let Ok(mut sat) = SAT.lock() else { return 0 }; if seated(allies::moves(me).first().map_or(0, |m| m.0)) && !sat.contains(&site) { sat.push(site) } sat.contains(&site) };
     if let Some((s, when)) = *last { if s == site && (*life >= *life.add(1) || when.elapsed().as_secs_f32() < 5.0) { return 0 } }
-    if crowd.iter().any(|c| *c != me && allies::team(*c) != WILD && allies::foe(*c) && far(*c) < DANGER) || !found(site) { return 0 }
+    if !known && !found(site) { note(format!("site {site} not discovered")); return 0 }
+    let friends = allies::session();                          // a companion is never a danger, whatever side the session puts them on
+    if let Some(c) = crowd.iter().find(|c| **c != me && !friends.contains(c) && allies::team(**c) != WILD && allies::foe(**c) && far(**c) < DANGER) {
+        note(format!("site {site}, danger: model {}, side {}", read(*c, 0x64), allies::team(*c))); return 0
+    }
+    note(format!("site {site}, done"));
     *last = Some((site, Instant::now()));
     std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, i32) -> bool>(go)(me, 99); 1
 }
