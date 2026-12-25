@@ -33,6 +33,15 @@ OWN = {p + "menu/" + f for p in ("", "title_music/") for f in ("05_001_title_log
 
 def stop(text): sys.exit("\n[FAILED] " + text)
 
+def move(folder, to):
+    """Renames a folder; waits as long as the game has a file open in it."""
+    told = False
+    while True:
+        try: return folder.rename(to)
+        except PermissionError:
+            if not told: print(f"\n[WAITING] {folder} is in use. Close the game: the installation will then finish by itself.", flush=True); told = True
+            time.sleep(2)
+
 def steam():
     """Steam libraries of this computer."""
     places = []
@@ -136,8 +145,8 @@ def main():
 
     mod, old = ROOT / "mod", ROOT / "_work/previous_mod"
     shutil.rmtree(old, ignore_errors=True)
-    if mod.exists(): old.parent.mkdir(exist_ok=True); mod.rename(old)
-    new.rename(mod)
+    if mod.exists(): old.parent.mkdir(exist_ok=True); move(mod, old)
+    move(new, mod)
     for keep in old.rglob(".gitkeep") if old.exists() else (): (mod / keep.relative_to(old)).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(keep, mod / keep.relative_to(old))
     shutil.rmtree(old, ignore_errors=True); shutil.rmtree(home, ignore_errors=True)
     print(f"\nDone in {(time.time() - start) / 60:.0f} minutes. To play: double-click 2-play.bat")
