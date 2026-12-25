@@ -242,7 +242,7 @@ unsafe fn remember() {
         let mine: i32 = struck.iter().filter(|(who, _)| *who == c as usize).map(|(_, lost)| *lost).sum();
         if mine > 0 && was > 0 { DEALT.fetch_add((mine.min(was) as f32 * 300.0 / (100 + 4 * level) as f32).min(1500.0) as i32 + if *h <= 0 { 500 } else { 0 }, Relaxed); }
         if mine > 0 && was > 0 { if let Some(me) = player() { powers::struck(me, c) } }
-        let mine = mine > 0 || past.mine; if *h <= 0 { if mine && was > 0 { risen::slain(c) } continue }
+        let mine = mine > 0 || past.mine; if *h <= 0 { if was > 0 { bosses::fell(c); if mine { risen::slain(c) } } continue }
         now.insert(c as usize, Past { mine, life: *h, poise, build, hurts: past.hurts });
     }
     *all = Some(now)
@@ -305,7 +305,7 @@ unsafe fn vanish() {
 static FRAME: Mutex<Option<Instant>> = Mutex::new(None);
 pub unsafe fn tick(floor: i32) -> i32 {
     let dt = { let Ok(mut f) = FRAME.lock() else { return 0 }; let now = Instant::now(); f.replace(now).map_or(0.0, |t| (now - t).as_secs_f32().min(0.05)) };
-    drift(); haul(dt); remember(); rescue::tick(); pad::tick(); vanish(); powers::tick(dt); risen::tick(); phantom::tick();
+    drift(); haul(dt); remember(); rescue::tick(); bosses::tick(); pad::tick(); vanish(); powers::tick(dt); risen::tick(); phantom::tick();
     powers::echoes(|who, lost| if let Ok(mut all) = LOSSES.lock() { if let Some(p) = all.as_mut().and_then(|a| a.get_mut(&who)) { p.life -= lost } });
     for c in session() { if crossing(c, 7, 0.0, 3.0, |n, _| (539000..539200).contains(&n) && n != 539001).is_some() { replay(c, floor, if worn(c, |e| e == DEW).is_some() { 0.6 } else { AGAIN.1 }); }
         if crossing(c, 8, 0.6, 1.0, |n, cat| LAST.contains(&n) && DAGGERS.contains(&cat)).is_some() && worn(c, |e| e == CROWN).is_some() { replay(c, floor, 0.4); } }
