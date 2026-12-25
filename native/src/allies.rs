@@ -88,6 +88,8 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         #[cfg(feature = "trial")]
         96 => { bosses::pretend(_x); 1 }                                                  // pretend to be that many players
         #[cfg(feature = "trial")]
+        93 => { WAY.store(_x, Relaxed); 1 }
+        #[cfg(feature = "trial")]
         94 => { let Some((q, b)) = crowd().into_iter().filter(|c| foe(*c)).filter_map(|c| place(c)).min_by_key(|p| (apart(*p, at) * 100.0) as i32).zip(body()) else { return 0 };       // turn to the nearest enemy
             let half = (at[0] - q[0]).atan2(at[2] - q[2]) / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]); 1 }
         95 => crowd().into_iter().filter(|c| foe(*c) && bosses::boss(*c)).min_by_key(|c| place(*c).map_or(i32::MAX, |p| (apart(p, at) * 100.0) as i32))      // the nearest boss: health, or the effect of a range it wears
@@ -150,12 +152,21 @@ unsafe fn aim(c: *mut u8, most: f32) {
     let gap = x.atan2(z) - dx.atan2(dz); let most = most.to_radians(); let gap = gap.sin().atan2(gap.cos()).clamp(-most, most);
     let half = (-dx).atan2(-dz) / 2.0 + gap / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]);
 }
+#[cfg(feature = "trial")]
+pub static WAY: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
+/// Tilt of the blow, from the hand to the middle of the enemy.
+unsafe fn slope(c: *mut u8) {
+    let (Some(p), Some(q)) = (player().and_then(|p| place(p)), place(c)) else { return };
+    let angle = (q[1] + girth(c).0 * 0.55 - p[1] - 1.2).atan2((q[0] - p[0]).hypot(q[2] - p[2])).to_degrees().round() as i32;
+    #[cfg(feature = "trial")] let angle = angle * WAY.load(Relaxed);
+    bosses::tilt(if angle.abs() < 4 { 0 } else { angle });
+}
 /// Kind of catch, as in Nightreign: 21 the enemy is pulled, 20 it is too heavy and the hero goes to it, 0 nobody.
 static PREY: AtomicUsize = AtomicUsize::new(0);
 /// `t`: time since the throw (ms). The chain leaves the hand at 0.17 s and covers its 21 m in 0.3 s: a close enemy is caught at once.
 pub unsafe fn hook(t: i32) -> i32 {
     let near = |c: &*mut u8| player().and_then(|p| Some((place(p)?, place(*c)?))).is_some_and(|(p, q)| (q[0] - p[0]).hypot(q[2] - p[2]) - girth(*c).1 <= (t - 170) as f32 / 300.0 * CHAIN + 0.5);
-    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); 21 }
+    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
 }
 
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.

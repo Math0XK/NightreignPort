@@ -5,8 +5,8 @@
 use super::*;
 use allies::{apart, foe, place, team};
 
-const NAMES: [&[u8]; 2] = [b"NPC_PARAM_ST\0", b"GAME_AREA_PARAM_ST\0"];
-static RANKS: [AtomicI32; 2] = [const { AtomicI32::new(-1) }; 2];
+const NAMES: [&[u8]; 3] = [b"NPC_PARAM_ST\0", b"GAME_AREA_PARAM_ST\0", b"BULLET_PARAM_ST\0"];
+static RANKS: [AtomicI32; 3] = [const { AtomicI32::new(-1) }; 3];
 /// One of the game's tables, recognized by its name rather than by its rank.
 unsafe fn table(k: usize) -> Option<*const u8> {
     let named = |t: *const u8| std::slice::from_raw_parts(t.add((t.add(0x10) as *const usize).read_unaligned()), NAMES[k].len()) == NAMES[k];
@@ -19,6 +19,12 @@ unsafe fn entry(t: *const u8, k: usize) -> (i32, *const u8) { let e = t.add(0x40
 unsafe fn row(t: *const u8, id: i32) -> Option<*const u8> {
     let (mut a, mut b) = (0, size(t)); while a < b { let m = (a + b) / 2; if entry(t, m).0 < id { a = m + 1 } else { b = m } }
     (a < size(t)).then(|| entry(t, a)).filter(|e| e.0 == id).map(|e| e.1)
+}
+/// Wylder's claw: the blow that comes with the chain leaves level, over or under an enemy standing on a slope. A second one leaves
+/// with it, tilted by `angle` degrees (0: none).
+pub unsafe fn tilt(angle: i32) {
+    let Some(r) = table(2).and_then(|t| row(t, 97_000_051)) else { return }; let r = r as *mut u8;
+    (r.add(128) as *mut u16).write_unaligned(1 + (angle != 0) as u16); (r.add(136) as *mut i16).write_unaligned(angle as i16);
 }
 /// Is `c` a boss? Its runes come with its victory (NpcParam), or it stands on the bosses' side.
 pub unsafe fn boss(c: *mut u8) -> bool {
