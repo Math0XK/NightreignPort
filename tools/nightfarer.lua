@@ -196,7 +196,7 @@ local COST = {[600000] = {1.87, 100}, [600100] = {1.87, 100}, [600200] = {1.87, 
 local function charge()
   if not NF.due then return end
   local n = env0(9531, 5); local cost = COST[n]
-  if cost and env0(9531, 6) >= cost[1] * 1000 then NF.gauge = math.max(0, NF.gauge - cost[2]); NF.due = nil; NF.boon("ult")
+  if cost and env0(9531, 6) >= cost[1] * 1000 then NF.gauge = math.max(0, NF.gauge - cost[2]); NF.due = nil; NF.paid, NF.price = NF.time, cost[2]; NF.boon("ult")
   elseif n < 600000 or n >= 700000 then if NF.time - NF.due > 0.5 then NF.due = nil end end
 end
 local function cool()
@@ -235,6 +235,9 @@ local function launch(blend)
   if not a then return end
   local go = start[a][NF.hero]
   if NF.time - (NF.last or -1) < 0.3 then return FALSE end          -- the same press does not cast again
+  if a == ULTRA and NF.hero == 10 and NF.bonus and not NF.free() then          -- pressed again during the offered art: it must not cast the hero's own
+    local n = env0(9531, 5); if NF.time - NF.freed < 1 or n >= 690000 and n < 700000 then return FALSE end
+  end
   if has(102065) or not go or not (a == ULTRA and NF.ult_ready() or a == SKILL and NF.skill_ready()) then return FALSE end
   if env0(1001) <= 0 then ResetRequest(); return FALSE end
   g_ComboReset = FALSE; act0(2006, 0)
@@ -509,14 +512,16 @@ local function trance(dt)
   N.ExecChangeTranceBlend(); N.ExecTrance()
   if before == 0 and GetVariable("AddTranceBlend") == 1 then spend(SKILL) end
   if before == 1 and was == 3 and GetVariable("IndexTranceBlend") == 0 then
-    NF.better = GetVariable("IsEnhanceTrance") == 1; NF.trance = NF.better and 15 or 8; NF.full = NF.gauge; if NF.better and NF.free() then NF.freed = NF.time end; NF.chain = 0; give(NF.better and 709010 or 709000); give(NF.better and BASE + 392 or BASE + 391)
+    NF.better = GetVariable("IsEnhanceTrance") == 1; NF.trance = NF.better and 15 or 8; NF.full = NF.gauge; NF.chain = 0
+    NF.spared = NF.better and NF.free(); if NF.spared then NF.freed = NF.time end          -- offered by an ally: the gauge stays as it is
+    give(NF.better and 709010 or 709000); give(NF.better and BASE + 392 or BASE + 391)
   end
   if not NF.trance then return end
   local stop = N.ExecTranceEnd() == TRUE
   NF.trance = NF.trance - dt; stop = stop or NF.trance <= 0
-  if NF.better then NF.gauge = NF.full * math.max(0, NF.trance) / 15; undying() end
+  if NF.better then if not NF.spared then NF.gauge = NF.full * math.max(0, NF.trance) / 15 end; undying() end
   if stop or env0(1000) <= 0 then
-    if NF.better then NF.gauge = 0 end; NF.trance = nil; give(NF.better and 709011 or 709001); give(BASE + 204); give(BASE + 205); SetVariable("AddTranceBlend", 0)
+    if NF.better and not NF.spared then NF.gauge = 0 end; NF.trance = nil; give(NF.better and 709011 or 709001); give(BASE + 204); give(BASE + 205); SetVariable("AddTranceBlend", 0)
   end
 end
 
@@ -636,7 +641,11 @@ local PACT, HEIR = BASE + 623, BASE + 632            -- relics of the Revenant a
 local function gifts()
   local h, march = NF.hero, env0(9531, 3) > 0
   if march and not NF.down then give(705000); give(BASE + 331) end                                  -- Immortal March
-  if h == 10 and env0(9531, 2) > 0 then give(BASE + 362) end                                        -- Confluence
+  if h == 10 and env0(9531, 2) > 0 then                                                             -- Confluence
+    if NF.paid and NF.time - NF.paid < 1.5 then          -- both arts at once: the ally's is seen a little late, hers was the offered one
+      NF.gauge = math.min(100, NF.gauge + NF.price); NF.paid = nil; NF.freed = NF.time; NF.bonus = true
+    else give(BASE + 362) end
+  end
   if on(RELICS) then
     if env0(9531, 9, PACT) > 0 then give(7031202) end                                               -- allies' relics
     if env0(9531, 9, HEIR) > 0 then give(7036301) end
