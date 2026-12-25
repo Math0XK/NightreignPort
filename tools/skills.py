@@ -79,6 +79,10 @@ def main():
         t.only(want); t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n
         if cat == 0:                               # wall jump: without this flag (gravity suspended, as when jumping), the animation's 3.6 m boost is lost
             for anim in (202410, 202411, 202420): t.add(anim, 0.0, 1.0, 0, struct.pack("<iiiI", 27, 0, -1, 6))
+            # climbing: Nightreign's engine blends these moves and eases the body on its own; Elden Ring's does what the animation says, and
+            # nothing if it says nothing. The first pose is blended in; pulling oneself up starts from that same pose, more slowly
+            for anim in (202470, 202480, 202490): t.add(anim, 0.0, 0.17, 16, struct.pack("<4i", 700, 0, 0, 0))
+            for anim in (202471, 202481): t.add(anim, 0.0, 0.2, 608, struct.pack("<4f", 0.5, 0.5, 0, 0)); t.add(anim, 0.2, 0.4, 608, struct.pack("<4f", 0.5, 1.0, 0, 0))
         family.merge(own, t, {a: a for a in sorted(want)}); known[name][2] = bytes(own.d); natives[cat] = t
     spells = reg.table(next(f[2] for f in night_params if leaf(f[1]) == "Magic.param"))
     port.hero = 7

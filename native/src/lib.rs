@@ -436,8 +436,10 @@ unsafe fn plumb(ahead: i32, height: i32, reach: i32) -> i32 {
     hit([at.0[0] + dx * d, at.0[1] + height as f32 / 100.0, at.0[2] + dz * d], [0.0, reach as f32 / 100.0, 0.0]) as i32
 }
 
-// Climbing, in the proportions of Nightreign's animations: (minimum ledge height, distance from feet to hands, duration)
-const CLIMBS: [(f32, f32, f32); 3] = [(0.35, 0.0, 0.60), (0.90, 1.16, 0.20), (1.45, 1.44, 0.22)];
+// Climbing, in the proportions of Nightreign's animations: (minimum ledge height, distance from feet to hands, time to reach it);
+// then how long the body is held at the top
+const CLIMBS: [(f32, f32, f32); 3] = [(0.35, 0.0, 0.60), (0.90, 1.16, 0.30), (1.45, 1.44, 0.35)];
+const SETTLE: f32 = 0.35;
 const REACH: f32 = 2.4;
 #[derive(Clone, Copy)]
 struct Climb { since: Option<Instant>, kind: usize, base: [f32; 3], from: [f32; 3], hang: [f32; 3], top: [f32; 3] }
@@ -480,18 +482,25 @@ unsafe fn ledge() -> i32 {
     kind as i32 + 1
 }
 
-/// Brings the hero to the ledge found by ledge(). Returns 1 once arrived, 0 on the way.
+/// Brings the hero to the ledge found by ledge(), called on every frame of the climb. Returns 1 once their hands are on it, 0 on the way.
+/// The animation that pulls them up is drawn from the top, starting 1.4 m below it: the body is put there as soon as it begins, and stays
+/// there until the animation takes its own step onto the ledge.
 unsafe fn climb() -> i32 {
     let (Ok(mut c), Some(b)) = (CLIMB.lock(), body()) else { return 1 };
     if c.since.is_none() { allies::risk() }
     let now = allies::drift(); let here = |p| allies::moved(p, c.base, now); let (from, hang, top) = (here(c.from), here(c.hang), here(c.top)); *c = Climb { base: now, from, hang, top, ..*c };
-    let since = *c.since.get_or_insert_with(Instant::now); let t = since.elapsed().as_secs_f32() / CLIMBS[c.kind].2;
-    let done = t >= 1.0; let mix = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);
-    let at = if done { c.top }
-        else if c.kind == 0 { let (up, on) = (t * 2.0, t * 1.6 - 0.4); [mix(c.from[0], c.top[0], on), mix(c.from[1], c.top[1], up), mix(c.from[2], c.top[2], on)] }
-        else { [mix(c.from[0], c.hang[0], t), mix(c.from[1], c.hang[1], t), mix(c.from[2], c.hang[2], t)] };
-    if t < 3.0 { (b.add(0x70) as *mut [f32; 3]).write_unaligned(at) }
-    done as i32
+    let since = c.since.get_or_insert_with(Instant::now).elapsed().as_secs_f32(); let reach = CLIMBS[c.kind].2; let t = since / reach;
+    let mix = |a: [f32; 3], b: [f32; 3], up: f32, on: f32| { let m = |k: usize, t: f32| a[k] + (b[k] - a[k]) * t.clamp(0.0, 1.0); [m(0, on), m(1, up), m(2, on)] };
+    let ease = |t: f32| { let t = t.clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) };
+    if c.kind == 0 {
+        if t < 1.5 { (b.add(0x70) as *mut [f32; 3]).write_unaligned(mix(c.from, c.top, t * 2.0, t * 1.6 - 0.4)) }
+        return (t >= 1.0) as i32;
+    }
+    if since < reach + SETTLE {
+        let at = if t < 1.0 { let t = ease(t); mix(c.from, c.hang, t, t) } else { c.top };
+        (b.add(0x70) as *mut [f32; 3]).write_unaligned(at)
+    }
+    (t >= 1.0) as i32
 }
 
 // The Raider's stela. In Nightreign it rises carrying those who stand there; Elden Ring does not animate a projectile's object and
