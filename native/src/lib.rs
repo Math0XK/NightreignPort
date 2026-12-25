@@ -721,6 +721,7 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = seek("call", "48 89 74 24 10 57 48 83 EC 20 8B FA 83 CE FF 8B D6 48 8B D9 E8") { CALL.store(p as usize - 5, Relaxed) } // Seamless Co-op replaces the first 5 bytes
     if let Some(p) = seek("tables", "48 8B 0D ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 45 33 C0 BA 8D 00 00 00 E8") { TABLES.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("enemy sight", "0F B6 05 ?? ?? ?? ?? 88 87 A1 00 00 00") { allies::HIDE.store(target(p.add(3)), Relaxed) }
+    if let Some(p) = seek("enemy hearing", "80 3D ?? ?? ?? ?? 00 74 05 0F B6 C3 EB 02 32 C0 F6 C3 01 74 07 83 E3 FE") { allies::HUSH.store(target(p.add(2)) + 1, Relaxed) }
     if let Some(p) = seek("effect removal", "48 83 EC 28 8B C2 48 8B 51 08 48 85 D2 74 ?? 90 39 42 08") { relics::REMOVE.store(p as usize, Relaxed) }
     if let Some(p) = seek("effect giving", "48 8B C4 48 89 58 08 48 89 70 10 57 48 81 EC C0 00 00 00 0F 28 05 ?? ?? ?? ?? 48 8B F1 0F 28 0D ?? ?? ?? ?? 48 8D 48 88 0F 29 40 A8 41 0F B6 D8") { powers::GIVE.store(p as usize, Relaxed) }
     if let Some(p) = seek("texts", "48 8B 3D ?? ?? ?? ?? 44 0F B6 30 48 85 FF 75") { relics::WORDS.store(target(p.add(3)), Relaxed) }
