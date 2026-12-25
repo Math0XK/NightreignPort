@@ -355,6 +355,9 @@ local function climb(falling)   -- in mid-air: kick off a wall to go higher, or 
   if k > 0 then hkbFireEvent(GRIP[k]); ISENABLE_WALLJUMP = FALSE; return true end
 end
 NF.climb = climb
+for _, k in ipairs({"Climb_Middle_End_onUpdate", "Climb_High_End_onUpdate"}) do      -- the DLL still holds the body while they pull themselves up
+  local old = rawget(ER, k); ER[k] = function(...) env0(9521); return old(...) end
+end
 -- Another player: their gait does not come through the network, only their position changes. Otherwise they run at that speed while sliding.
 local FAST, SLOW = 7.6, 6.9                       -- m/s: above it they sprint, below it they run
 local function follow()
