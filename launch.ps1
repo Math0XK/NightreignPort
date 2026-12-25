@@ -79,6 +79,13 @@ if (Test-Path $saves) {
 # --no-boot-boost: with me3 0.14.0 and Elden Ring 1.17.2, me3's archive cache
 # crashes the game at startup, even without any mod. The price: a slower start.
 if ($Save -eq 'ER0000.sl2') { Write-Host 'ER0000.sl2 is the save of the unmodified game: choose another name.' -ForegroundColor Red; exit 1 }
-$options = if ($Save) { '--savefile', $Save, '--savefile-exts', [IO.Path]::GetExtension($Save).TrimStart('.') }
+# Nightreign's title music is a small package of its own, added only if nightfarer.ini asks for it
+$music = Join-Path $root 'mod\title_music'
+$settings = Join-Path $root 'natives\Nightfarer\nightfarer.ini'
+$wanted = (Test-Path $settings) -and (Select-String -Path $settings -Pattern '^\s*nightreign_title_music\s*=\s*yes\b' -Quiet)
+if ($wanted -and -not (Test-Path $music)) { Write-Warn 'nightreign_title_music: run 1-install.bat again to get the music' }
+$options = @()
+if ($Save) { $options += '--savefile', $Save, '--savefile-exts', [IO.Path]::GetExtension($Save).TrimStart('.') }
+if ($wanted -and (Test-Path $music)) { $options += '--package', $music }
 & $me3 launch -p $profilePath --no-boot-boost @options
 exit $LASTEXITCODE

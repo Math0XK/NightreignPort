@@ -271,6 +271,21 @@ def merge(er, others, banks, streamed, wanted, choices={}):
     report["events"], report["sound bytes"] = len(events), sum(map(len, media.values()))
     return b"".join(struct.pack("<4sI", tag, len(chunks[tag])) + chunks[tag] for tag, _, _ in er.parts), report
 
+# Title screen music (event play_m100000000, the same in both games): playlist, then its only segment, then the segment's track.
+TITLE, TITLE_TRACKS = (1052091937, 534166703), (547411112, 294511973)      # tracks: Elden Ring's, Nightreign's
+
+def title_music(er, night):
+    """Elden Ring's music bank with Nightreign's title music: its length, loop and volume. Returns (bank, recording)."""
+    ours, theirs = TITLE_TRACKS; new = {ours: theirs, **{i: i for i in TITLE}}; body = {}
+    for i, j in new.items():
+        (kind, _, _), (kind2, s, e) = er.nodes[i], night.nodes[j]; assert kind == kind2, f"music object {i}"
+        body[i] = night.d[s:e]
+    old = struct.pack("<2I", 1, theirs); assert body[TITLE[1]].count(old) == 1; body[TITLE[1]] = body[TITLE[1]].replace(old, struct.pack("<2I", 1, ours))
+    count, plugin, stream, wem = struct.unpack_from("<2IBI", body[ours], 1); assert (count, plugin, stream) == (1, 0x40001, 1), "title recording"
+    hirc = b"".join(struct.pack("<BII", kind, len(d) + 4, i) + d for i, (kind, s, e) in er.nodes.items() for d in (body.get(i, er.d[s:e]),))
+    hirc = struct.pack("<I", len(er.nodes)) + hirc
+    return b"".join(struct.pack("<4sI", tag, len(d)) + d for tag, o, n in er.parts for d in (hirc if tag == b"HIRC" else er.d[o:o + n],)), wem
+
 def main():
     er_dir, nr_dir, root = map(Path, sys.argv[1:4]); undo = a.oodle(er_dir)
     asked = requested(root / "mod", undo); wanted = {fnv(f"play_{LETTERS[k]}{i:09}") for k, i in asked}
@@ -307,6 +322,12 @@ def main():
     for i in check2.nodes: check2.node(i)
     assert picks and not told["recording missing"], told
     print(f"voices: {len(picks)} switches, {told['sound bytes'] / 1e6:.1f} MB; {dict(told)}")
+    # kept apart from the rest: launch.ps1 only gives this folder to the game when nightfarer.ini asks for it
+    apart = root / "mod/title_music/sd"; score = others[0]
+    music, wem = title_music(score, next(b for b in banks if b.id == score.id)); assert Bank(music).nodes.keys() == score.nodes.keys()
+    assert path_hash(f"/wem/{str(wem)[:2]}/{wem}.wem") not in entries, "recording number already used by Elden Ring"
+    (apart / f"wem/{str(wem)[:2]}").mkdir(parents=True, exist_ok=True)
+    (apart / "cs_smain.bnk").write_bytes(music); (apart / f"wem/{str(wem)[:2]}/{wem}.wem").write_bytes(streamed(wem))
     endless = [n for n in sorted(copied) if fnv("play_" + n) in check.nodes and check.loops(fnv("play_" + n)) and fnv("stop_" + n) not in check.nodes]
     print("loops without a stop:", endless)
     print(f"{len(asked)} sounds requested, {len(missing)} unknown to both games; {dict(report)}; {len(out) / 1e6:.1f} MB (original {len(er.d) / 1e6:.1f})")

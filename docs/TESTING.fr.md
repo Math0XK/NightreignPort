@@ -10,7 +10,7 @@ joueurs. Cocher ce qui marche ; pour le reste, noter le personnage, ce qui a ét
 
 ## A. Installation (chaque testeur, 15 minutes environ)
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
-- [ ] A2. `1-install.bat` finit par « All 134 files are identical to those of the other players ». *(vu)*
+- [ ] A2. `1-install.bat` finit par « All 136 files are identical to those of the other players ». *(vu)*
 - [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
 - [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.2.1 by Math0XK ». *(vu)*
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
@@ -57,6 +57,7 @@ Points particuliers :
 - [ ] F1. À la manette : compétence (action + LT), ultime (action + RT), et les accès rapides marchent toujours.
 - [ ] F2. Chaque ligne de `nightfarer.ini` mise à la valeur opposée fait ce qu'elle annonce.
 - [ ] F3. `skill_key` et `ultimate_key` acceptent une autre touche.
+- [ ] F4. `nightreign_title_music = yes` : musique de Nightreign à l'écran titre. `no` : celle d'Elden Ring. *(vu)*
 
 ## G. Coop (deux joueurs au moins, trois si possible)
 - [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.

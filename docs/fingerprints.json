@@ -137,6 +137,8 @@
   "script/496090_battle.luabnd.dcx": "47562f77cc3a6365edb18b513d9602455ad9e4e3137603fac6f4e0b262ad881f",
   "sd/enus/cs_main.bnk": "90170ebc5eeb205e3e0d21e6a98655623438c2ea3ff543010d7f261db1f0ecbe",
   "sd/enus/vcmain.bnk": "1ce1f7b8fc9e97372f75b2dc0ca3c5578e7841fde4f0e22f7e8fa78a1a88ba85",
-  "sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx": "982adeb9fe7077ee0e873a2037a4df4c6e593e702f291577f87990c8cc7fa5ef"
+  "sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx": "982adeb9fe7077ee0e873a2037a4df4c6e593e702f291577f87990c8cc7fa5ef",
+  "title_music/sd/cs_smain.bnk": "f60e3b9fe0f79d69ac9da3c3fa140e78f476a5121741dc70d159d92070552c62",
+  "title_music/sd/wem/94/947926121.wem": "c89854c1417b28092e1063fb600331bdf1eb04bd201f638661b498c831cc67e1"
  }
 }

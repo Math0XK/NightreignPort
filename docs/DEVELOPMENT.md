@@ -39,7 +39,8 @@
 - `tools/hkx.py`, `tools/tagfile.py`, `tools/fxr.py`: skeletons and animations, behaviour graph, visual effects.
 - `tools/hud.py`: gauges, the Recluse's cocktail, spirit health bars; `tools/title.py`: title screen lettering.
 - `tools/relics.py`: relics, Grail and their merchants (used by `skills.py`).
-- `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds.
+- `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds, voices, and the title music (`mod/title_music`, a package
+  `launch.ps1` adds when the setting asks for it).
 - `native/`: the companion DLL (Rust), for what game files cannot do: climbing, falls, gauges, keys, arrows,
   the Grail, the spells carried by staffs. It needs
   [Rust](https://rustup.rs); `native/build.ps1` compiles it and puts it in `natives/Nightfarer/`.
