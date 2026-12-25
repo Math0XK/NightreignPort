@@ -592,6 +592,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9519 => relics::wound(arg(2)),
         9525 => allies::spot(arg(2) != 0),
         9543 => rest::quick(),
+        9551 => rest::fated(),
         9544 => spells::carry(arg(2)),
         9545 => spells::ready(arg(2), arg(3) != 0, arg(4)),
         9546 => allies::earned(),

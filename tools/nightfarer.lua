@@ -553,6 +553,7 @@ local function rally()                               -- the spirit joins a downe
 end
 local function family_effect(k) return 270000 + 1000 * k + math.max(0, math.min(10, math.floor((env0(9515) - 1) / 12))) end
 function NF.family()
+  if NF.lost then return end                         -- see fated()
   local gesture
   for k = 0, 2 do
     if IsNodeActive("NecromanceSummon" .. (k + 1) .. "_CMSG00") == TRUE then
@@ -588,6 +589,13 @@ local function collapse()
   elseif element == DAMAGE_ELEMENT_POISON or element == DAMAGE_ELEMENT_BLIGHT then kind = 8
   elseif element == DAMAGE_ELEMENT_FIRE then state = 4 end
   SetVariable("IndexNearDeath", kind); SetVariable("DamageState", state); SetVariable("DamageDirection", env0(222)); ExecEventAllBody("W_NearDeathStart")
+end
+-- the first fight against the Grafted Scion is meant to be lost: the game's cutscene takes over, without a downed hero nor spirits
+local function fated()
+  if env0(9551) ~= 1 then NF.lost = nil; return end
+  NF.down, NF.dying = nil, nil; NF.lost = env0(1000) <= 1
+  if NF.lost then NF.want = nil; dismiss() end
+  return true
 end
 local function rescue(dt, blessed)
   if NF.dying then
@@ -994,7 +1002,7 @@ function Update()
   if NF.mine then
     if NF.kept ~= h then NF.kept = h; local g = env0(9532, h, -1); if g > NF.gauge * 10 then NF.gauge = g / 10 end; env0(9536, 9) end      -- gauge before the rest or travel
     charge(); deeds(); env0(9532, h, math.floor(NF.gauge * 10))
-    local march = gifts(); if on(RESCUE) then rescue(dt, march) end
+    local march = gifts(); if not fated() and on(RESCUE) then rescue(dt, march) end
     local n = env0(9531, 5)
     env0(9536, (n >= 202400 and n < 202500 or NF.down) and 0 or env0(201) == TRUE and 1 or env0(200) == TRUE and 2 or 0)
     pacing()
