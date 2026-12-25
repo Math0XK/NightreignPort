@@ -67,7 +67,7 @@ Particular points:
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.
-- [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds.
+- [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds. Their own gauge is the same before and after, for the ultimate art and for the enhanced trance.
 - [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.
 - [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.

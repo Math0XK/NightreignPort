@@ -68,7 +68,7 @@ Points particuliers :
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.
-- [ ] G5. L'ultime d'un allié offre le sien à la Fossoyeuse pendant 4 secondes.
+- [ ] G5. L'ultime d'un allié offre le sien à la Fossoyeuse pendant 4 secondes. Sa propre jauge est la même avant et après, pour la technique ultime comme pour la transe renforcée.
 - [ ] G6. La marque d'Œil perçant, frappée à plusieurs, se brise une seule fois pour tout le monde.
 - [ ] G7. La Communion de l'Érudit soigne les alliés qui frappent les ennemis liés ; Analyse aide les alliés.
 - [ ] G8. Les esprits de la Revenante sont vus par les autres, au même endroit.
