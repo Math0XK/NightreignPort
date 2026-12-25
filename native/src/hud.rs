@@ -157,8 +157,8 @@ impl Pen<'_> {
     /// A spirit's health bar: full at frame 1, empty at frame 100. The delayed bars follow at once.
     unsafe fn life(&mut self, path: &str, life: i32, callable: bool) {
         let n = 1 + (1000 - life.clamp(0, 1000)) * 99 / 1000;
-        for part in ["Current", "Delay", "Loss/Bar"] { self.frame(&format!("{path}/{part}"), n) }
-        self.frame(&format!("{path}/Current/State"), if callable { 1 } else { 2 });
+        for part in ["Current", "Delay", "Loss/Bar"] { self.go(&format!("{path}/{part}"), n, true) }
+        self.go(&format!("{path}/Current/State"), if callable { 1 } else { 2 }, true);
     }
 }
 
@@ -206,10 +206,11 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
     if hero == 6 {
         for k in 0..3 {
             let callable = get(16) >> k & 1 != 0; let shade = if callable { 1 } else { 2 };
-            for (at, large) in [(format!("NF/Family/Item_{k}"), false), (format!("NF/Stance/Item_{k}"), true)] {
-                if large { p.frame(&format!("{at}/Name"), shade); p.text(&format!("{at}/Name/_/Text"), 274000 + k) } else { p.frame(&at, shade) }
-                p.frame(&format!("{at}/Icon"), shade); p.frame(&format!("{at}/Icon/_/IconImage"), k + 1); p.life(&format!("{at}/HP"), get(9 + k as usize), callable);
-            }
+            // turning a spirit's box grey, or back, creates its content anew: portrait and bar would then play all their frames, showing one
+            // spirit after another. So they are told their frame every time, not only when it changes
+            let large = get(12) != 0; let at = format!("NF/{}/Item_{k}", if large { "Stance" } else { "Family" });
+            if large { p.frame(&format!("{at}/Name"), shade); p.text(&format!("{at}/Name/_/Text"), 274000 + k) } else { p.frame(&at, shade) }
+            p.frame(&format!("{at}/Icon"), shade); p.go(&format!("{at}/Icon/_/IconImage"), k + 1, true); p.life(&format!("{at}/HP"), get(9 + k as usize), callable);
         }
         p.visible("NF/Stance/Unsummon", get(8) != 0); p.text("NF/Stance/Unsummon/KeyGuide/Text", 274003);
     }
