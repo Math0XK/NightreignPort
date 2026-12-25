@@ -10,7 +10,7 @@ import analyze as a
 import fxr
 import regulation as reg
 from convert import SFX_MODELS, read_bnd, write_bnd
-from moveset import SAFE, SHARED
+from moveset import GLOW, SAFE, SHARED
 
 leaf = lambda p: p.replace("\\", "/").rsplit("/", 1)[-1]
 judge = lambda j: j + 2000 if 6000 <= j < 8000 else j           # number seen by the animations
@@ -210,17 +210,19 @@ class Port:
         # The enemy that is pulled staggers as if pushed: an invisible hit without damage, as Nightreign's own does not reach that far here
         r = rows[97000051] = bytearray(rows[97000050]); hit = self.attack(600000005); a = self.er["AtkParam_Pc"].rows[hit]; assert hit > 0
         a[114] = 5; struct.pack_into("<f", a, 16, 0.0)
-        struct.pack_into("<i", r, 0, hit); struct.pack_into("<2f", r, 16, 0.16, 23.0); struct.pack_into("<3f", r, 40, 150.0, 0.0, 0.0); struct.pack_into("<2f", r, 52, 150.0, 150.0)
+        struct.pack_into("<i", r, 0, hit); struct.pack_into("<2f", r, 16, 0.16, 23.0); struct.pack_into("<3f", r, 40, 150.0, 0.0, 0.0); struct.pack_into("<2f", r, 52, 150.0, 150.0); struct.pack_into("<f", r, 68, 0.6)
         struct.pack_into("<i", r, 104, -1); assert row_of(8018) not in b
         n = b[row_of(8018)] = bytearray(b[2100]); struct.pack_into("<i", n, 12, 97000051)
         for anim in (500005, 505005): t.add(anim, 0.03, 0.13, 2, struct.pack("<8i", 220, 0, 8018, 0, 16711680, 0, 0, 0))
 
     def arrows(self):
-        """Shots of Ironeye's bow: for each Elden Ring arrow, one projectile per kind of shot, with Nightreign's flight and
-        power (the ordinary arrow is the model); base damage and effects stay the arrow's."""
+        """Shots of Ironeye's bow: for each Elden Ring arrow, one projectile per kind of shot, with Nightreign's flight, spread, power and
+        posture damage; base damage and effects stay the arrow's. The model is the hero's own arrow (family 5050): its heavy shots loose
+        three arrows at once, where the ordinary arrow (5000) only looses one."""
+        for i in GLOW: assert self.effect(i)
         nb, nu, na = (self.nr[t].rows for t in ("BehaviorParam_PC", "Bullet", "AtkParam_Pc"))
         eb, eu, ea = (self.er[t].rows for t in ("BehaviorParam_PC", "Bullet", "AtkParam_Pc"))
-        kinds = [j for j in range(200) if 105000000 + j in nb and nb[105000000 + j][9] == 1]; n = 0; assert len(kinds) >= 12
+        kinds = [j for j in range(200) if 105050000 + j in nb and nb[105050000 + j][9] == 1]; n = 0; assert len(kinds) >= 12
         weapons = reg.Param(next(f for f in self.all if leaf(f[1]) == "EquipParamWeapon.param")[2]).rows; kindred = {}
         for w in weapons:
             if 50000000 <= w < 52000000: kindred.setdefault(struct.unpack_from("<i", weapons[w], 4)[0], []).append(sum(struct.unpack_from("<4H", weapons[w], 200)))
@@ -229,14 +231,15 @@ class Port:
             if base not in eb or eb[base][9] != 1: continue
             shot, = struct.unpack_from("<i", eb[base], 12); hit, = struct.unpack_from("<i", eu[shot], 0)
             for j in kinds:
-                model = nu[struct.unpack_from("<i", nb[105000000 + j], 12)[0]]; new = 97100000 + n; n += 1; row = 100000600 + v * 1000 + j
+                model = nu[struct.unpack_from("<i", nb[105050000 + j], 12)[0]]; new = 97100000 + n; n += 1; row = 100000600 + v * 1000 + j
                 assert row not in eb and new not in eu and new not in ea
                 r = eu[new] = bytearray(eu[shot])
-                for a, b in ((16, 36), (40, 64)): r[a:b] = model[a:b]
+                for a, b in ((16, 36), (40, 64), (128, 130), (132, 138), (144, 145)): r[a:b] = model[a:b]
                 r[24:28] = eu[shot][24:28]
                 if hit in ea:
                     struct.pack_into("<i", r, 0, new); q = ea[new] = bytearray(ea[hit])
-                    scale(q, struct.unpack_from("<H", na[struct.unpack_from("<i", model, 0)[0]], 62)[0] / 100 * BOW / (BOW + sum(powers) / len(powers)))
+                    own = na[struct.unpack_from("<i", model, 0)[0]]; scale(q, struct.unpack_from("<H", own, 62)[0] / 100 * BOW / (BOW + sum(powers) / len(powers)))
+                    q[432:436] = own[432:436]; q[396:400] = own[396:400]; q[406:408] = own[406:408]      # posture, and ailments shared between the three
                 q = eb[row] = bytearray(eb[base]); struct.pack_into("<i", q, 4, 600 + j); struct.pack_into("<i", q, 12, new)
         print(n, "bow shots")
 

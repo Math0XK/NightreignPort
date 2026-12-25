@@ -116,6 +116,7 @@ BOW, ARROW = 58, 600       # bow shot; Nightreign's shots 0..199 take numbers 60
 # gives 300 s of perfect parries in Elden Ring. Nightreign's are copied under another number (skilldata.markers).
 SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 102300: 9700544}
 
+GLOW = 8883011, 8883012, 8883013          # shine of a fully drawn bow; brought by skilldata.Port.arrows
 SAFE = 2400          # state (stateInfo) the script gives the hero if the ultimate_invincibility option is on; free in both games
 
 def convert_tae(raw, version, kinds, effects, port=None):
@@ -218,7 +219,7 @@ def main():
 
     params = reg.read(game / "regulation.bin", "er")[2]
     rows = lambda k: reg.Param(next(f[2] for f in params if leaf(f[1]) == k + ".param")).rows
-    effects = set(rows("SpEffectParam"))
+    effects = set(rows("SpEffectParam")) | set(GLOW)
 
     # events
     head, files = er["c0000.anibnd"]
