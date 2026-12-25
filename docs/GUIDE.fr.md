@@ -205,14 +205,34 @@ Rangés, les esprits se soignent lentement, et entièrement à un repos.
 | L2, ou la même touche | renvoyer l'esprit présent |
 
 ### Érudit : Analyse
-La compétence ouvre une vue à part : l'Érudit marche et fait face à la cible verrouillée. Garder une cible en vue, de près si possible : son cadran
-se remplit, et plus il est plein, plus l'effet est fort. Il se vide lentement, en une douzaine de secondes.
+La compétence ouvre une lentille qui couvre l'écran. L'Érudit marche, tourné vers l'endroit que regarde la caméra, ou vers la cible verrouillée.
+Chaque personnage dans la lentille, sans mur devant lui, reçoit un cadran : rouge pour un ennemi, cercle bleu pour un allié. Il se remplit tant
+que sa cible reste dans la lentille :
+
+- **distance** : environ une seconde de très près, cinq secondes de 12 à 20 mètres, bien plus au-delà ;
+- **nombre** : à partir de trois cibles, deux fois moins vite ;
+- **hors de la lentille**, le cadran perd 8 % par seconde, vue ouverte ou non : on peut donc rouvrir la vue et reprendre où on en était ;
+- chaque **espèce** d'ennemi déjà analysée fait partir tous les cadrans 1 % plus haut, jusqu'à 50 %. Le compte repart à zéro à chaque partie lancée.
 
 | Touche | Effet |
 |---|---|
-| L2, ou de nouveau la compétence | affaiblir les ennemis observés ; cadran plein : le prochain coup fait aussi bien plus mal |
-| R2, ou les touches de la technique ultime | aider les alliés en vue ; cadran plein : aussi un bref bouclier, une bulle discrète pendant une seconde et demie |
-| esquive ou saut | refermer la vue |
+| L2 | analyser les ennemis de la lentille |
+| R2 | analyser pour soi et les alliés proches |
+| la compétence | refermer la vue sans rien déclencher |
+| esquive, saut ou objet | quitter la vue |
+
+Chaque palier atteint s'ajoute aux précédents :
+
+| Cadran | L2, sur chaque ennemi observé | R2, selon le cadran le plus plein |
+|---|---|---|
+| moins de la moitié | attaque réduite de 10 %, 30 s | endurance maximale +20 %, 40 s |
+| la moitié | encore 10 % | encore 20 % |
+| plein | le prochain coup reçu dans les 10 s fait 60 % de dégâts en plus | un bouclier d'une seconde et demie |
+
+**La parade** est ce bouclier : ouvrir la vue, attendre un cadran plein, puis appuyer sur R2 juste avant un coup. Le coup ne fait rien, pas même
+reculer, et une onde de choc part de l'Érudit : elle blesse les ennemis proches et entame lourdement leur posture. Le bouclier disparaît avec ce coup, et la jauge d'ultime gagne 5 %.
+
+La recharge, 12 secondes, commence au moment où L2 ou R2 déclenche l'analyse. Ouvrir la vue puis la refermer ne coûte rien.
 
 ### Anachorète : les 14 cocktails
 Les attaques élémentaires laissent des résidus sur les ennemis. La compétence les absorbe un à un ; après trois, l'usage suivant lance le

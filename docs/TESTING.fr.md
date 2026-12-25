@@ -30,7 +30,8 @@ Refaire ces sept contrôles pour Rôdeur, Gardien, Œil perçant, Duchesse, Forb
 Points particuliers :
 - [ ] B8. Revenante : Helen, Frederick et Sebastian arrivent, attaquent, repartent ; la case d'un esprit tombé devient grise et garde son propre portrait ; un ennemi tué se relève parfois.
 - [ ] B9. Duchesse : Répétition montre un fantôme des ennemis touchés, qui revivent leurs dernières secondes ; pendant le Grand final, les ennemis ne se tournent plus vers elle.
-- [ ] B10. Érudit : dans la vue d'Analyse, le héros marche, fait face à la cible verrouillée et son cadran ne clignote pas ; L2 affaiblit un ennemi, R2 aide les alliés, une esquive la referme.
+- [ ] B10. Érudit : dans la vue d'Analyse, le héros marche et fait face à la cible verrouillée ; la lentille et les cadrans s'affichent sans clignoter, même pleins ; la compétence referme la vue sans rien coûter. L2 affaiblit les ennemis observés et lance la recharge.
+- [ ] B10b. Érudit : cadran plein, R2, puis encaisser un coup : aucun dégât, aucun recul, une onde blesse les ennemis autour et entame leur posture.
 - [ ] B11. Anachorète : l'attaque lourde lance le second sort, à pied, à cheval, et avec le bâton tenu à deux mains.
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 

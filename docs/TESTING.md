@@ -30,7 +30,8 @@ Do these seven checks for Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, 
 Particular points:
 - [ ] B8. Revenant: Helen, Frederick and Sebastian come, attack, leave; the box of one that fell turns grey and keeps its own portrait; a killed enemy sometimes rises.
 - [ ] B9. Duchess: Restage shows a phantom of the enemies hit, which go through their last seconds again; during Finale, enemies no longer turn to her.
-- [ ] B10. Scholar: in Analyse's view, the hero walks, faces the locked target and its dial does not flicker; L2 weakens an enemy, R2 helps allies, dodging closes it.
+- [ ] B10. Scholar: in Analyse's view, the hero walks and faces the locked target; the lens and the dials show without flickering, even full; the skill closes the view and costs nothing. L2 weakens the enemies observed and starts the recharge.
+- [ ] B10b. Scholar: full dial, R2, then take a hit: no damage, no flinch, a shockwave hurts the enemies around and their stance suffers.
 - [ ] B11. Recluse: heavy attack casts the second spell, on foot, on horseback, and with the staff held in both hands.
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
 

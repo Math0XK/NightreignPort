@@ -202,14 +202,33 @@ slowly while they are away, and fully when you rest.
 | L2, or the same button again | send the current spirit home |
 
 ### Scholar: Analyse
-The skill opens a view of its own: the Scholar walks and faces the target you lock on to. Keep a target in sight, up close if you can: its dial
-fills up, and the fuller it is, the stronger the effect. It empties slowly, in about twelve seconds.
+The skill opens a lens that covers the screen. The Scholar walks, facing where the camera looks, or the target you lock on to. Each character
+in the lens, with no wall in front of them, gets a dial: red for an enemy, a blue ring for an ally. It fills up as long as its target stays in the lens:
+
+- **distance**: about one second from very close, five seconds from 12 to 20 meters, much longer beyond;
+- **number**: with three targets or more, half as fast;
+- **out of the lens**, a dial loses 8% per second, whether the view is open or not: you can open it again and carry on from there;
+- each **kind** of enemy already analyzed makes every dial start 1% higher, up to 50%. The count starts over with each game session.
 
 | Button | Effect |
 |---|---|
-| L2, or the skill again | weaken the enemies observed; with a full dial, the next hit also hurts much more |
-| R2, or the ultimate art's keys | help the allies in sight; with a full dial, also a brief shield: a faint bubble, for a second and a half |
-| dodge or jump | close the view |
+| L2 | analyze the enemies in the lens |
+| R2 | analyze for yourself and nearby allies |
+| the skill | close the view without firing anything |
+| dodge, jump or item | leave the view |
+
+Each tier reached adds to the previous ones:
+
+| Dial | L2, on each enemy observed | R2, by the fullest dial |
+|---|---|---|
+| under half | attack reduced by 10%, 30 s | maximum stamina +20%, 40 s |
+| half | another 10% | another 20% |
+| full | the next hit taken within 10 s deals 60% more damage | a shield for a second and a half |
+
+**The parry** is that shield: open the view, wait for a full dial, then press R2 just before a hit. The hit does nothing, not even a flinch, and a
+shockwave leaves the Scholar: it hurts nearby enemies and takes a heavy toll on their stance. The shield goes away with that hit, and the ultimate gauge gains 5%.
+
+The recharge, 12 seconds, starts when L2 or R2 fires the analysis. Opening the view and closing it costs nothing.
 
 ### Recluse: the 14 cocktails
 Elemental attacks leave residues on enemies. The skill absorbs them one by one; after three, the next use casts the cocktail. Order does not

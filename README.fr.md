@@ -153,8 +153,8 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
   d'un coup ceux qui sont à terre (30 m).
 - **Anachorète** : l'Aria sanglante lui coûte de la vie, jamais toute, et marque les ennemis autour d'elle ; les frapper rend vie et PC.
 - **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture.
-- **Érudit** : Analyse ouvre une vue à part : la gâchette gauche (L2) affaiblit l'ennemi visé, la droite (R2) aide les alliés, une esquive
-  la referme. Plus la cible est observée, plus l'effet est fort. Pendant la Communion, chaque coup sur un ennemi lié soigne aussi. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
+- **Érudit** : Analyse ouvre une lentille : la gâchette gauche (L2) affaiblit les ennemis observés, la droite (R2) renforce soi et ses alliés, la
+  compétence la referme sans rien dépenser. Cadran plein, R2 donne un bref bouclier qui renvoie le prochain coup en onde de choc. Pendant la Communion, chaque coup sur un ennemi lié soigne aussi. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
   zéro à chaque lancement du jeu.
 - **Fossoyeuse** : transe de 8 s ; avec la jauge pleine, tenir la compétence puis presser la gâchette droite donne une transe améliorée de
   15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 4 s (45 m), sans vider sa jauge.

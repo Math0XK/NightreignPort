@@ -30,9 +30,13 @@ In co-op, every player must have the same version.
 - The hero no longer appears in the void after loading or travelling.
 - An ally missing for an instant no longer kills a downed hero.
 - During the Duchess's Finale, enemies no longer hear her steps and turn to look at her.
-- Scholar: during Analyse the hero walks, faces the locked target and the camera moves closer; dials empty as slowly as in Nightreign and
-  no longer flicker; both triggers work every time, and so do the skill's and ultimate art's keys. The shield no longer needs an
-  absolutely full dial.
+- Scholar: Analyse follows Nightreign's rules, read in its files and its code.
+  - The parry works: with a full dial, R2 gives a shield; the next hit does nothing and leaves again as a shockwave that breaks stances.
+  - Nightreign's lens, its dials (three sizes, three tiers, blue ring for allies) and its key guide are on screen; dials no longer flicker.
+  - L2 fires at enemies, R2 at yourself and allies, the skill again closes the view for free. The recharge starts on firing, not on opening.
+  - Dials fill and empty at Nightreign's speeds; each kind of enemy already analyzed makes them start 1% higher.
+  - Each tier adds to the previous ones, so half a dial reduces the enemy's attack twice.
+  - The hero walks, faces the locked target or where the camera looks, and the camera moves closer.
 - Scholar: Communion's orb hangs from the head of linked enemies, so it can be seen on large ones too.
 - Losing the first fight against the Grafted Scion plays its cutscene normally: the hero is not downed, and the Revenant's spirit leaves.
 - Climbing: the hero hangs from the ledge, then pulls themselves up at the animation's pace instead of appearing on top of it.
