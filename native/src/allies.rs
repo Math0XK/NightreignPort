@@ -236,7 +236,7 @@ unsafe fn remember() {
         let mut past = known.unwrap_or(Past { mine: false, life: *h, poise, build, hurts: vec![] }); let was = past.life;
         past.hurts.retain(|l| l.at.elapsed().as_secs_f32() < AGAIN.0);
         let hurt = powers::Hurt { at: Instant::now(), life: (was - *h).max(0), poise: (past.poise - poise).max(0.0), build: std::array::from_fn(|k| (past.build[k] - build[k]).max(0)) };
-        if hurt.life > 0 || hurt.poise > 0.0 || hurt.build.iter().any(|b| *b > 0) { past.hurts.push(hurt) }
+        if hurt.life > 0 || hurt.poise > 0.0 || hurt.build.iter().any(|b| *b > 0) { past.hurts.push(hurt); phantom::hurt(c) }
         let mine: i32 = struck.iter().filter(|(who, _)| *who == c as usize).map(|(_, lost)| *lost).sum();
         if mine > 0 && was > 0 { DEALT.fetch_add((mine.min(was) as f32 * 300.0 / (100 + 4 * level) as f32).min(1500.0) as i32 + if *h <= 0 { 500 } else { 0 }, Relaxed); }
         if mine > 0 && was > 0 { if let Some(me) = player() { powers::struck(me, c) } }
@@ -254,12 +254,13 @@ unsafe fn replay(who: *mut u8, floor: i32, share: f32) -> i32 {
     for c in crowd() {
         let (Some(p), Some(e)) = (place(c), all.get_mut(&(c as usize))) else { continue }; if apart(p, at) > AGAIN.2 + girth(c).1 { continue }
         let past: Vec<_> = e.hurts.drain(..).filter(|l| l.at.elapsed().as_secs_f32() < AGAIN.0).collect(); total += past.iter().map(|l| (l.life as f32 * share) as i32).sum::<i32>();
+        if let (Some(first), Some(last)) = (past.iter().map(|l| l.at).min(), past.iter().map(|l| l.at).max()) { phantom::show(c, first, last) }
         powers::echo(c as usize, &past, share, floor);
     }
     total
 }
 /// `share`: share in hundredths, 0 for the usual one.
-pub unsafe fn restage(floor: i32, share: i32) -> i32 { phantom::replay(); player().map_or(0, |p| replay(p, floor, if share > 0 { share as f32 / 100.0 } else { AGAIN.1 })) }
+pub unsafe fn restage(floor: i32, share: i32) -> i32 { player().map_or(0, |p| replay(p, floor, if share > 0 { share as f32 / 100.0 } else { AGAIN.1 })) }
 pub const LAST: [i32; 3] = [30050, 32050, 35050];                // last hit of a dagger chain
 pub const DAGGERS: [i32; 2] = [20, 273];
 

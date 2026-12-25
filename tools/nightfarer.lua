@@ -684,16 +684,6 @@ local boons = {
   {ult = function() if worn[2] then renew(7036801) end; if worn[4] then drop(BASE + 110); NF.full_at = NF.time end end,
    hit = function() if worn[1] and LAST[env0(9531, 5)] then renew(7036901) end end}}
 function NF.boon(what, ...) local f = NF.mine and boons[NF.hero] and boons[NF.hero][what]; if f then f(...) end end
--- The Duchess's double (native/src/phantom.rs): the DLL tells it which attack to replay, by the number of its move
-local HANDS = {[30] = "Right", [32] = "Both", [35] = "Dual"}
-function NF.phantom()
-  local n = env0(9551); if n < 0 then return false elseif n == 0 then return true end
-  local hand, k = HANDS[math.floor(n / 1000)] or "Right", math.mod and math.mod(n, 1000) or n % 1000
-  local what = "Light" .. (math.floor(k / 10) + 1)
-  if k >= 500 and k < 600 then what = k < 510 and "Heavy1End" or "Heavy2End"
-  elseif k >= 200 and k < 300 then what = hand == "Right" and "LightDash" or "Dash" elseif k >= 60 then what = "Light1" end
-  ExecEventAllBody("W_Attack" .. hand .. what); return true
-end
 local function deeds()                                -- enemy killed; enemy analyzed for the first time
   if has(BASE + 361) then if not NF.slain then NF.slain = true; NF.boon("kill") end else NF.slain = nil end
   if NF.hero == 9 and worn[2] and NF.clock > (NF.counted or 0) then NF.counted = NF.clock + 0.5; for _ = 1, env0(9518) do give(BASE + 672) end end
@@ -977,7 +967,6 @@ function Update()
     if NF.clock > (NF.shared or 0) + 0.1 then NF.shared = NF.clock; lost = env0(9509, floor) end
     env0(9526, floor)
   end
-  if dll and not NF.mine and NF.phantom() then return end                               -- the double has neither skill nor gauge
   if dll then NF.burden(h) end
   if NF.mine then NF.sitting(); NF.spells(h) end
   -- quick rest: the DLL heals and refills the flasks near a discovered site of grace, with no enemy around; sitting down remains the long rest

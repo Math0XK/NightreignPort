@@ -89,7 +89,7 @@ SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003
 RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)
 RELIC_EFFECTS = (7034702, 7032704, 7031302, 7090306, 7032903, 7034102, 7500601, 7500602, 7500603, 7500604, 7034502, 7011701, 7500702, 7034402, 7034403,
                  7500801, 7036901, 7036801, 7220001, 7220002, 6840100, 8760200, 8761100, 6851200)
-GHOST = 1000                                                     # row of PhantomParam, after all the others (unsorted table)
+GHOST, AGAIN = 1000, 1001                                                     # row of PhantomParam, after all the others (unsorted table)
 # NpcParam: health, move series, and what describes the body (size, visible pieces, toughness, item carried)
 NPC_HP, NPC_EFFECT0, SPIRIT_BODY = 36, 76, ((20, 8), (236, 4), (330, 2), (334, 2), (340, 8), (610, 2), (632, 4), (680, 4))
 
@@ -270,6 +270,7 @@ class Port:
         self.mark(680, 0.1); self.er["SpEffectParam"].rows[BASE + 680][364] = 6
         looks = self.er["SpEffectVfxParam"].rows; r = looks[BASE + 681] = bytearray(self.nr["SpEffectVfxParam"].rows[503803])     # hit replayed by the Duchess
         self.effect_file(get(r, 0)); r[150:156] = looks[0][150:156]; self.mark(681, 0.5, i368=BASE + 681)
+        r = looks[BASE + 682] = bytearray(looks[BASE + 681]); struct.pack_into("<i", r, 8, 460801); self.effect_file(460801); self.mark(682, 1.0, i368=BASE + 682)   # a Restage phantom arrives or leaves
         self.shot(4, 20000951)                                                   # Rosus's specters, for want of a second spirit
 
     def family(self):
@@ -283,7 +284,10 @@ class Port:
         ghost, looks = reg.Param(find("PhantomParam")[2]), self.er["SpEffectVfxParam"].rows; assert GHOST not in ghost.rows
         ghost.rows[GHOST] = bytearray(reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == "PhantomParam.param"))[200])
         # Elden Ring lights much stronger with the same values: Nightreign's hues, intensities tuned by eye on its rendering
-        struct.pack_into("<3f", ghost.rows[GHOST], 0, 0.4, 0.02, 0.9); struct.pack_into("<f", ghost.rows[GHOST], 52, 0.02); find("PhantomParam")[2] = ghost.pack()
+        struct.pack_into("<3f", ghost.rows[GHOST], 0, 0.4, 0.02, 0.9); struct.pack_into("<f", ghost.rows[GHOST], 52, 0.02)
+        # the Restage phantoms: Nightreign's look 370 (PlayerCommonParam), a pale silhouette with a blue edge, same tuning
+        ghost.rows[AGAIN] = bytearray(reg.table(next(f[2] for f in self.nr_files if leaf(f[1]) == "PhantomParam.param"))[370])
+        struct.pack_into("<3f", ghost.rows[AGAIN], 0, 0.8, 0.04, 1.0); struct.pack_into("<f", ghost.rows[AGAIN], 52, 0.02); find("PhantomParam")[2] = ghost.pack()
         assert self.effect(297004)
         r = effects[BASE + 353] = bytearray(effects[295000]); look = get(r, 368); struct.pack_into("<i", r, 368, BASE + 353)
         looks[BASE + 353] = bytearray(looks[look]); struct.pack_into("<i", looks[BASE + 353], 128, GHOST)

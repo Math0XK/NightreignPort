@@ -13,7 +13,7 @@ pub unsafe fn affect(c: *mut u8, id: i32) {
     let f = GIVE.load(Relaxed); if f == 0 || worn(c, |e| e == id).is_some() { return }
     std::mem::transmute::<usize, unsafe extern "C" fn(*mut u8, i32, bool) -> usize>(f)(c, id, true);
 }
-unsafe fn cure(c: *mut u8, id: i32) { relics::remove(c, id); }
+pub unsafe fn cure(c: *mut u8, id: i32) { relics::remove(c, id); }
 unsafe fn heal(c: *mut u8, percent: i32) { if let Some(h) = vitality(c) { let full = *h.add(1); if *h > 0 { *h = (*h + (full * percent / 100).max(1)).min(full) } } }
 
 // ---- Recluse and Scholar: hitting a marked enemy heals -----------------------------------------------------------
@@ -104,13 +104,11 @@ pub unsafe fn state(c: *mut u8) -> (f32, [i32; 7]) {
 }
 struct Echo { due: Instant, who: usize, hurt: Hurt, share: f32, floor: i32 }
 static ECHOES: Mutex<Vec<Echo>> = Mutex::new(vec![]);
-pub const SPAN: (f32, f32) = (0.35, 1.2);                         // the last three seconds replay in 1.2 s, like the move
 const FLASH: i32 = 9700681;                                   // flash of a replayed hit
 /// Plans to replay `past`, in the order and at the pace the hits were landed.
 pub fn echo(who: usize, past: &[Hurt], share: f32, floor: i32) {
     let (Ok(mut all), Some(first)) = (ECHOES.lock(), past.iter().map(|h| h.at).min()) else { return }; let now = Instant::now();
-    let long = now.duration_since(first).as_secs_f32().max(0.1);
-    for h in past { let when = SPAN.0 + SPAN.1 * h.at.duration_since(first).as_secs_f32() / long; all.push(Echo { due: now + Duration::from_secs_f32(when), who, hurt: *h, share, floor }) }
+    for h in past { all.push(Echo { due: now + Duration::from_secs_f32(phantom::FADE) + h.at.duration_since(first), who, hurt: *h, share, floor }) }
 }
 /// Lands the hits that are due. `known` receives what was dealt: a Restage does not repeat itself.
 pub unsafe fn echoes(mut known: impl FnMut(usize, i32)) {
