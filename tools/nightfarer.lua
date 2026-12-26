@@ -629,13 +629,21 @@ end
 -- the first fight against the Grafted Scion is meant to be lost: the game's cutscene takes over, without a downed hero nor spirits
 local function fated()
   if env0(9551) ~= 1 then NF.lost = nil; return end
-  NF.down, NF.dying = nil, nil; NF.lost = env0(1000) <= 1
+  NF.down, NF.dying, NF.dead = nil, nil, nil; NF.lost = env0(1000) <= 1
   if NF.lost then NF.want = nil; dismiss() end
   return true
 end
 local function rescue(dt, blessed)
+  -- Really dead: nothing brings the hero back but the game itself (site of grace, Seamless Co-op). Without this, a body without health passed
+  -- for a hero who had just been downed: the whole thing started over, and those who emptied the gauge only healed a dead hero.
+  if NF.dead then
+    if env0(1000) <= 1 then NF.dead = NF.time; return elseif NF.time - NF.dead < 1 then return end     -- alive again for a second
+    NF.dead, NF.falls = nil, nil
+  end
+  if env0(1000) <= 0 then NF.down, NF.dying, NF.dead = nil, nil, NF.time; return end
+  -- The end of the time: the blow is given again until it works, the protection against death taking up to 1.5 s to fade
   if NF.dying then
-    if env0(1000) <= 0 or NF.time > NF.dying then NF.dying = nil else give(BASE + 332) end
+    if env0(1000) > 1 then NF.dying = nil elseif NF.time > NF.dying then NF.dying = NF.time + 0.5; give(BASE + 332) end
     return
   end
   if NF.down then
@@ -648,7 +656,7 @@ local function rescue(dt, blessed)
     NF.need = NF.need - blows
     if blessed or env0(9553) == 1 then NF.need = 0 end                         -- Immortal March: the Revenant revives her allies at once; so does a boss's defeat
     if dll and NF.need > 0 then keep(BASE + 700 + 10 * NF.falls + math.min(9, NF.need)) end                  -- the others see the same gauge (native/src/rescue.rs)
-    if IsNodeActive("NearDeathEnd_CMSG") == TRUE then NF.down = nil; NF.dying = NF.time + 4
+    if IsNodeActive("NearDeathEnd_CMSG") == TRUE then NF.down = nil; NF.dying = NF.time
     elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; give(BASE + 331) end
     return
   end

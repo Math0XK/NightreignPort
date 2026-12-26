@@ -133,6 +133,7 @@ def main():
     run("Starting classes", ("classes.py", er, nr, here))
     run("Skills", ("skills.py", er, nr, here))
     run("Sounds", ("sound.py", er, nr, here))
+    run("Instants of the blows", ("hits.py", er, here))
 
     print("\nChecking...", flush=True); have = prints(new)
     if o.seal:
