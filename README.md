@@ -118,6 +118,23 @@ and `welcome_message = no` hides the welcome message of the first start.
 | Scholar | Analyse | Communion | Bagcraft |
 | Undertaker | Trance | Loathsome Hex | Confluence |
 
+### How playable is each character?
+These gauges are estimates from play sessions. **100% means fully playable**, not identical to Nightreign: small differences and bugs remain, listed in
+the [issues](https://github.com/Math0XK/NightreignPort/issues) and in [Known differences](#known-differences-from-nightreign).
+
+| Character | Playable | Main things left to fix |
+|---|---|---|
+| Wylder | `████████████████████` 100% |  |
+| Ironeye | `████████████████████` 100% |  |
+| Duchess | `████████████████████` 100% |  |
+| Revenant | `████████████████████` 100% |  |
+| Scholar | `████████████████████` 100% |  |
+| Undertaker | `████████████████████` 100% |  |
+| Recluse | `██████████████████░░` 90% | Damage of the cocktails ([#12](https://github.com/Math0XK/NightreignPort/issues/12)) and of the ultimate ([#16](https://github.com/Math0XK/NightreignPort/issues/16)), wrong picture in the skill gauge ([#8](https://github.com/Math0XK/NightreignPort/issues/8)) |
+| Raider | `█████████████████░░░` 85% | The Totem Stela traps allies instead of lifting them ([#1](https://github.com/Math0XK/NightreignPort/issues/1)) |
+| Guardian | `███████████████░░░░░` 75% | No heavy shield stance ([#13](https://github.com/Math0XK/NightreignPort/issues/13)), halberd disappears during the ultimate ([#10](https://github.com/Math0XK/NightreignPort/issues/10)), length of its protection ([#11](https://github.com/Math0XK/NightreignPort/issues/11)) |
+| Executor | `██████████████░░░░░░` 70% | Cursed sword harmless until it is unleashed ([#2](https://github.com/Math0XK/NightreignPort/issues/2)), beast form without sprint ([#4](https://github.com/Math0XK/NightreignPort/issues/4)) and with the wrong duration ([#3](https://github.com/Math0XK/NightreignPort/issues/3)) |
+
 ### Other outfits
 Each character's five other Nightreign outfits are sold by ten merchants off the beaten track, for 1,500 to 25,000 runes: the further the merchant, the rarer
 the outfit. Only the looks change. Where to find them: [guide](docs/GUIDE.md#the-outfits).

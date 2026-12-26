@@ -120,6 +120,23 @@ et `welcome_message = no` masque le message de bienvenue du premier démarrage.
 | Érudit (Scholar) | Analyse | Communion | Artisanat |
 | Fossoyeuse (Undertaker) | Transe | Malédiction abjecte | Confluence |
 
+### Où en est chaque personnage ?
+Ces jauges sont des estimations tirées de nos parties. **100 % veut dire pleinement jouable**, pas identique à Nightreign : il reste de petits écarts et des
+bugs, listés dans les [issues](https://github.com/Math0XK/NightreignPort/issues) et dans les [écarts connus](#écarts-connus-avec-nightreign).
+
+| Personnage | Jouable | Ce qu'il reste surtout à corriger |
+|---|---|---|
+| Rôdeur (Wylder) | `████████████████████` 100 % |  |
+| Œil perçant (Ironeye) | `████████████████████` 100 % |  |
+| Duchesse (Duchess) | `████████████████████` 100 % |  |
+| Revenante (Revenant) | `████████████████████` 100 % |  |
+| Érudit (Scholar) | `████████████████████` 100 % |  |
+| Fossoyeuse (Undertaker) | `████████████████████` 100 % |  |
+| Anachorète (Recluse) | `██████████████████░░` 90 % | Dégâts des cocktails ([#12](https://github.com/Math0XK/NightreignPort/issues/12)) et de l'ultime ([#16](https://github.com/Math0XK/NightreignPort/issues/16)), mauvaise image dans la jauge de compétence ([#8](https://github.com/Math0XK/NightreignPort/issues/8)) |
+| Forban (Raider) | `█████████████████░░░` 85 % | La stèle enferme les alliés au lieu de les soulever ([#1](https://github.com/Math0XK/NightreignPort/issues/1)) |
+| Gardien (Guardian) | `███████████████░░░░░` 75 % | Pas de garde lourde ([#13](https://github.com/Math0XK/NightreignPort/issues/13)), hallebarde qui disparaît pendant l'ultime ([#10](https://github.com/Math0XK/NightreignPort/issues/10)), durée de sa protection ([#11](https://github.com/Math0XK/NightreignPort/issues/11)) |
+| Exécuteur (Executor) | `██████████████░░░░░░` 70 % | Épée maudite sans dégâts tant qu'elle n'est pas révélée ([#2](https://github.com/Math0XK/NightreignPort/issues/2)), forme bestiale sans sprint ([#4](https://github.com/Math0XK/NightreignPort/issues/4)) et de mauvaise durée ([#3](https://github.com/Math0XK/NightreignPort/issues/3)) |
+
 ### Autres tenues
 Les cinq autres tenues Nightreign de chaque personnage se vendent chez dix marchands à l'écart des chemins, de 1 500 à 25 000 runes : plus le marchand est
 loin, plus la tenue est rare. Seule l'apparence change. Où les trouver : [soluce](docs/GUIDE.fr.md#les-tenues).
