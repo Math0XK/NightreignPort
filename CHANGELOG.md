@@ -2,8 +2,8 @@
 
 In co-op, every player must have the same version.
 
-## 0.3.1 (test version, not released)
-**Played solo; what concerns allies is still to be confirmed in co-op.** The installer must be run again.
+## 0.3.1 (pre-release, 2026-12-27)
+**Pre-release: played solo; what concerns allies is still to be confirmed in co-op.** The installer must be run again.
 
 ### Added
 - Guardian: Nightreign's heavy stance. With the shield up, a dodge to any side plants it: slower steps, blows that cost far less stamina, and the
