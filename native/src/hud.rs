@@ -261,7 +261,8 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
     if flash { p.go(burst, 2, false) }
     let on = p.memory.flash.is_some_and(|t| t.elapsed().as_secs_f32() < 0.75); p.visible(burst, on);
     if hero == 7 {
-        p.frame("NF/Mix/Fade", 1); let e = [get(4), get(5), get(6)]; let full = e.iter().all(|x| *x > 0);
+        // its content is created anew whenever the display comes back (menu, travel), and would then play every cocktail: told every time, like the spirits
+        p.memory.values.retain(|k, _| !k.contains("NF/Mix/")); p.frame("NF/Mix/Fade", 1); let e = [get(4), get(5), get(6)]; let full = e.iter().all(|x| *x > 0);
         for (k, x) in e.iter().enumerate() { let at = format!("NF/Mix/Fade/_/Item_{k}"); p.visible(&at, *x > 0); if *x > 0 { p.frame(&at, *x) } }
         p.visible("NF/Mix/Fade/_/Charge", full); p.visible("NF/Mix/Fade/_/AllDifferentElement", full && e[0] != e[1] && e[1] != e[2] && e[0] != e[2]);
         p.frame("NF/Mix/Fade/_/Icon/ItemIcon/IconImage", 1 + get(7));

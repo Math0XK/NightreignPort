@@ -5,14 +5,15 @@
 use super::*;
 use allies::{apart, foe, place, team};
 
-const NAMES: [&[u8]; 3] = [b"NPC_PARAM_ST\0", b"GAME_AREA_PARAM_ST\0", b"BULLET_PARAM_ST\0"];
-static RANKS: [AtomicI32; 3] = [const { AtomicI32::new(-1) }; 3];
+const NAMES: [&[u8]; 6] = [b"NPC_PARAM_ST\0", b"GAME_AREA_PARAM_ST\0", b"BULLET_PARAM_ST\0", b"ATK_PARAM_ST\0", b"EQUIP_PARAM_WEAPON_ST\0", b"WEP_ABSORP_POS_PARAM_ST\0"];
+static RANKS: [AtomicI32; 6] = [const { AtomicI32::new(-1) }; 6];
 /// One of the game's tables, recognized by its name rather than by its rank.
 pub unsafe fn table(k: usize) -> Option<*const u8> {
     let named = |t: *const u8| std::slice::from_raw_parts(t.add((t.add(0x10) as *const usize).read_unaligned()), NAMES[k].len()) == NAMES[k];
     let known = RANKS[k].load(Relaxed); if known >= 0 { return rows(known as usize) }
     if TABLES.load(Relaxed) == 0 { return None }
-    let r = (0..180).find(|r| rows(*r).is_some_and(|t| named(t)))?; RANKS[k].store(r as i32, Relaxed); rows(r)
+    // two tables hold attacks: the players' is the one with the cocktails
+    let r = (0..180).find(|r| rows(*r).is_some_and(|t| named(t) && (k != 3 || row(t, powers::SONG).is_some())))?; RANKS[k].store(r as i32, Relaxed); rows(r)
 }
 unsafe fn size(t: *const u8) -> usize { (t.add(10) as *const u16).read_unaligned() as usize }
 unsafe fn entry(t: *const u8, k: usize) -> (i32, *const u8) { let e = t.add(0x40 + 24 * k); ((e as *const i32).read_unaligned(), t.add((e.add(8) as *const usize).read_unaligned())) }
