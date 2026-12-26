@@ -28,7 +28,7 @@ function Save-Copy($from, $to) {      # returns whether the file was there
 function Get-Short($path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.Substring(0, 12).ToLower() }
 
 $lines = New-Object Collections.Generic.List[string]
-function Add-Line($label, $value) { $lines.Add(('{0,-22}{1}' -f ($label + ':'), $value)) }
+function Add-Line($label, $value) { $lines.Add(('{0,-24}{1}' -f ($label + ':'), $value)) }
 
 # --- versions
 $cargo = Join-Path $root 'native\Cargo.toml'
