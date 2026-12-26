@@ -98,9 +98,9 @@ def quat40(q):
     for i, x in enumerate(x for k, x in enumerate(q) if k != big): v |= min(max(round(x * 2047 / 0.5 ** 0.5) + 2047, 0), 4094) << 12 * i
     return v.to_bytes(5, "little")
 
-def bake(model, seconds, T, R, motion):
+def bake(model, seconds, T, R, motion, tracks=None):
     """Full animation, one track per bone, built on animation `model`: positions [frames, bones, 3], rotations [frames, bones, 4] (numpy),
-    and character movement (one hkVector4 per frame) or None."""
+    and character movement (one hkVector4 per frame) or None. `tracks`: rank of the bone of each track, when only some of them move."""
     f = Packed(model); c = f.container(); motion_, link = (f.at(f.pointer(f.at(f.pointer(c + o)))) for o in (0x28, 0x38)); frames, n = T.shape[:2]
     assert struct.unpack_from("<I", f.data, motion_ + 0x18)[0] == 3 and 1 < frames <= 256 and bool(f.pointer(motion_ + 0x28)) == bool(motion)
     even = lambda raw: raw + bytes(-len(raw) % 4); knots = struct.pack("<HB", frames - 1, 1) + bytes([0, *range(frames), frames - 1]); masks, body = b"", b""
@@ -119,7 +119,7 @@ def bake(model, seconds, T, R, motion):
     f.put("f2I", motion_ + 0x1C, seconds, n, 0); f.put("4I3f", motion_ + 0x40, frames, 1, 256, 4 * n, 255 * step, 1 / (255 * step), step)
     blocks, floats, data, notes = (f.pointer(motion_ + o) for o in (0x60, 0x70, 0xA0, 0x30))
     f.replace(blocks, bytes(4), 1); f.replace(floats, struct.pack("<I", size), 1); f.replace(data, raw + bytes(16), len(raw)); f.replace(notes, bytes(24 * n), n)
-    f.replace(f.pointer(link + 0x28), struct.pack(f"<{n}h", *range(n)), n, 2)
+    f.replace(f.pointer(link + 0x28), struct.pack(f"<{n}h", *(tracks or range(n))), n, 2)
     if motion: o = f.at(f.pointer(motion_ + 0x28)); f.put("f", o + 64, seconds); f.replace(f.pointer(o + 72), motion, len(motion) // 16)
     return f.pack()
 

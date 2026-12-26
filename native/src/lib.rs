@@ -454,13 +454,13 @@ unsafe fn plumb(ahead: i32, height: i32, reach: i32) -> i32 {
 }
 
 // Climbing, in the proportions of Nightreign's animations: (minimum ledge height, distance from feet to hands, time to reach it);
-// then how long the body is held at the top
+// then when, in the animation that pulls them up, the body is at the top (tools/skills.py, pull)
 const CLIMBS: [(f32, f32, f32); 3] = [(0.35, 0.0, 0.60), (0.90, 1.16, 0.30), (1.45, 1.44, 0.35)];
-const SETTLE: f32 = 0.35;
+const PULL: f32 = 0.27;
 const REACH: f32 = 2.4;
 #[derive(Clone, Copy)]
-struct Climb { since: Option<Instant>, kind: usize, base: [f32; 3], from: [f32; 3], hang: [f32; 3], top: [f32; 3] }
-static CLIMB: Mutex<Climb> = Mutex::new(Climb { since: None, kind: 0, base: [0.0; 3], from: [0.0; 3], hang: [0.0; 3], top: [0.0; 3] });
+struct Climb { since: Option<Instant>, done: bool, kind: usize, base: [f32; 3], from: [f32; 3], hang: [f32; 3], top: [f32; 3] }
+static CLIMB: Mutex<Climb> = Mutex::new(Climb { since: None, done: false, kind: 0, base: [0.0; 3], from: [0.0; 3], hang: [0.0; 3], top: [0.0; 3] });
 
 /// Length, between `low` and `high`, from which a ray hits; nothing if it never does.
 unsafe fn reach(from: [f32; 3], way: [f32; 3], mut low: f32, mut high: f32) -> Option<f32> {
@@ -494,14 +494,14 @@ unsafe fn ledge() -> i32 {
     if [0.45, 1.3].iter().any(|t| hit([x + dx * back, y + h + t, z + dz * back], [dx * 1.2, 0.0, dz * 1.2])) { return 0 }
     let top = if kind == 0 { edge + 0.35 } else { edge + 0.05 };
     if let Ok(mut c) = CLIMB.lock() {
-        *c = Climb { since: None, kind, base: allies::drift(), from: [x, y, z], hang: [x + dx * back, y + h - CLIMBS[kind].1, z + dz * back], top: [x + dx * top, y + h + 0.02, z + dz * top] };
+        *c = Climb { since: None, done: false, kind, base: allies::drift(), from: [x, y, z], hang: [x + dx * back, y + h - CLIMBS[kind].1, z + dz * back], top: [x + dx * top, y + h + 0.02, z + dz * top] };
     }
     kind as i32 + 1
 }
 
 /// Brings the hero to the ledge found by ledge(), called on every frame of the climb. Returns 1 once their hands are on it, 0 on the way.
-/// The animation that pulls them up is drawn from the top, starting 1.4 m below it: the body is put there as soon as it begins, and stays
-/// there until the animation takes its own step onto the ledge.
+/// Then the body goes up with the animation that pulls them up, along the curve taken out of that animation (tools/skills.py, pull), and is let go
+/// before the animation takes its own step onto the ledge.
 unsafe fn climb() -> i32 {
     let (Ok(mut c), Some(b)) = (CLIMB.lock(), body()) else { return 1 };
     if c.since.is_none() { allies::risk() }
@@ -513,10 +513,14 @@ unsafe fn climb() -> i32 {
         if t < 1.5 { (b.add(0x70) as *mut [f32; 3]).write_unaligned(mix(c.from, c.top, t * 2.0, t * 1.6 - 0.4)) }
         return (t >= 1.0) as i32;
     }
-    if since < reach + SETTLE {
-        let at = if t < 1.0 { let t = ease(t); mix(c.from, c.hang, t, t) } else { c.top };
-        (b.add(0x70) as *mut [f32; 3]).write_unaligned(at)
-    }
+    let pulled = player().and_then(|p| allies::moves(p).into_iter().take(2).find(|m| m.1 == 0 && matches!(m.0, 202471 | 202481))).map(|m| m.3);
+    let at = match pulled {
+        _ if t < 1.0 => { let t = ease(t); mix(c.from, c.hang, t, t) }
+        None if t < 2.0 => c.hang,                             // about to pull themselves up
+        Some(s) if s < PULL => mix(c.hang, c.top, ease(s / 0.23), ease((s - 0.07) / 0.2)),
+        _ => { if !c.done { c.done = true; (b.add(0x70) as *mut [f32; 3]).write_unaligned(c.top) } return 1 }
+    };
+    (b.add(0x70) as *mut [f32; 3]).write_unaligned(at);
     (t >= 1.0) as i32
 }
 
@@ -648,9 +652,22 @@ unsafe fn float() -> i32 {
     if let (Some(b), false) = (body(), deep) { let from = b.add(0x154) as *mut f32; if *from - y > DROP && *from - y < 2000.0 { *from = y + DROP } }
     let fall = *((*(p.add(0x190) as *const *mut u8)).add(0x70) as *const *mut u8); if fall.is_null() { return 0 }
     let timer = fall.add(0x18) as *mut f32; if *timer <= 0.0 { return 0 }
-    if hit([x, y + 0.5, z], [0.0, -300.0, 0.0]) { *abyss = None; *timer = 0.0; return 1 }
+    if hit([x, y + 0.5, z], [0.0, -300.0, 0.0]) { *abyss = None; *timer = 0.0; *fall.add(0x1D) = 0; return 1 }
     let now = Instant::now(); let start = abyss.filter(|a| a.1.elapsed().as_secs_f32() < 0.5).map_or(now, |a| a.0); *abyss = Some((start, now));
     if start.elapsed().as_secs_f32() < ABYSSAL { *timer = 0.0; 1 } else { 2 }
+}
+
+/// Crossing certain surfaces of the scenery freezes the camera for good: in Elden Ring, whoever goes through them dies, and only that gives the camera back.
+/// So it is not frozen while falls are harmless: float() has just run, and has not found a bottomless pit.
+#[cfg(feature = "trial")]
+static SPARED: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);        // tests: times the game wanted to freeze it
+static HARMLESS: Mutex<Option<Instant>> = Mutex::new(None);
+unsafe extern "system" fn freeze(c: *mut u8, on: bool) {
+    let harmless = HARMLESS.lock().is_ok_and(|h| h.is_some_and(|t| t.elapsed().as_secs_f32() < 0.5));
+    #[cfg(feature = "trial")]
+    if on && player() == Some(c) { SPARED.fetch_add(1, Relaxed); }
+    if harmless && player() == Some(c) { return }
+    let flags = c.add(0x1C8); *flags = *flags & 0xFB | (on as u8) << 2;
 }
 
 /// Direction of the wall hit, in degrees from the gaze (0 ahead, 90 to the right), or 999.
@@ -723,7 +740,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9520 => ledge(),
         9521 => climb(),
         9522 => wall(),
-        9523 => float(),
+        9523 => { let r = float(); if let Ok(mut h) = HARMLESS.lock() { *h = (r != 2).then(Instant::now) } r }
         9526 => brand(arg(2)),
         9527 => player().and_then(|p| vitality(p)).map_or(0, |h| { *h = arg(2).clamp(1, *h.add(1)); 1 }),
         9528 => bagcraft(arg(2)),
@@ -832,6 +849,7 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = seek("tables", "48 8B 0D ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 45 33 C0 BA 8D 00 00 00 E8") { TABLES.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("enemy sight", "0F B6 05 ?? ?? ?? ?? 88 87 A1 00 00 00") { allies::HIDE.store(target(p.add(3)), Relaxed) }
     if let Some(p) = seek("enemy hearing", "80 3D ?? ?? ?? ?? 00 74 05 0F B6 C3 EB 02 32 C0 F6 C3 01 74 07 83 E3 FE") { allies::HUSH.store(target(p.add(2)) + 1, Relaxed) }
+    if let Some(p) = seek("fall camera", "48 8B 0B B2 01 E8 ?? ?? ?? ?? 48 8B 03 48 8B 88 90 01 00 00 48 8B 89 E8 00 00 00 E8 ?? ?? ?? ?? 84 C0") { divert(p.add(5), &leap(freeze as *const () as usize)); }
     if let Some(p) = seek("effect removal", "48 83 EC 28 8B C2 48 8B 51 08 48 85 D2 74 ?? 90 39 42 08") { relics::REMOVE.store(p as usize, Relaxed) }
     if let Some(p) = seek("effect giving", "48 8B C4 48 89 58 08 48 89 70 10 57 48 81 EC C0 00 00 00 0F 28 05 ?? ?? ?? ?? 48 8B F1 0F 28 0D ?? ?? ?? ?? 48 8D 48 88 0F 29 40 A8 41 0F B6 D8") { powers::GIVE.store(p as usize, Relaxed) }
     if let Some(p) = seek("texts", "48 8B 3D ?? ?? ?? ?? 44 0F B6 30 48 85 FF 75") { relics::WORDS.store(target(p.add(3)), Relaxed) }

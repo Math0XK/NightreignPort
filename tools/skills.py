@@ -11,13 +11,13 @@ from pathlib import Path
 import analyze as a
 import family
 from family import quoted
-import flver
+import flver, hkx
 import regulation as reg
 import relics
 import skilldata as sd
 import skillgraph as sg
 from convert import read_bnd, write_bnd, compressor
-from beast import CARRY
+from beast import CARRY, decode
 from moveset import Tae, convert_tae, declare, leaf, selectors
 from tagfile import Tagfile
 
@@ -25,6 +25,18 @@ CATS = dict(sg.SHIFT)          # 900-909 -> 290-299
 CLAWS = 275                    # the Revenant's hits (see moveset.py)
 HALBERD = 271                  # the Guardian's hits
 COMMON = 289                   # common animations specific to Nightreign
+
+# Pulling oneself up onto a ledge: height the body climbs, from the hanging feet. As in native/src/lib.rs (CLIMBS, PULL)
+PULLS = {"a000_202481": 1.16, "a000_202471": 1.44}
+
+def pull(d, high):
+    """Nightreign draws this move from the top of the ledge, starting `high` meters below: its body gets there in one frame. Here the body goes up
+    along a curve, and the animation is drawn from the body: the hero is seen in the same place, but nothing jumps while two animations blend."""
+    seconds, tracks, T, R, motion = decode(d); assert tracks[0] == 0 and motion
+    ease = lambda t: max(0.0, min(1.0, t)) ** 2 * (3 - 2 * max(0.0, min(1.0, t)))
+    for k in range(len(T)):
+        t = k * seconds / (len(T) - 1); T[k, 0, 1] += high * (1 - ease(t / 0.23)); T[k, 0, 2] -= 0.5 * (1 - ease((t - 0.07) / 0.2))
+    return hkx.bake(d, seconds, T, R, motion, tracks)
 
 def move(n):
     """Full number of an animation in Elden Ring."""
@@ -151,7 +163,7 @@ def main():
             old = int(m[1]) * 1000000 + int(m[2]); new = move(old); name = f"a{new // 1000000:03}_{new % 1000000:06}"
             if new == old and int(m[2]) not in sg.NATIVE and not (int(m[1]) == 38 and int(m[2]) in sg.BEHIND) or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
-            files.append([1000000000 + new, f"{folder}\\{name}.hkx", f[2]]); motions.add(name); added += 1
+            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else f[2]]); motions.add(name); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # made by beast.py on models of this archive
     for n in sg.BEAST_MOVES:
         name = f"a{sg.BEAST}_{n:06}"; files.append([1000000000 + sg.BEAST * 1000000 + n, f"{folder}\\{name}.hkx", (src / f"nr/beast/{name}.hkx").read_bytes()]); motions.add(name); added += 1
