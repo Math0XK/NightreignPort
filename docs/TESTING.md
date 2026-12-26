@@ -65,7 +65,7 @@ Particular points:
 - [ ] F3. `skill_key` and `ultimate_key` accept another key.
 - [ ] F4. `nightreign_title_music = yes`: Nightreign's music, as loud as Elden Ring's, and blue smoke around the logo on the title screen. `no`: neither. *(checked)*
 - [ ] F5. The welcome message shows the first time the game starts with the mod, in the game's language, and never again. One press closes it. The game's own notices still come after it, one at a time. *(checked in French)*
-- [ ] F6. `2-play.bat` says when a new version is out, and without an answer the game starts after 10 seconds. Without internet, the game starts as usual. *(tried with a simulated list; to be confirmed once the repository is public)*
+- [ ] F6. `2-play.bat` says when a new version is out, and without an answer the game starts after 10 seconds. Without internet, the game starts as usual. *(checked)*
 
 ## G. Co-op (two players at least, three if possible)
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
