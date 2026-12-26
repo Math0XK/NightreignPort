@@ -91,6 +91,9 @@ if ((Test-Path $settings) -and (Select-String -Path $settings -Pattern '^\s*nigh
     }
     else { Write-Warn 'nightreign_title_music: run 1-install.bat again to get the title screen' }
 }
+# The mod starts its log afresh each time: keep the one of the session before, for 3-report.bat.
+$log = Join-Path $root 'natives\Nightfarer\nightfarer.log'
+if (Test-Path $log) { Copy-Item $log ($log -replace '\.log$', '-previous.log') -Force -ErrorAction SilentlyContinue }
 $options = @()
 if ($Save) { $options += '--savefile', $Save, '--savefile-exts', [IO.Path]::GetExtension($Save).TrimStart('.') }
 & $me3 launch -p $profilePath --no-boot-boost @options

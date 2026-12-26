@@ -183,10 +183,15 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 | Le jeu se ferme au démarrage | Le lancer par `2-play.bat`, ni depuis Steam ni par le fichier `.me3` |
 | « Seamless Co-op found in natives » échoue | Le dossier `SeamlessCoop` doit être directement dans `natives/`, avec `ersc.dll` et `ersc_settings.ini` dedans. Le retirer pour jouer en solo sans lui |
 | Vos personnages ont disparu | Le solo et la coop ont deux sauvegardes différentes : lancer le jeu comme au moment de leur création |
-| Un plantage, ou une fonction sans effet | Mettre `log = yes` dans `natives/Nightfarer/nightfarer.ini`, recommencer, et joindre `natives/Nightfarer/nightfarer.log` au signalement |
+| Un plantage, ou une fonction sans effet | Fermer le jeu, double-cliquer sur `3-report.bat`, et [envoyer le rapport](#signaler-un-problème-ou-une-idée) |
 
-Pour signaler un problème : dire quel personnage était joué, ce qui a été fait, ce qui s'est passé, si c'était en coop, et joindre le journal.
-Ne jamais partager `ersc_settings.ini` : il contient le mot de passe de coop.
+## Signaler un problème ou une idée
+Tout passe par les [Issues du projet](https://github.com/Math0XK/NightreignPort/issues), une par bug ou par idée, avec un formulaire à remplir (en anglais ; on peut y
+répondre en français). Si la vôtre y est déjà, ajoutez-lui un 👍 : les idées les plus demandées sont regardées en premier.
+
+Pour un bug, fermez le jeu et double-cliquez sur `3-report.bat` avant de rejouer. Il fabrique dans `_reports/` un ZIP à joindre au formulaire, avec les versions, vos réglages
+et les journaux des deux dernières parties. Il n'envoie rien, et laisse de côté votre mot de passe de coop, votre nom d'utilisateur et vos sauvegardes. Une vidéo aide
+beaucoup. Ne partagez jamais `ersc_settings.ini` : il contient votre mot de passe de coop.
 
 ## Mettre à jour et désinstaller
 - **Mettre à jour** : fermer le jeu, extraire la nouvelle version par-dessus l'ancienne, puis relancer `1-install.bat`. En coop, tout le monde

@@ -18,6 +18,7 @@ native/target/
 
 # Saves and local data
 _backup/
+_reports/
 *.co2
 *.sl2
 tools/keys/

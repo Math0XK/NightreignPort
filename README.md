@@ -180,10 +180,15 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 | The game closes at startup | Start it with `2-play.bat`, not from Steam nor with the `.me3` file |
 | "Seamless Co-op found in natives" fails | The `SeamlessCoop` folder must be directly in `natives/`, with `ersc.dll` and `ersc_settings.ini` inside. Remove it to play solo without it |
 | Your characters are missing | Solo and co-op use two different saves: start the game the same way as when you created them |
-| A crash, or a feature that does nothing | Set `log = yes` in `natives/Nightfarer/nightfarer.ini`, do it again, and join `natives/Nightfarer/nightfarer.log` to your report |
+| A crash, or a feature that does nothing | Close the game, double-click `3-report.bat`, and [send the report](#reporting-a-problem-or-an-idea) |
 
-To report a problem, say which character you played, what you did, what happened, whether you were in co-op, and join the log. Never share
-`ersc_settings.ini`: it contains your co-op password.
+## Reporting a problem or an idea
+Everything goes in the [Issues of the project](https://github.com/Math0XK/NightreignPort/issues), one bug or idea each, with a form to fill in. If yours is
+already there, add a 👍 to it instead: the most wanted ideas are looked at first.
+
+For a bug, close the game and double-click `3-report.bat` before you play again. It makes a ZIP in `_reports/` to attach to the form, with the versions, your settings
+and the logs of the last two sessions. It sends nothing, and leaves out your co-op password, your user name and your saves. A video helps a lot.
+Never share `ersc_settings.ini`: it contains your co-op password.
 
 ## Updating and uninstalling
 - **Update**: close the game, extract the new version over the old one, then run `1-install.bat` again. In co-op, everyone updates together.
