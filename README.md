@@ -81,7 +81,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
   that reaches them is enough on its own, and the gauge fills up again if nobody hits them for 3 seconds.
   Arrows, Wylder's hook and the Guardian's whirlwind count too. The Guardian's ultimate revives where he lands, Ironeye's all along the arrow;
   the Duchess's revives nobody. Everyone sees the gauge above a downed ally, who can be locked onto as long as they lie there, and whose controller
-  shakes at each blow. Defeating a boss gets everybody back up, with their runes.
+  shakes at each blow. The time to be revived stops running during a boss fight. Defeating a boss gets everybody back up, with their runes.
 - **Co-op bosses** (`nightreign_boss_scaling`): they have at least the health, posture and resistances Nightreign gives them for your number of
   players. Seamless Co-op's own scaling stays in charge where it is harder.
 - **Character creation**: a Nightreign class has its own body, face and voice, so the menu no longer offers to change them.
@@ -130,10 +130,10 @@ the [issues](https://github.com/Math0XK/NightreignPort/issues) and in [Known dif
 | Revenant | `████████████████████` 100% |  |
 | Scholar | `████████████████████` 100% |  |
 | Undertaker | `████████████████████` 100% |  |
-| Recluse | `██████████████████░░` 90% | Damage of the cocktails ([#12](https://github.com/Math0XK/NightreignPort/issues/12)) and of the ultimate ([#16](https://github.com/Math0XK/NightreignPort/issues/16)), wrong picture in the skill gauge ([#8](https://github.com/Math0XK/NightreignPort/issues/8)) |
-| Raider | `█████████████████░░░` 85% | The Totem Stela traps allies instead of lifting them ([#1](https://github.com/Math0XK/NightreignPort/issues/1)) |
-| Guardian | `███████████████░░░░░` 75% | No heavy shield stance ([#13](https://github.com/Math0XK/NightreignPort/issues/13)), halberd disappears during the ultimate ([#10](https://github.com/Math0XK/NightreignPort/issues/10)), length of its protection ([#11](https://github.com/Math0XK/NightreignPort/issues/11)) |
-| Executor | `██████████████░░░░░░` 70% | Cursed sword harmless until it is unleashed ([#2](https://github.com/Math0XK/NightreignPort/issues/2)), beast form without sprint ([#4](https://github.com/Math0XK/NightreignPort/issues/4)) and with the wrong duration ([#3](https://github.com/Math0XK/NightreignPort/issues/3)) |
+| Recluse | `███████████████████░` 95% | Cocktails, ultimate and skill gauge corrected: to be confirmed in play |
+| Raider | `███████████████████░` 95% | The Totem Stela now lifts allies: to be confirmed in co-op |
+| Guardian | `███████████████████░` 95% | Ultimate and heavy stance corrected: to be confirmed in play |
+| Executor | `███████████████████░` 95% | Cursed sword and beast form corrected: to be confirmed in play |
 
 ### Other outfits
 Each character's five other Nightreign outfits are sold by ten merchants off the beaten track, for 1,500 to 25,000 runes: the further the merchant, the rarer
@@ -165,12 +165,15 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 - **Duchess**: Restage deals again half of what enemies within 15 m lost in the last three seconds, whoever dealt it: a phantom of each enemy
   hit goes through its last seconds again while the hits land. Finale hides her and her allies from enemies for 15 s: they are neither seen
   nor heard.
-- **Raider**: the stela stays for 20 s and can be climbed.
+- **Guardian**: with the shield up, a dodge to any side plants a heavy stance: slower steps, but blows cost far less stamina, and the halberd strikes from
+  behind the shield. Lowering the guard ends it. The wings of the ultimate protect as long as its gauge lasts.
+- **Raider**: the stela lifts whoever stands where it rises, allies and characters included. It stays for 20 s and can be climbed.
 - **Revenant**: the skill brings out the lyre, then R1 calls Helen, R2 Frederick and L1 Sebastian; the same button again, or L2, sends the
   spirit away. Spirits heal slowly while away, and fully at a rest. They try to revive her when she is down. An enemy she kills may
   rise and fight for her for a while. The ultimate makes nearby allies immortal and instantly revives those who are down (30 m).
 - **Recluse**: Soulblood Song costs her health, never the last of it, and marks the enemies around her; hitting them gives back health and FP.
-- **Executor**: parrying earns points; at 50, the cursed sword is unleashed. L2 ends the stance.
+- **Executor**: parrying earns points; at 50, the cursed sword is unleashed. L2 ends the stance. The beast form empties the ultimate gauge in 15 s;
+  using the ultimate again, or L2, ends it and keeps what is left.
 - **Scholar**: Analyse opens a lens: left trigger (L2) weakens the enemies observed, right trigger (R2) strengthens the Scholar and their allies,
   the skill again closes it at no cost. With a full dial, R2 gives a brief shield that sends the next hit back as a shockwave. During Communion, each blow on a linked enemy also heals. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
   over with each game session.
@@ -194,7 +197,6 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
   none, and at most three enemies of the same kind.
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's
   could not be found in its data.
-- The beast form lasts 25 s (a chosen value; Nightreign's could not be found). Using the ultimate again, or L2, ends it.
 - A few visual effects need shaders that Elden Ring does not have (s82040, s82045, s83220, s83250, s84150) and may be missing.
 - Levelling is Elden Ring's: runes raise attributes one by one, not the whole character at once.
 - Weapons found in both games keep Elden Ring's attack timings; starting weapons have Nightreign's.

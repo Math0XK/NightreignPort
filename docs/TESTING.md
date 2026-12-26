@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.0 by Math0XK". *(checked)*
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.1 by Math0XK". *(checked)*
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
@@ -37,11 +37,16 @@ Particular points:
 - [ ] B10. Scholar: in Analyse's view, the hero walks and faces the locked target; the lens and the dials show without flickering, even full; the skill closes the view and costs nothing. L2 weakens the enemies observed and starts the recharge.
 - [ ] B10b. Scholar: full dial, R2, then take a hit: no damage, no flinch, a shockwave hurts the enemies around and their stance suffers.
 - [ ] B11. Recluse: heavy attack casts the second spell, on foot, on horseback, and with the staff held in both hands.
+- [ ] B11b. Recluse: before its first use, the skill gauge shows black circles; the cocktails hurt; Soulblood Song is as strong with a staff as with another weapon.
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
+- [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*
+- [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
 
 ## C. Rules shared by all
 - [ ] C1. Sprint with the left stick; it stops with a second click or when stopping.
 - [ ] C2. Climb a low, a middle and a high ledge: the hero hangs, then pulls themselves up without a jump. Run up a wall, fall from high ground without damage.
+- [ ] C2b. Sprinting makes the sound of footsteps.
+- [ ] C2c. After a very long fall without damage, the camera still turns freely.
 - [ ] C3. Bottomless pits still kill, about three seconds into the fall. *(checked)*
 - [ ] C4. Travel, die and load a save: the hero always stands on the ground. *(checked)*
 - [ ] C5. Critical hit on an enemy while a spirit hits it: its health drops and the move ends normally. *(checked on soldiers, not on a boss)*
@@ -77,6 +82,7 @@ Particular points:
 - [ ] G2g. A downed ally can be locked onto from far away with a bow (about 50 m), and arrows revive them from there.
 - [ ] G2h. The gauge goes down when the blow lands: try a dagger, a colossal weapon and a bow.
 - [ ] G2i. Let the time run out: the hero dies once and is not downed again before coming back to life.
+- [ ] G2j. During a boss fight, the time to be revived does not run out. *(checked with one player)*
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.
@@ -84,6 +90,6 @@ Particular points:
 - [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.
 - [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.
-- [ ] G9. An ally standing on the Raider's stela is lifted with it.
+- [ ] G9. An ally standing where the Raider's stela rises is lifted with it, and never caught inside. *(checked with a character of the game)*
 - [ ] G10. An ally's ultimate damages a boss during another player's critical hit.
 - [ ] G11. Two hours of play together, boss included, without a crash or a disconnection.
