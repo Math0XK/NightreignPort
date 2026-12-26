@@ -96,8 +96,8 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
 `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
 `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
-Two more are up to each player: `nightreign_title_music = yes` plays Nightreign's music on the title screen and adds its blue smoke, and
-`welcome_message = no` hides the welcome message of the first start.
+Three more are up to each player: `nightreign_title_music = yes` plays Nightreign's music on the title screen and adds its blue smoke,
+`welcome_message = no` hides the welcome message of the first start, and `check_updates = no` stops looking for new versions of the mod.
 
 | Character | Skill | Ultimate art | Passive ability |
 |---|---|---|---|
@@ -197,6 +197,8 @@ and the logs of the last two sessions. It sends nothing, and leaves out your co-
 Never share `ersc_settings.ini`: it contains your co-op password.
 
 ## Updating and uninstalling
+- **New versions**: `2-play.bat` tells you when one is out and offers to open its page. It also warns you when Steam updated Elden Ring and the mod
+  is not made for that version yet. To do so it reads the list of versions on GitHub, before the game starts; it sends nothing about you or your game.
 - **Update**: close the game, extract the new version over the old one, then run `1-install.bat` again. In co-op, everyone updates together.
   `nightfarer.ini` goes back to its default settings; `natives/SeamlessCoop` is kept.
 - **Uninstall**: delete the mod's folder. The game folders were never changed. Your saves stay in `%APPDATA%\EldenRing`; do not load a
