@@ -82,8 +82,8 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
   l'atteint suffit, et la jauge remonte si personne ne le frappe pendant 3 secondes.
   Les flèches, le grappin du Rôdeur et le tourbillon du Gardien comptent aussi. L'ultime du Gardien relève là où il retombe, celui
   d'Œil perçant tout le long de sa flèche ; celui de la Duchesse ne relève personne. Tout le monde voit la jauge au-dessus d'un allié à
-  terre, que l'on peut verrouiller tant qu'il y reste, et dont la manette vibre à chaque coup. Vaincre un boss relève tout le monde, avec
-  ses runes.
+  terre, que l'on peut verrouiller tant qu'il y reste, et dont la manette vibre à chaque coup. Le temps pour être relevé ne s'écoule pas
+  pendant un combat de boss. Vaincre un boss relève tout le monde, avec ses runes.
 - **Boss en coop** (`nightreign_boss_scaling`) : ils ont au moins la vie, la posture et les résistances que Nightreign leur donne pour votre
   nombre de joueurs. Le réglage de Seamless Co-op reste maître là où il est plus dur.
 - **Création du personnage** : une classe de Nightreign a son corps, son visage et sa voix ; le menu ne propose donc plus de les changer.
@@ -132,10 +132,10 @@ bugs, listés dans les [issues](https://github.com/Math0XK/NightreignPort/issues
 | Revenante (Revenant) | `████████████████████` 100 % |  |
 | Érudit (Scholar) | `████████████████████` 100 % |  |
 | Fossoyeuse (Undertaker) | `████████████████████` 100 % |  |
-| Anachorète (Recluse) | `██████████████████░░` 90 % | Dégâts des cocktails ([#12](https://github.com/Math0XK/NightreignPort/issues/12)) et de l'ultime ([#16](https://github.com/Math0XK/NightreignPort/issues/16)), mauvaise image dans la jauge de compétence ([#8](https://github.com/Math0XK/NightreignPort/issues/8)) |
-| Forban (Raider) | `█████████████████░░░` 85 % | La stèle enferme les alliés au lieu de les soulever ([#1](https://github.com/Math0XK/NightreignPort/issues/1)) |
-| Gardien (Guardian) | `███████████████░░░░░` 75 % | Pas de garde lourde ([#13](https://github.com/Math0XK/NightreignPort/issues/13)), hallebarde qui disparaît pendant l'ultime ([#10](https://github.com/Math0XK/NightreignPort/issues/10)), durée de sa protection ([#11](https://github.com/Math0XK/NightreignPort/issues/11)) |
-| Exécuteur (Executor) | `██████████████░░░░░░` 70 % | Épée maudite sans dégâts tant qu'elle n'est pas révélée ([#2](https://github.com/Math0XK/NightreignPort/issues/2)), forme bestiale sans sprint ([#4](https://github.com/Math0XK/NightreignPort/issues/4)) et de mauvaise durée ([#3](https://github.com/Math0XK/NightreignPort/issues/3)) |
+| Anachorète (Recluse) | `███████████████████░` 95 % | Cocktails, ultime et jauge de compétence corrigés : à confirmer en jeu |
+| Forban (Raider) | `███████████████████░` 95 % | La stèle soulève maintenant les alliés : à confirmer en coop |
+| Gardien (Guardian) | `███████████████████░` 95 % | Ultime et garde lourde corrigés : à confirmer en jeu |
+| Exécuteur (Executor) | `███████████████████░` 95 % | Épée maudite et forme bestiale corrigées : à confirmer en jeu |
 
 ### Autres tenues
 Les cinq autres tenues Nightreign de chaque personnage se vendent chez dix marchands à l'écart des chemins, de 1 500 à 25 000 runes : plus le marchand est
@@ -167,12 +167,15 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 - **Duchesse** : Répétition inflige de nouveau la moitié de ce que les ennemis à moins de 15 m ont perdu depuis trois secondes, quel qu'en
   soit l'auteur : un fantôme de chaque ennemi touché revit ses dernières secondes pendant que les coups retombent. Le Grand final la cache aux
   ennemis, elle et ses alliés, pendant 15 s : on ne les voit plus et on ne les entend plus.
-- **Forban** : la stèle reste 20 s, on peut monter dessus.
+- **Gardien** : bouclier levé, une esquive dans n'importe quelle direction plante une garde lourde : on avance plus lentement, mais les coups coûtent
+  bien moins d'endurance, et la hallebarde frappe derrière le bouclier. Baisser la garde y met fin. Les ailes de l'ultime protègent tant que dure sa jauge.
+- **Forban** : la stèle soulève ceux qui se trouvent là où elle surgit, alliés et personnages compris. Elle reste 20 s, on peut monter dessus.
 - **Revenante** : la compétence sort la lyre, puis R1 appelle Helen, R2 Frederick et L1 Sebastian ; la même touche, ou L2, renvoie l'esprit. Rangés, ils se soignent lentement, et entièrement à un repos. Ils essaient de la relever quand elle est
   à terre. Un ennemi qu'elle tue peut se relever et se battre pour elle un moment. Son ultime rend ses alliés proches immortels et relève
   d'un coup ceux qui sont à terre (30 m).
 - **Anachorète** : l'Aria sanglante lui coûte de la vie, jamais toute, et marque les ennemis autour d'elle ; les frapper rend vie et PC.
-- **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture.
+- **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture. La forme de bête vide
+  la jauge d'ultime en 15 s ; un nouvel ultime, ou L2, y met fin et garde ce qu'il en reste.
 - **Érudit** : Analyse ouvre une lentille : la gâchette gauche (L2) affaiblit les ennemis observés, la droite (R2) renforce soi et ses alliés, la
   compétence la referme sans rien dépenser. Cadran plein, R2 donne un bref bouclier qui renvoie le prochain coup en onde de choc. Pendant la Communion, chaque coup sur un ennemi lié soigne aussi. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
   zéro à chaque lancement du jeu.
@@ -197,7 +200,6 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
   humains (les ennemis qui portent des tenues) n'en ont pas, et il y en a au plus trois pour une même sorte d'ennemi.
 - La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,
   celles de Nightreign n'ont pas été trouvées dans ses données.
-- La forme de bête dure 25 s (durée choisie, celle de Nightreign n'a pas été trouvée). Un nouvel ultime, ou L2, y met fin.
 - Quelques effets visuels demandent des shaders absents d'Elden Ring (s82040, s82045, s83220, s83250, s84150) et peuvent manquer.
 - Les niveaux restent ceux d'Elden Ring : les runes montent les attributs un à un, et non tout le personnage d'un coup.
 - Les armes communes aux deux jeux gardent les temps d'enchaînement d'Elden Ring ; les armes de départ ont ceux de Nightreign.

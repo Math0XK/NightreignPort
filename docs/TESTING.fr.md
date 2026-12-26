@@ -12,7 +12,7 @@ le ZIP fabriqué par `3-report.bat`.
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
 - [ ] A2. `1-install.bat` finit par « All 136 files are identical to those of the other players ». *(vu)*
 - [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
-- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.0 by Math0XK ». *(vu)*
+- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.1 by Math0XK ». *(vu)*
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
 - [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
   *(vu : chargement, déplacement, une compétence, sauvegarde à part)*
@@ -37,11 +37,16 @@ Points particuliers :
 - [ ] B10. Érudit : dans la vue d'Analyse, le héros marche et fait face à la cible verrouillée ; la lentille et les cadrans s'affichent sans clignoter, même pleins ; la compétence referme la vue sans rien coûter. L2 affaiblit les ennemis observés et lance la recharge.
 - [ ] B10b. Érudit : cadran plein, R2, puis encaisser un coup : aucun dégât, aucun recul, une onde blesse les ennemis autour et entame leur posture.
 - [ ] B11. Anachorète : l'attaque lourde lance le second sort, à pied, à cheval, et avec le bâton tenu à deux mains.
+- [ ] B11b. Anachorète : avant le premier usage, la jauge de compétence montre des cercles noirs ; les cocktails font mal ; l'Aria sanglante est aussi forte avec un bâton qu'avec une autre arme.
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
+- [ ] B13. Gardien : l'ultime décolle, plonge et frappe le sol ; la hallebarde reste en main ; les ailes durent autant que la jauge. Bouclier levé, une esquive de côté plante la garde lourde. *(vu)*
+- [ ] B14. Exécuteur : l'épée maudite se voit et blesse avant d'être révélée. La bête dure 15 s, sprinte et saute haut ; arrêtée plus tôt, le reste de la jauge est gardé. La liste des parties montre le visage du héros. *(vu)*
 
 ## C. Règles communes
 - [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt.
 - [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter. Courir sur un mur, tomber de haut sans dégâts.
+- [ ] C2b. Le sprint fait entendre les bruits de pas.
+- [ ] C2c. Après une très longue chute sans dégâts, la caméra tourne toujours librement.
 - [ ] C3. Les gouffres tuent toujours, environ trois secondes après le début de la chute. *(vu)*
 - [ ] C4. Voyager, mourir, charger une partie : le héros est toujours posé sur le sol. *(vu)*
 - [ ] C5. Coup critique pendant qu'un esprit frappe l'ennemi : sa vie baisse et le geste finit normalement. *(vu sur des soldats, pas sur un boss)*
@@ -78,6 +83,7 @@ Points particuliers :
 - [ ] G2g. Un allié à terre se verrouille de loin à l'arc (environ 50 m), et les flèches le relèvent de là.
 - [ ] G2h. La jauge baisse quand le coup touche : essayer une dague, une arme colossale et un arc.
 - [ ] G2i. Laisser le temps s'écouler : le héros meurt une seule fois, sans être remis à terre avant de réapparaître.
+- [ ] G2j. Pendant un combat de boss, le temps pour être relevé ne s'écoule pas. *(vu à un joueur)*
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.
@@ -85,6 +91,6 @@ Points particuliers :
 - [ ] G6. La marque d'Œil perçant, frappée à plusieurs, se brise une seule fois pour tout le monde.
 - [ ] G7. La Communion de l'Érudit soigne les alliés qui frappent les ennemis liés ; Analyse aide les alliés.
 - [ ] G8. Les esprits de la Revenante sont vus par les autres, au même endroit.
-- [ ] G9. Un allié placé sur la stèle du Forban monte avec elle.
+- [ ] G9. Un allié placé là où surgit la stèle du Forban monte avec elle, sans jamais finir enfermé dedans. *(vu avec un personnage du jeu)*
 - [ ] G10. L'ultime d'un allié blesse un boss pendant le coup critique d'un autre joueur.
 - [ ] G11. Deux heures de jeu ensemble, boss compris, sans plantage ni déconnexion.

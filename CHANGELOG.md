@@ -2,6 +2,30 @@
 
 In co-op, every player must have the same version.
 
+## 0.3.1 (test version, not released)
+**Played solo; what concerns allies is still to be confirmed in co-op.** The installer must be run again.
+
+### Added
+- Guardian: Nightreign's heavy stance. With the shield up, a dodge to any side plants it: slower steps, blows that cost far less stamina, and the
+  halberd striking from behind the shield. Lowering the guard ends it.
+
+### Changed
+- The time to be revived no longer runs during a boss fight.
+- Executor: the beast form empties the ultimate gauge in 15 seconds; ended early, it leaves what remains. The beast can sprint.
+- Recluse: the cocktails are stronger. Soulblood Song no longer depends on the weapon held, which made it far too strong with some of them.
+- Climbing: the hero follows the ledge without jerks, up to standing on it.
+
+### Fixed
+- Raider: the Totem Stela lifts allies, spirits and characters instead of trapping them inside.
+- Guardian: the ultimate really takes off, then dives and hits the ground. The halberd stays in his hands, and the protection of the wings follows the gauge.
+- Executor: the cursed sword was invisible and harmless until it was unleashed. The beast jumps to its full height. The list of saved games shows
+  the hero again instead of a close view of the beast.
+- Recluse: before its first use, the skill gauge shows black circles instead of a picture.
+- Sprinting makes the sound of footsteps again.
+- The camera no longer freezes after a long fall that does not kill.
+- A green square under the health bars: 17 status icons were missing.
+- After some loadings, every gauge of the mod could show at once and stay on screen.
+
 ## 0.3.0 (pre-release, 2026-12-26)
 **Pre-release: played solo, still being tested in co-op.** It also holds everything from 0.2.1, 0.2.2 and 0.2.3 below, which were never released.
 
