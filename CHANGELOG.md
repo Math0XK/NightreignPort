@@ -28,6 +28,8 @@ The installer must be run again: it takes a few minutes more, and 20 GB of free 
 ### Fixed
 - When the time to be revived ran out, the hero was downed again and again with a full gauge. They now die, once.
 - The revive gauge no longer stays in the corner of the screen, nor plays in a loop.
+- The Revenant's spirits wore the heads, clothes and weapons of several enemies at once: Helen, Frederick and Sebastian now look as in Nightreign.
+- Frederick's head was bent and his hammer came out of his body: he now holds it, and his moves drive the right bones.
 
 ## 0.2.3 (test version, not released)
 ### Added

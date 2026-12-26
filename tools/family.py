@@ -6,6 +6,7 @@ changing anything for the enemies that use them. Their minds are Nightreign's to
 Sebastian motionless. Called by skills.py.
 """
 import re, struct
+import hkx
 from convert import write_bnd
 from mind import patch
 from moveset import Tae, convert_tae, leaf
@@ -118,7 +119,9 @@ def build(load, save, port, src, mod):
         motions = [f for f in extra[1] if re.fullmatch(rf"a{group:03}_\d{{6}}\.hkx", leaf(f[1]).lower())]
         folder = next(f[1] for f in target[1] if leaf(f[1]).lower().startswith("a0")).rsplit("\\", 1)[0]; have = {f[0] for f in target[1]}
         assert motions and not have & {f[0] for f in motions}
-        for f in motions: target[1].append([f[0], f"{folder}\\{leaf(f[1])}", f[2]])
+        order = lambda g: [b[0] for b in hkx.bones(next(f[2] for f in packs[g][1] if leaf(f[1]).lower() == "skeleton.hkx"))]
+        theirs, ours = order("nr"), order("er")                    # Nightreign added bones in the middle of Frederick's skeleton
+        for f in motions: target[1].append([f[0], f"{folder}\\{leaf(f[1])}", f[2] if theirs == ours else hkx.renumber(f[2], theirs, ours)])
         target[1].sort(key=lambda f: f[0]); assert len({f[0] for f in target[1]}) == len(target[1])
         for name, b in {parent: packs["er"], box: target}.items(): save(mod / f"chr/{name}.anibnd.dcx", src / f"er/chr/{name}.anibnd.dcx", write_bnd(*b))
         (mod / f"action/script/{er}.hks").write_bytes(action((src / f"er/action/script/{twin}.hks").read_bytes(), er == "c3709")); mind(load, save, src, mod, er)

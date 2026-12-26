@@ -11,7 +11,7 @@ import flver
 AWAY, FPS = -300.0, 30
 
 class Packed:
-    """Havok file whose types are in a separate lexicon (.compendium)."""
+    """Havok file whose types are in a separate lexicon (.compendium), or in the file itself (skeletons)."""
     def __init__(self, d):
         self.d, self.s = d, {}
         self._walk(0, len(d)); s = self.s
@@ -48,7 +48,7 @@ class Packed:
         items = b"".join(struct.pack("<3I", *x) for x in self.items)
         patches = b"".join(struct.pack(f"<2I{len(v)}I", k, len(v), *sorted(v)) for k, v in sorted(self.patches.items()) if v)
         raw = lambda k: self.d[self.s[k][0] - 8:self.s[k][1]]
-        return section(b"TAG0", raw("SDKV") + section(b"DATA", bytes(self.data) + bytes(-len(self.data) % 16)) + raw("TCRF")
+        return section(b"TAG0", raw("SDKV") + section(b"DATA", bytes(self.data) + bytes(-len(self.data) % 16)) + raw("TCRF" if "TCRF" in self.s else "TYPE")
                        + section(b"INDX", section(b"ITEM", items) + section(b"PTCH", patches), 0), 0)
 
     def container(self):
@@ -148,6 +148,18 @@ def later(d, k):
     """Animation whose bones moved back by `k` places in the skeleton."""
     f = Packed(d); link = f.at(f.pointer(f.at(f.pointer(f.container() + 0x38)))); o, n = f.items[f.pointer(link + 0x28)][1:]; assert n
     f.put(f"{n}h", o, *(v + k for v in struct.unpack_from(f"<{n}h", f.data, o)))
+    return f.pack()
+
+def renumber(d, old, new):
+    """Animation made for the bones `old`, for a skeleton where the same bones come in the order `new`."""
+    f = Packed(d); link = f.at(f.pointer(f.at(f.pointer(f.container() + 0x38)))); o, n = f.items[f.pointer(link + 0x28)][1:]; assert n
+    f.put(f"{n}h", o, *(new.index(old[v]) for v in struct.unpack_from(f"<{n}h", f.data, o)))
+    return f.pack()
+
+def named(d, name):
+    """Skeleton file under another name. Elden Ring pairs the bones of a move and of a body by name only when their two skeletons
+    are named differently; under the same name it trusts their order."""
+    f = Packed(d); f.text(f.pointer(f.at(f.pointer(f.at(f.pointer(f.container() + 0x18)))) + 0x18), name)
     return f.pack()
 
 def quaternion(m):
