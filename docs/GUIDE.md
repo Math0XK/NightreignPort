@@ -14,6 +14,7 @@ merchants are in their usual places.
 | Tier 2 relics | Liurnia Lake Shore | 6,000 runes each |
 | Tier 3 relics | Forest-Spanning Greatbridge, Altus Plateau | 12,000 runes each |
 | Tier 4 relics | east of the Mountaintops of the Giants | 25,000 runes each |
+| The characters' 50 other outfits | [ten merchants off the beaten track](#the-outfits) | 1,500 to 25,000 runes each |
 
 A relic only works for its own character, so there is no point in buying the others. Your four relics and the Grail cost **46,000 runes** in
 total.
@@ -43,6 +44,34 @@ it, then take the path on the right that drops slightly. The hermit merchant is 
 | Tier 2 | Nomadic Merchant's Bell Bearing [5] |
 | Tier 3 | Nomadic Merchant's Bell Bearing [7] |
 | Tier 4 | Hermit Merchant's Bell Bearing [2] |
+
+## The outfits
+Each character has their five other Nightreign outfits. They protect like the first one and change nothing else: only the looks differ. Merchants off
+the beaten track sell them, on top of their usual wares; the two merchants of a tier share the ten characters.
+
+| Tier | Price | Wylder, Guardian, Ironeye, Duchess, Raider | Revenant, Recluse, Executor, Scholar, Undertaker |
+|---|---|---|---|
+| 1 | 1,500 runes | Limgrave: at the eastern end of Saintsbridge | Weeping Peninsula: Isolated Merchant's Shack, in the west |
+| 2 | 4,000 runes | Liurnia: Main Academy Gate of Raya Lucaria | Liurnia: far north, past Bellum Church |
+| 3 | 8,000 runes | Caelid: east of the site "Astray from Caelid Highway North" | Caelid: in the south, near the southern bank of the Swamp of Aeonia |
+| 4 | 14,000 runes | Capital Outskirts: Hermit Merchant's Shack | Mt. Gelmir: in the north, near Corpse-Stench Shack |
+| 5 | 25,000 runes | Ainsel River: Uhl Palace Ruins | Mohgwyn Dynasty Mausoleum |
+
+| Character | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 |
+|---|---|---|---|---|---|
+| Wylder | Dawn | Darkness | Abysswalker | Lion Knight | Remembrance |
+| Guardian | Dawn | Darkness | Sunlight Knight | Wayfarer | Remembrance |
+| Ironeye | Dawn | Darkness | Ringfinger | Sellsword | Remembrance |
+| Duchess | Dawn | Darkness | Black Leather | Wraith | Remembrance |
+| Raider | Dawn | Darkness | Rock-like | Catarina | Remembrance |
+| Revenant | Dawn | Darkness | The Sister in the Painting | Dragon School | Remembrance |
+| Recluse | Dawn | Darkness | Heretic Sorcerer | Emerald Fate | Remembrance |
+| Executor | Dawn | Darkness | Thorns | Sable Church | Remembrance |
+| Scholar | Dawn | Darkness | Pardoner | Xanthous | Remembrance |
+| Undertaker | Dawn | Darkness | Brass | Lord's Blade | Remembrance |
+
+An outfit is a single piece of chest armor, and it is what makes a hero: **whoever wears one gets the skill, ultimate art and passive ability of that
+character.** Buy your own, unless you want to change heroes. If a merchant is dead, their bell bearing puts the outfits on sale at Roundtable Hold.
 
 ## The relics
 They are worn in the [Grail's slots](#the-grail-step-by-step). The wording is Nightreign's own: "Art" means the ultimate art.
@@ -253,7 +282,6 @@ matter, and "magic + fire" covers two magic and one fire as well as the reverse.
 
 ## What is not in the mod
 - Nightreign's other relics and its vessels: there are only four relics per character.
-- The characters' alternative outfits.
 - Nightreign's other weapons, bosses, maps and expeditions.
 
 ## Settings worth knowing

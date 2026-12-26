@@ -3,8 +3,15 @@
 In co-op, every player must have the same version.
 
 ## 0.3.0 (not released yet: under validation)
+The installer must be run again: it takes a few minutes more, and 20 GB of free space.
+
+### Added
+- The heroes' 50 other Nightreign outfits (Dawn, Darkness, Remembrance and two more for each), sold by ten merchants off the beaten track, with
+  Nightreign's names and images.
+- The heroes' first outfit has its own icon and image in the inventory.
+
 ### Changed
-- Wylder: jumping out of the Claw Shot carries him forward, as in Nightreign, instead of straight up.
+- Wylder: jumping out of the Claw Shot now leaves the ground and carries him forward, as in Nightreign, 5 to 9 metres depending on his speed.
 - Reviving an ally: the gauge goes down when the blow lands, not when the move starts. The instant is read in each attack's animation; an arrow
   or a spell counts when it reaches the ally. Drawing a bow no longer counts as a shot.
 - A downed ally can be locked onto from 55 metres instead of 15, and arrows revive from that far.

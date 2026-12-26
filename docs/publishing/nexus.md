@@ -6,7 +6,7 @@ Text and settings to use when the version is validated. Not included in the ZIP.
 |---|---|
 | Game / category | Elden Ring / Gameplay |
 | Name | Nightreign Port |
-| Version | 0.2.3 |
+| Version | 0.3.0 |
 | Author | Math0XK |
 | AI tag | **AI-Generated Content**: most of the code and the Grail's translations were written with an AI. Nexus requires the declaration, and the tag from 2 January 2027 ([AI policy](https://help.nexusmods.com/article/180-ai-policy-changes-2026)) |
 | Requirements | off-site: me3, Python, Node.js. Seamless Co-op (Nexus, Elden Ring, mod 510): needed for co-op, optional solo |
@@ -46,6 +46,7 @@ Play the ten characters of [i]Elden Ring Nightreign[/i] in [i]Elden Ring[/i], wi
 [list]
 [*][b]Ten starting classes[/b]: Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, Recluse, Executor, Scholar, Undertaker, each with their outfit, face, voice, weapon and moveset.
 [*][b]Their skills, ultimate arts and passive abilities[/b], with Nightreign's gauges.
+[*][b]50 other outfits[/b], five per character, sold by merchants off the beaten track.
 [*][b]40 relics[/b] sold across the game, and the Sacred Erdtree Grail, which keeps three of them working.
 [*][b]Nightreign's rules[/b]: sprint, wall runs and ledges, harmless falls, allies revived by hitting them, spells carried by staffs and seals.
 [*][b]Your choice[/b]: every one of these rules can be turned off in one settings file.
@@ -55,7 +56,7 @@ Elden Ring's own classes, items, bosses and quests are unchanged.
 
 [size=4][b]Requirements[/b][/size]
 [list]
-[*]Windows; Elden Ring and Nightreign up to date on Steam; 16 GB of free space
+[*]Windows; Elden Ring and Nightreign up to date on Steam; 20 GB of free space
 [*][url=https://www.nexusmods.com/eldenring/mods/510]Seamless Co-op[/url] to play together (optional to play solo)
 [*][url=https://github.com/garyttierney/me3/releases]me3[/url] 0.14.0 or later
 [*][url=https://www.python.org]Python[/url] 3.12 or later, and [url=https://nodejs.org]Node.js[/url] 22.15 or later

@@ -36,6 +36,7 @@ Average of the areas below. Everything is playable solo; what is left is mostly 
 | Area | Progress | Done | Notes |
 |---|---|---|---|
 | Characters and outfits | `██████████` | 10/10 |  |
+| Other outfits | `██████████` | 50/50 | five per character, sold by hidden merchants |
 | Starting weapons and movesets | `██████████` | 10/10 |  |
 | Skills | `██████████` | 10/10 |  |
 | Ultimate arts | `██████████` | 10/10 |  |
@@ -57,12 +58,12 @@ What you need, on Windows:
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | latest; needed to play together, optional to play solo |
 | [Python](https://www.python.org) | 3.12 or later; tick "Add Python to PATH" |
 | [Node.js](https://nodejs.org) | 22.15 or later |
-| Free space | 16 GB on the drive that holds the mod |
+| Free space | 20 GB on the drive that holds the mod |
 
 1. Extract the mod in a folder of its own, **outside the game folders**.
 2. To play in co-op, copy the `SeamlessCoop` folder into `natives/` and set `cooppassword` in its `ersc_settings.ini`.
 3. Run `python -m pip install cryptography pillow numpy` in a terminal, once.
-4. Double-click `1-install.bat`. It finds both games through Steam and never changes them. It took 7 minutes on the author's computer. At the
+4. Double-click `1-install.bat`. It finds both games through Steam and never changes them. It took 14 minutes on the author's computer. At the
    end, the result is compared with the one other players get: in co-op, everyone must have exactly the same files.
 5. Play: double-click `2-play.bat`.
 
@@ -123,6 +124,10 @@ One more is only for fun, and each player chooses it: `nightreign_title_music = 
 | Executor | Cursed Sword | Aspects of the Crucible: Beast | Tenacity |
 | Scholar | Analyse | Communion | Bagcraft |
 | Undertaker | Trance | Loathsome Hex | Confluence |
+
+### Other outfits
+Each character's five other Nightreign outfits are sold by ten merchants off the beaten track, for 1,500 to 25,000 runes: the further the merchant, the rarer
+the outfit. Only the looks change. Where to find them: [guide](docs/GUIDE.md#the-outfits).
 
 ### Relics
 Each character has four of their Nightreign relics, sold by merchants. A relic only works for its own character. The stronger it is, the

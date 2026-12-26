@@ -37,6 +37,7 @@ Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des
 | Domaine | Progression | Fait | Remarques |
 |---|---|---|---|
 | Personnages et tenues | `██████████` | 10/10 |  |
+| Autres tenues | `██████████` | 50/50 | cinq par personnage, chez des marchands cachés |
 | Armes de départ et enchaînements | `██████████` | 10/10 |  |
 | Compétences | `██████████` | 10/10 |  |
 | Techniques ultimes | `██████████` | 10/10 |  |
@@ -58,12 +59,12 @@ Ce qu'il faut, sous Windows :
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | la dernière ; nécessaire pour jouer ensemble, facultatif en solo |
 | [Python](https://www.python.org) | 3.12 ou plus récent ; cocher « Add Python to PATH » |
 | [Node.js](https://nodejs.org) | 22.15 ou plus récent |
-| Place libre | 16 Go sur le disque où se trouve le mod |
+| Place libre | 20 Go sur le disque où se trouve le mod |
 
 1. Extraire le mod dans un dossier à lui, **en dehors des dossiers des jeux**.
 2. Pour jouer en coop, copier le dossier `SeamlessCoop` dans `natives/` et définir `cooppassword` dans son `ersc_settings.ini`.
 3. Lancer une fois `python -m pip install cryptography pillow numpy` dans un terminal.
-4. Double-cliquer `1-install.bat`. Il trouve les deux jeux par Steam et ne les modifie jamais. Il a mis 7 minutes sur l'ordinateur de
+4. Double-cliquer `1-install.bat`. Il trouve les deux jeux par Steam et ne les modifie jamais. Il a mis 14 minutes sur l'ordinateur de
    l'auteur. À la fin, le résultat est comparé à celui des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
 5. Jouer : double-cliquer `2-play.bat`.
 
@@ -125,6 +126,10 @@ Un dernier est là pour le plaisir, et chacun le choisit : `nightreign_title_mus
 | Exécuteur (Executor) | Épée maudite | Aspects du Creuset : bête | Ténacité |
 | Érudit (Scholar) | Analyse | Communion | Artisanat |
 | Fossoyeuse (Undertaker) | Transe | Malédiction abjecte | Confluence |
+
+### Autres tenues
+Les cinq autres tenues Nightreign de chaque personnage se vendent chez dix marchands à l'écart des chemins, de 1 500 à 25 000 runes : plus le marchand est
+loin, plus la tenue est rare. Seule l'apparence change. Où les trouver : [soluce](docs/GUIDE.fr.md#les-tenues).
 
 ### Reliques
 Chaque personnage a quatre de ses reliques de Nightreign, vendues par des marchands. Une relique n'agit que pour son personnage. Plus elle est

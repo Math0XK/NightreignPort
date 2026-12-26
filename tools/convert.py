@@ -7,7 +7,7 @@
 Reads _work/nr and _work/er, writes to mod/parts and mod/material. Running it again for another outfit
 keeps the materials already added.
 """
-import argparse, ctypes, struct
+import argparse, ctypes, re, struct
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -123,6 +123,11 @@ DONORS = {
     "c[c0010][fur]_tr.spx": ("er", "c[c2270]_fur.matbin", {}),
     "p[wp_a_5092]_bone.spx": ("nr", "p[wp_a_5080]_metal.matbin", {"Texture2D_7_AlbedoMap": "Texture2D_8_AlbedoMap", "Texture2D_8_AlbedoMap": ""}),
     "s[amsn_cl]_alpha.spx": ("er", "s88700_s[amsn]_al.matbin"),
+    # the other outfits: frosted cloth, lace veil (cut out instead of see-through), hair with a glow Elden Ring does not have
+    "c[crystal]_tr_cloth.spx": ("er", "c[c2100]_fabric_cloth.matbin"),
+    "c[amsn]_alphaopacity[rich]_cloth.spx": ("er", "c[c5241]_fabric_cloth.matbin", {}, {"g_BlendMode": (0,), "g_AlphaRef": (50, 128)}),
+    "c[c7620]_hair_glow.spx": ("er", "c[c5220]_hair.matbin"),
+    "c[c7620]_hair_glow_cloth.spx": ("er", "c[c5220]_hair_cloth.matbin"),
     # the Raider's stela: the luminous matter of Elden Ring's objects, tinted with Nightreign's red
     "c[detailblend][1_0_0_0]_glow[maskscroll].spx": ("er", "aeg301_020_c[c2050]_fc_eye_blue.matbin", {"Texture2D_2_AlbedoMap_0": "Texture2D_7_AlbedoMap",
         "Texture2D_7_NormalMap_4": "Texture2D_0_NormalMap", "Texture2D_1_EmissiveMap": "Texture2D_2_EmissiveMap"}, {"0_color_0": (1, 1, 1, 1, 1), "0_color_1": (1, 0, 0, 1, 2.5)}),
@@ -166,7 +171,7 @@ def translate(d, donor, alias=None, values=None):
     for k, (kind, o) in dp.items():
         if alias is not None and k[0] == "0": continue       # another shader: these numbered settings do not mean the same there
         if k in sp and sp[k][0] == kind: out[o:o + SIZES[kind]] = d[sp[k][1]:sp[k][1] + SIZES[kind]]
-    for k, v in (values or {}).items(): struct.pack_into(f"<{len(v)}f", out, dp[k][1], *v)
+    for k, v in (values or {}).items(): struct.pack_into(f"<{len(v)}{'i' if dp[k][0] in (4, 5) else 'f'}", out, dp[k][1], *v)
     for k, (o, _) in ds.items():
         out += b"\0" * (len(out) % 2)
         struct.pack_into("<q", out, o + 8, len(out))
@@ -362,6 +367,13 @@ def main():
     for q in (src / "parts").glob("wp_a_*.partsbnd.dcx"):
         for f in load(q)[1]:
             if f[1].lower().endswith(".tpf"): extra |= {t[0].lower(): t for t in tpf_read(f[2])[1]}
+    def borrowed(k):
+        """Texture an outfit takes from another one ("bd_m_5060[5060]_1m" in bd_m_5160): the game has both at hand, we put it in."""
+        m = re.match(r"(bd_m_\d{4})\[", k)
+        for end in ("", "_l") if m else ():
+            for f in load(src / f"parts/{m[1]}{end}.partsbnd.dcx")[1]:
+                if f[1].lower().endswith(".tpf"):
+                    for t in tpf_read(f[2])[1]: extra.setdefault(t[0].lower(), t)
     def complete(data, suffix, names):
         head, textures = tpf_read(data)
         own = {t[0].lower() for t in textures}
@@ -369,6 +381,7 @@ def main():
             for _, path in matbin(material(m + ".matbin"))[2].values():
                 k = stem_of(path) if path else ""
                 if not k or k in shared or {k, k + suffix} & own: continue
+                if k not in extra: borrowed(k)
                 assert k in extra, f"texture not found: {k} ({m})"
                 for v in {k, k + suffix}:
                     if v in extra: textures.append(extra[v]); own.add(v)

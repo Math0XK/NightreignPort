@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS, SEAL = ROOT / "tools", ROOT / "docs/fingerprints.json"
-SPACE = 16                               # free GB required
+SPACE = 20                               # free GB required
 CREATURES = "3700|3703|4340|496[01]"     # the Revenant's family
 TEXTS = r"msg/[a-z]{5}/(menu|item)[a-z0-9_]*\.msgbnd"
 SCRIPTS = r"action/(script/(c0000(_talk)?|c9997|common_define|modifier|c(" + CREATURES + r"))\.hks|(eventnameid|statenameid|variablenameid)\.txt)"
@@ -26,6 +26,7 @@ FILES = {"nr": [r"parts/(bd_m_5|wp_a_(0|10|50))[0-9]+(_l)?\.partsbnd", r"chr/c00
                 r"menu/(hi|low)/(00_solo|01_common|02_title|03_chrmake)\.", r"menu/(01_000_fe|02_010_equiptop|04_200_chrmake_basechrselect|05_00(0_title|1_title_logo))\.gfx",
                 r"asset/ae[gt]/ae[gt]300/ae[gt]300_001(_l)?\.(geombnd|geomhkxbnd|tpf)"]}          # Elden Ring object used as its model
 NAMES = {"er": ("ELDEN RING", "eldenring.exe"), "nr": ("ELDEN RING NIGHTREIGN", "nightreign.exe")}
+OUTFITS = [str(m) for m in range(5100, 5700, 10) if not 5400 <= m < 5500]          # the heroes' other outfits (outfits.py)
 WEAPONS = "5000 5001 5010 5011 5020 5030 5040 5052 5060 5070 5080 5090".split()
 
 # title screen: depends on everyone's Steam library and Python packages, and changes nothing in the game; so it is not compared
@@ -123,6 +124,7 @@ def main():
     run("Reading the files of both games", *(("extract.py", g, str(games[g]), str(home / "_work" / g), "^/(?!.*devpatch)(" + "|".join(FILES[g] + common) + ")", "--short") for g in NAMES))       # as on the players' side, even if the author has the complete lists
     run("Beast form", ("beast.py", er, here))
     run("Outfits", ("convert.py", er, here, *(f"50{k}0" for k in range(10)), "5971", "lg_f_0000", "lg_m_0000"))
+    for k in range(0, len(OUTFITS), 5): run(f"Other outfits ({k + 5}/{len(OUTFITS)})", ("convert.py", er, here, *OUTFITS[k:k + 5]))
     run("Weapons", ("convert.py", er, here, *("wp" + w for w in WEAPONS)))
     run("The Revenant's family", ("convert.py", er, here, "c3703:c3709:c3703", "c4340:c4349:c4340", "c4961:c4961:c4960"))
     run("Effect models", ("convert.py", er, here, "sfx"))
