@@ -66,7 +66,6 @@ Points particuliers :
 - [ ] F3. `skill_key` et `ultimate_key` acceptent une autre touche.
 - [ ] F4. `nightreign_title_music = yes` : musique de Nightreign, au même volume, et fumée bleue autour du logo à l'écran titre. `no` : ni l'une ni l'autre. *(vu)*
 - [ ] F5. Le message de bienvenue s'affiche au premier démarrage du jeu avec le mod, dans la langue du jeu, puis plus jamais. Un appui le ferme. Les avis du jeu viennent toujours après, un par un. *(vu en français)*
-- [ ] F6. `2-play.bat` annonce une nouvelle version, et sans réponse le jeu démarre au bout de 10 secondes. Sans internet, le jeu démarre comme d'habitude. *(vu)*
 
 ## G. Coop (deux joueurs au moins, trois si possible)
 - [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.

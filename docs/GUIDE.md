@@ -297,7 +297,6 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 | `relics = no` | relics are still sold but do nothing |
 | `nightreign_title_music = no` | Elden Ring's title screen, without Nightreign's music and blue smoke (players may differ) |
 | `welcome_message = no` | no welcome message at the first start (players may differ). To see it again, delete `natives/Nightfarer/welcome.seen` |
-| `check_updates = no` | `2-play.bat` no longer looks for new versions of the mod (players may differ) |
 
 ## Sources
 Shop contents come from the mod itself. The tier 2 and 3 locations were checked in game; those of tiers 1 and 4 come from the Fextralife wiki:

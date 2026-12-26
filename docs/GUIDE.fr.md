@@ -301,7 +301,6 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
 | `nightreign_title_music = no` | l'écran titre d'Elden Ring, sans la musique ni la fumée bleue de Nightreign (chacun choisit) |
 | `welcome_message = no` | pas de message de bienvenue au premier démarrage (chacun choisit). Pour le revoir, supprimer `natives/Nightfarer/welcome.seen` |
-| `check_updates = no` | `2-play.bat` ne cherche plus les nouvelles versions du mod (chacun choisit) |
 
 ## Sources
 Le contenu des étalages vient du mod lui-même. Les emplacements des paliers 2 et 3 ont été vérifiés en jeu ; ceux des paliers 1 et 4 viennent
