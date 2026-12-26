@@ -679,7 +679,7 @@ local function rescue(dt, blessed)
     return
   end
   if NF.down then
-    undying(); NF.left = NF.left - dt
+    undying(); if env0(9554) ~= 1 then NF.left = NF.left - dt end              -- no time limit while a boss is being fought
     if NF.allies > 0 or kin() then NF.alone = 0 else NF.alone = (NF.alone or 0) + dt end        -- an ally may be missing for an instant (loading, spirit moved)
     if NF.alone > 1.5 then NF.left = 0 end
     local blows = env0(9531, 1)
