@@ -28,25 +28,6 @@ the problems it showed are fixed since version 0.1.1. **Neither these fixes nor 
 In game, everything the mod adds is translated into the 15 languages of Elden Ring. Names and descriptions are Nightreign's official ones; only
 the description of the Grail was written for this mod.
 
-## Progress
-**`██████████████████████████░░░░` 88 %**
-
-Average of the areas below. Everything is playable solo; what is left is mostly testing.
-
-| Area | Progress | Done | Notes |
-|---|---|---|---|
-| Characters and outfits | `██████████` | 10/10 |  |
-| Other outfits | `██████████` | 50/50 | five per character, sold by hidden merchants |
-| Starting weapons and movesets | `██████████` | 10/10 |  |
-| Skills | `██████████` | 10/10 |  |
-| Ultimate arts | `██████████` | 10/10 |  |
-| Passive abilities | `██████████` | 10/10 |  |
-| Movement and rules | `██████████` | 4/4 | sprint, climbing, revive, falls |
-| Relics | `██████████` | 40/40 | four per character, and three slots of their own |
-| Interface | `██████████` | 4/4 | gauges, mark, spirit health bars, title screen |
-| Installer and documentation | `██████████` | 2/2 |  |
-| Co-op and controller testing | `░░░░░░░░░░` | 0/8 | the 7 co-op points listed below, and a controller; fixes from the first session still to be confirmed in co-op |
-
 ## Installation
 What you need, on Windows:
 
