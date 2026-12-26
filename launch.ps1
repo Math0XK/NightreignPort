@@ -65,29 +65,8 @@ $loose = 'parts', 'chr', 'sfx', 'material' | Where-Object { Test-Path (Join-Path
 if ($loose) { Write-Warn "Unpacked folders in the game folder: $($loose -join ', ')" }
 if (-not (Test-Path (Join-Path $root 'mod\regulation.bin'))) { Write-Host '[INFO]   No regulation.bin in mod: run 1-install.bat first' }
 
-# --- versions: a new version of the mod, or a game that Steam updated
-# The list of versions is read from the mod's GitHub page. Nothing is sent, and without an answer within 3 seconds the launch goes on.
+# --- versions: a game that Steam updated
 $settings = Join-Path $root 'natives\Nightfarer\nightfarer.ini'
-$page = 'https://github.com/Math0XK/NightreignPort/releases'
-$new = $null
-$cargo = Join-Path $root 'native\Cargo.toml'
-$own = if (Test-Path $cargo) { Select-String -Path $cargo -Pattern '^version = "(\d+\.\d+\.\d+)"' | Select-Object -First 1 | ForEach-Object { [version]$_.Matches[0].Groups[1].Value } }
-$quiet = (Test-Path $settings) -and (Select-String -Path $settings -Pattern '^\s*check_updates\s*=\s*no\b' -Quiet)
-if ($own -and -not $quiet) {
-    try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        $list = Invoke-RestMethod 'https://api.github.com/repos/Math0XK/NightreignPort/releases?per_page=20' -TimeoutSec 3 -UserAgent 'NightreignPort' -ErrorAction Stop
-        $last = $list | Where-Object { $_.tag_name -match '^v\d+\.\d+\.\d+$' } | ForEach-Object { [version]$_.tag_name.Substring(1) } | Sort-Object | Select-Object -Last 1
-        if (-not $last) { throw 'no version in the answer' }
-        if ($last -gt $own) {
-            $new = $last; $page += "/tag/v$new"
-            $kind = if (($list | Where-Object { $_.tag_name -eq "v$new" }).prerelease) { ' (pre-release, still being tested)' }
-            Write-Warn "Nightreign Port $new$kind is out (you have $own): $page"
-        }
-        else { Write-Host "[OK]     Nightreign Port $own is up to date" -ForegroundColor Green }
-    }
-    catch { Write-Host "[INFO]   Nightreign Port $own. New versions could not be checked" }
-}
 $seal = Join-Path $root 'docs\fingerprints.json'
 $exe = Join-Path $GameDir 'eldenring.exe'
 $changed = $false
@@ -98,17 +77,13 @@ if ((Test-Path $seal) -and (Test-Path $exe)) {
     $changed = $game -ne $made
     if ($game -gt $made) {
         Write-Warn "Elden Ring was updated to $game, but this mod is made for ${made}: it may crash or not start"
-        Write-Host "         -> $(if ($new) { "Get version $new of the mod: $page" } else { "Wait for a new version of the mod: $page" })"
+        Write-Host "         -> Wait for a new version of the mod: https://github.com/Math0XK/NightreignPort/releases"
     }
     elseif ($changed) { Write-Warn "Elden Ring is at version $game, but this mod is made for ${made}: update the game in Steam" }
 }
 
 if ($script:errors) { Write-Host "`n$($script:errors) problem(s): launch cancelled." -ForegroundColor Red; exit 1 }
 if ($CheckOnly) { Write-Host "`n$(if ($changed) { 'The versions do not match: see the warning above.' } else { 'Everything is ready.' })"; exit 0 }
-if ($new) {      # without an answer, the game starts after 10 seconds
-    choice.exe /C YN /T 10 /D N /M "`nOpen the download page instead of starting the game"
-    if ($LASTEXITCODE -eq 1) { Start-Process $page; exit 0 }
-}
 if ($changed) {
     choice.exe /C YN /M "`nStart the game anyway"
     if ($LASTEXITCODE -ne 1) { Write-Host 'Launch cancelled.'; exit 1 }
