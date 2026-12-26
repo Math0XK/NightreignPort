@@ -296,6 +296,7 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 | `nightreign_boss_scaling = no` | co-op bosses only follow Seamless Co-op's scaling, even where Nightreign's is harder |
 | `relics = no` | relics are still sold but do nothing |
 | `nightreign_title_music = yes` | Nightreign's music and blue smoke on the title screen (off by default; players may differ) |
+| `welcome_message = no` | no welcome message at the first start (players may differ). To see it again, delete `natives/Nightfarer/welcome.seen` |
 
 ## Sources
 Shop contents come from the mod itself. The tier 2 and 3 locations were checked in game; those of tiers 1 and 4 come from the Fextralife wiki:

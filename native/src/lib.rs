@@ -25,6 +25,7 @@ mod rescue;
 mod rest;
 mod risen;
 mod spells;
+mod welcome;
 use std::ffi::c_void;
 use std::fs;
 use std::path::PathBuf;
@@ -46,12 +47,12 @@ extern "system" {
 
 const VERSION: i32 = 1;
 /// Options of nightfarer.ini, in the order of the numbers seen by the script: (name, default value).
-const OPTIONS: [(&str, i32); 15] = [
+const OPTIONS: [(&str, i32); 16] = [
     ("fall_damage", 0), ("climbing", 1), ("revive", 1), ("unlimited_spirits", 1),
     ("infinite_arrows", 1), ("gauges", 1), ("sprint", 1), ("log", 0),
     ("ultimate_invincibility", 1), ("grail_relic_slots", 3), ("relics", 1), ("armor_scaling", 1), ("quick_rest", 0),
-    ("carried_spells", 1), ("nightreign_boss_scaling", 1)];
-static VALUES: [AtomicI32; 15] = [const { AtomicI32::new(0) }; 15];
+    ("carried_spells", 1), ("nightreign_boss_scaling", 1), ("welcome_message", 1)];
+static VALUES: [AtomicI32; 16] = [const { AtomicI32::new(0) }; 16];
 
 type Callback = unsafe extern "system" fn(*mut c_void) -> i32;
 type Argument = unsafe extern "system" fn(*mut c_void, i32) -> i32;
@@ -760,6 +761,7 @@ unsafe fn install(dir: PathBuf) {
     let request = seek("requested move", "48 8B 49 28 E8 ?? ?? ?? ?? 48 8B C8 8B D3 E8 ?? ?? ?? ?? EB");
     let tongue = seek("voices", "48 83 EC 28 48 8B 01 FF 90 68 01 00 00 48 85 C0 74 0C 0F B6 80 C2 00 00 00 48 83 C4 28 C3");
     if let Some(p) = seek("session data", "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 05 48 8B 40 58 C3 C3") { creation::SHEET.store(target(p.add(3)), Relaxed) }
+    let hello = seek("title notice", "BA 83 1A 06 00 48 8D 4D F8 E8 ?? ?? ?? ?? 90 48 8B 0E 4C 8B C0 48 8B 51 30");
     let body = seek("body type", "4D 8B C5 48 8D 54 24 60 48 8D 4C 24 40 E8 ?? ?? ?? ?? 90 4D 8B C4 49 8B D6 48 8B C8 E8");
     // the lock-on goes through all the characters around, and asks whether each one is hostile
     let lock = seek("lock-on", "48 8B D0 49 8B CF E8 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ?? 4D 3B F7 0F 84");
@@ -784,6 +786,7 @@ unsafe fn install(dir: PathBuf) {
         rescue::HOSTILE.store(target(p.add(7)), Relaxed); report += &format!("downed allies aimed at: {}\n", divert(p.add(6), &leap(rescue::aimed as *const () as usize)))
     }
     if let Some(p) = tongue { VOICE.store(p as usize, Relaxed); report += &format!("voice tables: {}\n", swap(base, p as usize, voice as *const () as usize)) }
+    if let (Some(p), Some(then), true) = (hello, body, VALUES[15].load(Relaxed) != 0 && !welcome::seen()) { report += &format!("welcome message: {}\n", welcome::install(p, target(then.add(14)), &code)) }
     report += &creation::install(base, body.map(|p| p.add(13)));
     if let Some(p) = own { report += &format!("look tables: {}\n", dress(base, p as usize - 5)) }
     if let (Some(setup), Some(argument)) = (setup, argument) {

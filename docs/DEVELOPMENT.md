@@ -40,6 +40,7 @@
 - `tools/hud.py`: gauges, the Recluse's cocktail, spirit health bars; `tools/title.py`: title screen lettering, and Nightreign's
   smoke (`tools/smoke.py` reads it from the title movie with Nightreign's own `bink2w64.dll`).
 - `tools/relics.py`: relics, Grail and their merchants (used by `skills.py`).
+- `tools/welcome.py`: the welcome message in the 15 languages (used by `classes.py`; shown by `native/src/welcome.rs`).
 - `tools/outfits.py`: the heroes' 50 other outfits and their merchants (used by `classes.py`, `skilldata.py` and `portraits.py`).
 - `tools/hits.py`: the instant each attack lands, read in the animations, for the revival of downed allies; run last. Writes `mod/hits.bin`, read by the DLL.
 - `tools/family.py`: the Revenant's family; `tools/sound.py`: sounds, voices, and the title music (`mod/title_music`, a package

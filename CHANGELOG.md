@@ -11,6 +11,8 @@ The installer must be run again: it takes a few minutes more, and 20 GB of free 
 - The heroes' first outfit has its own icon and image in the inventory.
 - `3-report.bat` gathers versions, settings and logs in a ZIP to attach to a bug report, without the co-op password, the user name or the saves.
   `log` is now on by default.
+- A short welcome message on the title screen, only the first time the game starts with the mod: it is free and can be configured. In the game's language;
+  `welcome_message = no` turns it off.
 
 ### Changed
 - Wylder: jumping out of the Claw Shot now leaves the ground and carries him forward, as in Nightreign, 5 to 9 metres depending on his speed.
