@@ -60,6 +60,8 @@ def main():
         t = Tae(d); port.hero = cat - 899 if cat else 0
         if cat == 0: t.only(sg.COMMON)
         t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n; tables[new] = t
+        if cat == 0:                               # leap out of the claw shot: gravity suspended, as in Elden Ring's own jumps; otherwise it never leaves the ground
+            for anim in (202021, 202022, 202023, 202060, 202061, 202062): t.add(anim, 0.0, 0.77, 0, struct.pack("<iiiI", 27, 0, -1, 6))
         if new == 290: port.hook(t)
         if new == 297:                             # the beast replaces the player's body: do not make it disappear
             for anim in sd.BEAST_ANIMS: t.remove(anim, {at for at, kind, _ in t.events(anim) if kind == 193})
