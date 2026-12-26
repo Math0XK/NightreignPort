@@ -289,13 +289,13 @@ They are in `natives/Nightfarer/nightfarer.ini`; change them before starting the
 
 | Setting | Effect |
 |---|---|
-| `quick_rest = yes` | walking up to a discovered site of grace heals you and refills your flasks (off by default) |
+| `quick_rest = no` | walking up to a discovered site of grace no longer heals you nor refills your flasks: you have to sit down |
 | `fall_damage = yes` | falls hurt and kill, as in Elden Ring (harmless by default, as in Nightreign) |
 | `grail_relic_slots` | how many relic slots the Grail gives, from 1 to 3. 0: no Grail slots, relics are worn as talismans |
 | `carried_spells = no` | staffs and seals no longer bring their two spells: spells are bought and memorized, as in Elden Ring |
 | `nightreign_boss_scaling = no` | co-op bosses only follow Seamless Co-op's scaling, even where Nightreign's is harder |
 | `relics = no` | relics are still sold but do nothing |
-| `nightreign_title_music = yes` | Nightreign's music and blue smoke on the title screen (off by default; players may differ) |
+| `nightreign_title_music = no` | Elden Ring's title screen, without Nightreign's music and blue smoke (players may differ) |
 | `welcome_message = no` | no welcome message at the first start (players may differ). To see it again, delete `natives/Nightfarer/welcome.seen` |
 | `check_updates = no` | `2-play.bat` no longer looks for new versions of the mod (players may differ) |
 

@@ -86,7 +86,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Critical hits**: an enemy caught in a critical hit still takes the blows of everyone else, so no ultimate is wasted on it.
 - **Ultimate arts make you invulnerable while you perform them**, as in Nightreign.
 - **Outfits**: a hero's outfit protects better as you level up: 2 % less damage every 12 levels, up to 20 %.
-- **Quick rest** (off by default, `quick_rest = yes`): walking up to a site of grace you have discovered heals you and refills your
+- **Quick rest** (on by default, `quick_rest = no` turns it off): walking up to a site of grace you have discovered heals you and refills your
   flasks, with no need to sit, as long as no enemy is within 15 metres. Enemies you killed stay dead. Sitting down is still the long rest
   that brings them back.
 - **Spells**: a staff or a seal carries two spells of its own, as in Nightreign: light attack for the first, heavy attack for the second.
@@ -100,7 +100,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
 `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
 `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
-Three more are up to each player: `nightreign_title_music = yes` plays Nightreign's music on the title screen and adds its blue smoke,
+Three more are up to each player: `nightreign_title_music = no` brings back Elden Ring's title screen, without Nightreign's music and blue smoke,
 `welcome_message = no` hides the welcome message of the first start, and `check_updates = no` stops looking for new versions of the mod.
 
 | Character | Skill | Ultimate art | Passive ability |
