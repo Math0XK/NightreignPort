@@ -2,7 +2,9 @@
 
 In co-op, every player must have the same version.
 
-## 0.3.0 (not released yet: under validation)
+## 0.3.0 (pre-release, 2026-12-26)
+**Pre-release: played solo, still being tested in co-op.** It also holds everything from 0.2.1, 0.2.2 and 0.2.3 below, which were never released.
+
 The installer must be run again: it takes a few minutes more, and 20 GB of free space.
 
 ### Added
