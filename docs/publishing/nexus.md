@@ -15,7 +15,7 @@ Text and settings for the page of the 0.3.0 pre-release. Not included in the ZIP
 | AI modification and training | the author's choice |
 | Donations | off, donation points included (fan project, free) |
 | Mod manager download | **off** ("Remove the Download with manager button"): the mod has its own folder and installer |
-| Images | the ten screenshots prepared with the release, `01` as the main image. All taken in game, in English, without retouching; `01` puts the ten panels of the class selection side by side |
+| Images | `00_banner`, the README's banner, as the main image, then the ten screenshots prepared with the release. All taken in game, in English, without retouching; `01` puts the ten panels of the class selection side by side |
 
 **Short description**: BETA. Play the ten Nightfarers of Nightreign in Elden Ring: weapons, movesets, skills, ultimates, passives, outfits, relics. Made to
 work with Seamless Co-op. You need your own installed copy of both games: the download holds no game files.
@@ -49,7 +49,7 @@ say nothing about tools that convert a player's own copy of another game. Messag
 ## Publishing, step by step
 1. On Nexus Mods, choose Elden Ring, then Upload a mod. Fill in the fields with the table above.
 2. Paste the description below in the BBCode view of the editor.
-3. Add the images, `01` first, and choose it as the main image.
+3. Add the images, `00_banner` first, and choose it as the main image.
 4. Upload the ZIP as a main file, version `0.3.0-beta`, and remove the button for mod managers.
 5. Tick the two AI tags, fill in the permissions, then read the preview before publishing.
 

@@ -1,3 +1,5 @@
+![Elden Ring Nightreign Mod](docs/images/banner.jpg)
+
 # Nightreign Port
 
 *[English version](README.md) (version de référence)* · **[Soluce : où tout trouver](docs/GUIDE.fr.md)** · [Changements (en anglais)](CHANGELOG.md)
