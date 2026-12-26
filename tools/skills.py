@@ -58,11 +58,20 @@ def main():
     for cat, new in [*CATS.items(), (0, COMMON)]:
         fid, _, d = nr[f"a{cat:02}.tae" if cat == 0 else f"a{cat}.tae"]
         t = Tae(d); port.hero = cat - 899 if cat else 0
-        if cat == 0: t.only(sg.COMMON)
+        if cat == 0:
+            t.only(sg.COMMON)
+            for anim in sg.HEAVY:                  # the guard also gives the states of Nightreign's passives, which are not here
+                t.remove(anim, {at for at, kind, p in t.events(anim) if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] >= 7000000})
         t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n; tables[new] = t
         if cat == 0:                               # leap out of the claw shot: gravity suspended, as in Elden Ring's own jumps; otherwise it never leaves the ground
             for anim in (202021, 202022, 202023, 202060, 202061, 202062): t.add(anim, 0.0, 0.77, 0, struct.pack("<iiiI", 27, 0, -1, 6))
         if new == 290: port.hook(t)
+        if new == 291:                             # take-off and dive: gravity suspended, or the hero slides on the ground, then falls too slowly
+            for anim, start, end in ((610000, 0.93, 3.45), (615000, 0.23, 2.75)): t.add(anim, start, end, 0, struct.pack("<iiiI", 27, 0, -1, 6))
+        if new == 291:                             # Wings of Salvation: Nightreign puts the weapons away and shows another halberd; here, the one held stays
+            for anim in t.anims:
+                for at, kind, p in t.events(anim):
+                    if kind == 710 and 610000 <= anim < 620000: t.d[p:p + 2] = bytes((1, 0))
         if new == 297:                             # the beast replaces the player's body: do not make it disappear
             for anim in sd.BEAST_ANIMS: t.remove(anim, {at for at, kind, _ in t.events(anim) if kind == 193})
         if new == 292:                             # Marking's dash goes through characters: "no collision between them" flags, the scenery stays solid
@@ -76,9 +85,10 @@ def main():
         assert f"a{new}.tae" not in known, "already done: run moveset.py again first"
         files.append([base + new, f"{folder}\\a{new}.tae", bytes(t.d)])
     natives = {}
-    for cat in (0, 2, 3, 10, 12, 13, 14, 15, 16):  # sprint, wall jump, climbing, downed hero: added to Elden Ring's tables
-        name = f"a{cat:02}.tae"; t, own = Tae(nr[name][2]), Tae(known[name][2]); port.hero = 0; want = sg.NATIVE & set(t.anims) - set(own.anims)
-        t.only(want); t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n
+    for cat in (0, 2, 3, 10, 12, 13, 14, 15, 16, 38):  # sprint, wall jump, climbing, downed hero, halberd behind the shield: added to Elden Ring's tables
+        name = f"a{cat:02}.tae"; t, own = Tae(nr[name][2]), Tae(known[name][2]); port.hero = 0; want = set(sg.BEHIND if cat == 38 else sg.NATIVE) & set(t.anims) - set(own.anims)
+        t.only(want); t.redirect(move)
+        t, n = convert_tae(bytes(t.d), version, kinds, set(port.er["SpEffectParam"].rows), None if cat == 38 else port); dropped += n          # 38: ordinary weapon hits
         if cat == 0:                               # wall jump: without this flag (gravity suspended, as when jumping), the animation's 3.6 m boost is lost
             for anim in (202410, 202411, 202420): t.add(anim, 0.0, 1.0, 0, struct.pack("<iiiI", 27, 0, -1, 6))
             # climbing: Nightreign's engine blends these moves and eases the body on its own; Elden Ring's does what the animation says, and
@@ -139,7 +149,7 @@ def main():
             m = re.fullmatch(r"a(\d{3})_(\d{6})\.hkx", leaf(f[1]).lower())
             if not m: continue
             old = int(m[1]) * 1000000 + int(m[2]); new = move(old); name = f"a{new // 1000000:03}_{new % 1000000:06}"
-            if new == old and int(m[2]) not in sg.NATIVE or name in motions: continue
+            if new == old and int(m[2]) not in sg.NATIVE and not (int(m[1]) == 38 and int(m[2]) in sg.BEHIND) or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
             files.append([1000000000 + new, f"{folder}\\{name}.hkx", f[2]]); motions.add(name); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # made by beast.py on models of this archive

@@ -124,7 +124,7 @@ Q[2012] = function() local a = dll and env0(9522) or 999; if a == 999 then retur
 Q[710], Q[711] = function() return dll and env0(9520) or 0 end, function() return dll and env0(9521) or 1 end      -- ledge within reach; arrival at the top
 Q[412] = function() return NF.hook or 0 end        -- claw shot: 0 nothing, 1 scenery (the hero pulls themselves to it), 20 enemy too heavy (likewise), 21 enemy (it is pulled)
 Q[413] = function() return 300 end
-Q[375] = function() return math.max(0, (NF.wings or 0) - NF.time) end     -- wings spread as long as the key is held
+Q[375] = function() return NF.wings or 0 end       -- wings spread as long as the key is held, and the gauge lasts
 Q[383] = function() return #NF.elements end
 Q[389] = function() return 1 end
 Q[423], Q[424] = function() return 0 end, function() return 1000 end
@@ -192,7 +192,7 @@ NF.start = start
 -- The gauge is only emptied at this instant of the move, and by this share (Nightreign's event 1000): interrupted before, it costs nothing
 local COST = {[600000] = {1.87, 100}, [600100] = {1.87, 100}, [600200] = {1.87, 100}, [600005] = {0.6, 70}, [605000] = {0.63, 70}, [610000] = {1, 70}, [615000] = {0.27, 70},
               [620000] = {2.87, 100}, [620005] = {0.03, 100}, [630000] = {1.37, 100}, [635000] = {1.37, 100}, [640000] = {1.9, 100}, [650000] = {1.4, 100},
-              [660000] = {2.67, 100}, [670000] = {0.6, 100}, [680000] = {2.5, 100}, [690000] = {0, 70}, [695000] = {0, 70}}
+              [660000] = {2.67, 100}, [670000] = {0.6, 0}, [680000] = {2.5, 100}, [690000] = {0, 70}, [695000] = {0, 70}}
 local function charge()
   if not NF.due then return end
   local n = env0(9531, 5); local cost = COST[n]
@@ -309,13 +309,14 @@ end
 setmetatable(N, {__index = ER, __newindex = ER})   -- from now on, the script's variables stay shared
 
 ---- 3b. movement: sprint, wall jump, climbing, falling -------------------------------------------------------
+local function steel() return NF.hero == 2 and has(701530) end          -- the Guardian behind his planted shield, see part 4
 local function runs() return NF.hero > 0 and on(SPRINT) and c_IsStealth ~= TRUE and not NF.beast end
 function GetVariable(k)          -- Elden Ring only knows three gaits: for its functions, sprinting is running fast
   local v = read(k); if v == 3 and k == "MoveSpeedIndex" then return 2 end; return v
 end
 for k, theirs in pairs(pace) do
   local ours = ER[k]
-  ER[k] = function(...) if runs() and (k == "SpeedUpdate" or read("MoveSpeedIndex") == 3) then return theirs(...) end; return ours(...) end
+  ER[k] = function(...) if runs() and (k == "SpeedUpdate" or read("MoveSpeedIndex") == 3) or k == "SpeedUpdate" and steel() then return theirs(...) end; return ours(...) end
 end
 -- Out of the claw shot, the hero leaps, and lands sprinting; a jump made while sprinting lands sprinting too
 local fire = hkbFireEvent
@@ -415,11 +416,43 @@ function ExecEvasion(...)
     -- clicking the stick while running sprints; when standing still, you crouch as in Elden Ring
     if on(SPRINT) and c_IsStealth ~= TRUE and env0(1106, ACTION_ARM_L3) == TRUE and GetVariable("MoveSpeedLevel") > 0 then return FALSE end
     SetWeightIndex(); local v = variation(); SetVariable("RollingVariationIndex", v)
-    local roll = env0(1106, ACTION_ARM_ROLLING); local r = evasion(...)
-    if v == 6 and r == TRUE and roll == TRUE then NF.steel = true end               -- the anchoring move is a dodge made with the shield up
-    return r
+    return evasion(...)
   end
   return evasion(...)
+end
+
+-- Guardian, Steel Guard: the dodge made with the shield up plants him behind it, until the guard is lowered. The moves of that stance keep
+-- effect 701530 going; Nightreign's poses come after Elden Ring's in the same selectors (skillgraph.heavy)
+local STEEL = {IndexGuardStyle = 5, IndexGuard = 5, IndexAttackWhileGuard = 4}
+local write = SetVariable
+function SetVariable(k, v)
+  if NF.hero == 2 and STEEL[k] and has(701530) then v = STEEL[k] end
+  return write(k, v)
+end
+local gait = SetMoveType
+function SetMoveType()                               -- slow steps behind the shield
+  if steel() then SetVariable("MoveType", 1); SetVariable("StanceMoveType", 6) else return gait() end
+end
+local turn = ExecQuickTurn
+function ExecQuickTurn(...) if steel() then return FALSE end; return turn(...) end
+for _, k in ipairs({"Rolling_onUpdate", "Rolling_Selftrans_onUpdate"}) do
+  local rolling = ER[k]
+  ER[k] = function(...)
+    if not steel() or GetVariable("RollingVariationIndex") ~= 6 then return rolling(...) end
+    act0(129, TRUE); SetThrowAtkInvalid(); SetEnableAimMode(); SetVariable("IndexGuardStyle", 5)
+    act0(9000, "Guard_Activate ( ) "); SetGuardHand(c_Style == HAND_RIGHT_BOTH and HAND_RIGHT or HAND_LEFT)
+    if EvasionCommonFunction(FALL_TYPE_DEFAULT, "W_AttackRightLight1", "W_AttackRightHeavy1Start", "W_AttackLeftLight1", "W_AttackLeftHeavy1", "W_AttackBothLight1",
+                             "W_AttackBothHeavy1Start", QUICKTYPE_ROLLING) == TRUE then return end
+    if env0(339, 1) == TRUE or env0(301, 0) == TRUE then ExecEventHalfBlend(Event_GuardOn, (GetHalfBlendInfo())) end
+  end
+end
+-- Nightreign's halberds strike from behind the shield, like the spears
+local wanted = GetAttackRequest
+function GetAttackRequest(is_guard, ...)
+  local r = wanted(is_guard, ...)
+  if r == ATTACK_REQUEST_RIGHT_LIGHT and NF.hero == 2 and (is_guard == TRUE or steel()) and 0 < env0(1108, ACTION_ARM_L1)
+     and GetEquipType(HAND_RIGHT, WEAPON_CATEGORY_HALBERD) == TRUE then return ATTACK_REQUEST_ATTACK_WHILE_GUARD end
+  return r
 end
 
 -- Wylder, Sixth Sense: the killing blow is dodged with a roll; Undertaker, enhanced trance: every blow is
@@ -780,9 +813,11 @@ local each = {
       elseif n == 500015 or n == 505015 then env0(9538, env0(9531, 6), 0) end
     end
   end,
-  function()                                         -- Guardian: steel guard, wings
-    if IsNodeActive("DragoonJumpLand_CMSG") == TRUE then NF.wings = NF.time + 10 end
-    if NF.steel then if IsGuard() == TRUE then if not has(701535) then give(701535) end else NF.steel = nil end end
+  function(dt)                                       -- Guardian: wings
+    -- the dive leaves 30 points; the protection takes 5 per second, and letting go of the key keeps the rest
+    if IsNodeActive("DragoonJumpLand_CMSG") == TRUE or IsNodeActive("DragoonJumpLandLoop_CMSG") == TRUE then
+      NF.wings = math.max(0, (NF.wings or (NF.mine and NF.gauge or 30)) - 5 * dt); if NF.mine then NF.gauge = NF.wings end
+    else NF.wings = nil end
   end,
   nil,
   function()                                         -- Duchess: Restage deals half the damage of the last three seconds again
@@ -934,6 +969,7 @@ end
 local falling = ExecFallStart
 function ExecFallStart(...)                            -- leaving the ground with the stela is not a fall
   if NF.lofty and NF.time < NF.lofty then return FALSE end
+  if NF.hero == 2 and IsNodeActive("DragoonJumpStart_CMSG") == TRUE then return FALSE end          -- nor is the Guardian's dive: it ends with its blow
   if NF.hero == 1 and env0(200) == TRUE then           -- nor is leaving it at the end of the claw shot: the hero leaps on
     local ground = IsNodeActive("FookShotMove_CMSG") == TRUE or IsNodeActive("AirFookShotMove_Land_CMSG") == TRUE
     if ground or IsNodeActive("AirFookShotMove_CMSG") == TRUE then
