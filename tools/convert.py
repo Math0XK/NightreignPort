@@ -537,11 +537,12 @@ def main():
             for fid, name, data in load(src / f"chr/{nr}{part}.dcx")[1]:
                 leaf, kind = name.rsplit("\\", 1)[1], name.lower().rsplit(".", 1)[1]
                 if part == ".anibnd":                         # only the skeleton, with the number and place of a child creature: without it, Elden Ring does not read its parent's moves
-                    if leaf.lower() == "skeleton.hkx": out.append([1000000, f"N:\\GR\\data\\INTERROOT_win64\\chr\\{er}\\hkx\\{leaf}", data])
+                    if leaf.lower() == "skeleton.hkx": out.append([1000000, f"N:\\GR\\data\\INTERROOT_win64\\chr\\{er}\\hkx\\{leaf}", hkx.named(data, er)])   # its own name: its bones are not in the order of its parent's
                     continue
                 if kind == "flver":
                     used = set(a.flver(data)["materials"]); names |= used
-                    data = complete_gx(align_textures(unmask(flver.to_elden_ring(data)), found.get, material), material)
+                    # its #NN# labels stay: one body holds the heads and weapons of several enemies, and NpcParam says which ones to show
+                    data = complete_gx(align_textures(flver.to_elden_ring(data), found.get, material), material)
                 elif kind == "tpf": data = complete(data, part[:2], used)
                 elif kind == "hkx" and part == ".behbnd": data = renamed(data if leaf.lower() != "c9997.hkx" else graph)
                 elif leaf.lower().endswith("_c.hkx"): data = data.replace(CLOTH_NR, CLOTH_ER)
