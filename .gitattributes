@@ -1,7 +1,7 @@
 # Same line endings for every player: the game script is built from these files, and the result is compared.
 * text=auto eol=lf
 *.dll binary
-*.jpg binary
+*.png binary
 *.bat text eol=crlf
 
 # Left out of the ZIP given to players
