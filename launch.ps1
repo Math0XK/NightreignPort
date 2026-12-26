@@ -79,7 +79,11 @@ if ($own -and -not $quiet) {
         $list = Invoke-RestMethod 'https://api.github.com/repos/Math0XK/NightreignPort/releases?per_page=20' -TimeoutSec 3 -UserAgent 'NightreignPort' -ErrorAction Stop
         $last = $list | Where-Object { $_.tag_name -match '^v\d+\.\d+\.\d+$' } | ForEach-Object { [version]$_.tag_name.Substring(1) } | Sort-Object | Select-Object -Last 1
         if (-not $last) { throw 'no version in the answer' }
-        if ($last -gt $own) { $new = $last; $page += "/tag/v$new"; Write-Warn "Nightreign Port $new is out (you have $own): $page" }
+        if ($last -gt $own) {
+            $new = $last; $page += "/tag/v$new"
+            $kind = if (($list | Where-Object { $_.tag_name -eq "v$new" }).prerelease) { ' (pre-release, still being tested)' }
+            Write-Warn "Nightreign Port $new$kind is out (you have $own): $page"
+        }
         else { Write-Host "[OK]     Nightreign Port $own is up to date" -ForegroundColor Green }
     }
     catch { Write-Host "[INFO]   Nightreign Port $own. New versions could not be checked" }
