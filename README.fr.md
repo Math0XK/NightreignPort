@@ -29,25 +29,6 @@ joués en coop**.
 En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
 seule la description du Graal a été écrite pour ce mod. Les messages de l'installateur et le fichier de réglages sont en anglais.
 
-## Progression
-**`██████████████████████████░░░░` 88 %**
-
-Moyenne des domaines ci-dessous. Tout est jouable en solo ; il reste surtout des essais.
-
-| Domaine | Progression | Fait | Remarques |
-|---|---|---|---|
-| Personnages et tenues | `██████████` | 10/10 |  |
-| Autres tenues | `██████████` | 50/50 | cinq par personnage, chez des marchands cachés |
-| Armes de départ et enchaînements | `██████████` | 10/10 |  |
-| Compétences | `██████████` | 10/10 |  |
-| Techniques ultimes | `██████████` | 10/10 |  |
-| Passifs | `██████████` | 10/10 |  |
-| Déplacements et règles | `██████████` | 4/4 | sprint, escalade, relève, chutes |
-| Reliques | `██████████` | 40/40 | quatre par personnage, et trois emplacements rien que pour elles |
-| Interface | `██████████` | 4/4 | jauges, marque, barres des esprits, écran titre |
-| Installateur et documentation | `██████████` | 2/2 |  |
-| Essais en coop et à la manette | `░░░░░░░░░░` | 0/8 | les 7 points de coop listés plus bas, et une manette ; corrections de la première session à confirmer en coop |
-
 ## Installation
 Ce qu'il faut, sous Windows :
 
