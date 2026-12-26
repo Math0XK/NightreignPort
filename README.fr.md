@@ -5,6 +5,11 @@
 # CONÇU POUR SEAMLESS CO-OP
 **Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
 
+> ### ⚠️ Pré-version
+> **La version 0.3.0 est une version de test, pas une version finale.** Elle a été jouée en solo, mais ses changements pour la coop sont encore en
+> test : attendez-vous à des bugs, et gardez une copie de vos sauvegardes. Un problème ? Lancez `3-report.bat` et ouvrez une
+> [issue](https://github.com/Math0XK/NightreignPort/issues).
+
 > ## À lire avant tout
 > **Ce mod est GRATUIT.** Si vous avez payé pour y jouer, ce n'est absolument pas normal. Téléchargez-le toujours depuis sa source officielle :
 > [github.com/Math0XK/NightreignPort](https://github.com/Math0XK/NightreignPort).
@@ -25,9 +30,8 @@
 
 Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
 Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
-compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo. Une première session de coop a
-eu lieu ; les problèmes relevés sont corrigés depuis la version 0.1.1. **Ni ces corrections ni les ajouts suivants n'ont encore été
-joués en coop**.
+compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo. Plusieurs sessions de coop ont
+eu lieu, et les problèmes relevés ont été retravaillés. **Ce que change la version 0.3.0 n'a pas encore été joué en coop**.
 
 En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
 seuls les descriptions du Graal et des tenues et le message de bienvenue ont été écrits pour ce mod. Les messages de l'installateur et le fichier de réglages sont en anglais.
