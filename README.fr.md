@@ -98,8 +98,8 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
 `unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`,
 `carried_spells`, `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
-Chacun choisit les deux derniers : `nightreign_title_music = yes` joue la musique de Nightreign à l'écran titre et y ajoute sa fumée bleue, et
-`welcome_message = no` masque le message de bienvenue du premier démarrage.
+Chacun choisit les trois derniers : `nightreign_title_music = yes` joue la musique de Nightreign à l'écran titre et y ajoute sa fumée bleue,
+`welcome_message = no` masque le message de bienvenue du premier démarrage, et `check_updates = no` arrête la recherche de nouvelles versions du mod.
 
 | Personnage | Compétence | Ultime | Passif |
 |---|---|---|---|
@@ -200,6 +200,9 @@ et les journaux des deux dernières parties. Il n'envoie rien, et laisse de côt
 beaucoup. Ne partagez jamais `ersc_settings.ini` : il contient votre mot de passe de coop.
 
 ## Mettre à jour et désinstaller
+- **Nouvelles versions** : `2-play.bat` prévient quand il y en a une et propose d'ouvrir sa page. Il avertit aussi quand Steam a mis Elden Ring à jour
+  et que le mod n'est pas encore fait pour cette version. Pour cela, il lit la liste des versions sur GitHub, avant le lancement du jeu ; il n'envoie
+  rien sur vous ni sur votre jeu.
 - **Mettre à jour** : fermer le jeu, extraire la nouvelle version par-dessus l'ancienne, puis relancer `1-install.bat`. En coop, tout le monde
   met à jour en même temps. `nightfarer.ini` revient à ses réglages d'origine ; `natives/SeamlessCoop` est gardé.
 - **Désinstaller** : supprimer le dossier du mod. Les dossiers des jeux n'ont jamais été modifiés. Les sauvegardes restent dans
