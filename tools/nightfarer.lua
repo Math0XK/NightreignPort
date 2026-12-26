@@ -544,7 +544,6 @@ local MIX = {[222] = 0, [111] = 1, [333] = 2, [444] = 3, [112] = 4, [122] = 4, [
              [334] = 9, [344] = 9, [123] = 10, [124] = 11, [234] = 12, [134] = 13}
 function NF.cocktail()
   local k = MIX[key(NF.elements)]; NF.elements = {}; NF.cast = k
-  local tier = dll and math.max(0, math.min(10, math.floor((env0(9515) - 1) / 12))) or 0; if tier > 0 then give(BASE + 560 + tier) end
   ExecEventAllBody(string.format("W_NfCast%02d", k))
 end
 for k = 0, 13 do ER[string.format("NfCast%02d_onUpdate", k)] = function() N.BloodMagicStart_onUpdate() end end
@@ -854,7 +853,9 @@ local each = {
       if not NF.killed then NF.killed = true; if math.random(100) <= 35 then give(BASE + 524) end end
     else NF.killed = nil end
   end,
-  residues,
+  function()                                         -- Recluse: absorbed elements; her cocktails and Soulblood Song follow her level or her staff
+    residues(); if NF.mine and NF.clock > (NF.brewed or 0) then NF.brewed = NF.clock + 0.5; env0(9555, env0(9515)) end
+  end,
   function(dt)
     if has(707060) then N.BanSprint() end
     if NF.mine then          -- the cursed sword stays at the hip when both hands hold the katana

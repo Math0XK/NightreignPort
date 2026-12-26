@@ -33,7 +33,7 @@ unsafe fn list() -> Option<*mut u8> { let m = *(sheet()?.add(LIST) as *const *mu
 unsafe fn at(m: *mut u8, k: usize) -> *mut i32 { m.add(0x10 + 8 * k) as *mut i32 }
 unsafe fn chosen(m: *mut u8) -> *mut i32 { m.add(0x80) as *mut i32 }
 /// Weapon in hand; 0: left, 1: right.
-unsafe fn arm(hand: usize) -> Option<i32> {
+pub unsafe fn arm(hand: usize) -> Option<i32> {
     let d = sheet()?; let slot = (d.add(0x328 + 4 * hand) as *const i32).read_unaligned(); if !(0..3).contains(&slot) { return None }
     Some((d.add(0x398 + 8 * slot as usize + 4 * hand) as *const i32).read_unaligned())
 }

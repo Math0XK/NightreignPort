@@ -16,6 +16,44 @@ pub unsafe fn affect(c: *mut u8, id: i32) {
 pub unsafe fn cure(c: *mut u8, id: i32) { relics::remove(c, id); }
 unsafe fn heal(c: *mut u8, percent: i32) { if let Some(h) = vitality(c) { let full = *h.add(1); if *h > 0 { *h = (*h + (full * percent / 100).max(1)).min(full) } } }
 
+// ---- Recluse: her cocktails and Soulblood Song grow like a staff's spells -----------------------------------------
+/// In Nightreign the level strengthens them, there are no weapon upgrades. Here they follow the hero's level or the upgrade of the staff in hand, whichever
+/// is further along. Their damage is changed in the game's own table: an effect on the hero would strengthen her ordinary spells too.
+pub const SONG: i32 = 900_000_300;                            // the burst of Soulblood Song (skilldata.atk_id)
+const COCKTAILS: std::ops::Range<i32> = 80_000..83_000;
+const GROWTH: f32 = 2.4;                                      // at level 121 or +25: x 3.4, what a staff's sorcery scaling gains
+const VIGOR: f32 = 1.5;                                       // the Song: on top of Nightreign's strength
+const BASES: [usize; 5] = [200, 202, 204, 206, 396];            // EquipParamWeapon: base attack of each element
+const STAFF: f32 = 25.0;                                      // that of the Recluse's staff
+static BREWED: Mutex<Vec<(usize, u16, bool)>> = Mutex::new(vec![]);          // fields, original value, is it the Song?
+/// How far a weapon is upgraded, from 0 to 1.
+unsafe fn honed(weapon: i32) -> f32 {
+    let base = weapon - weapon % 100; let far = bosses::table(4).and_then(|t| bosses::row(t, base)).is_some_and(|r| (r.add(628) as *const i32).read_unaligned() > 0);
+    ((weapon % 100) as f32 / if far { 25.0 } else { 10.0 }).clamp(0.0, 1.0)
+}
+/// Strength of a weapon, upgrades included, compared with the Recluse's staff when she starts: in Nightreign the Song strikes with a hidden weapon, whatever she
+/// holds. A staff ends at x 1.75, the other weapons around x 2.45.
+unsafe fn might(weapon: i32) -> f32 {
+    let base: u32 = bosses::table(4).and_then(|t| bosses::row(t, weapon - weapon % 100)).map_or(0, |r| BASES.iter().map(|&o| (r.add(o) as *const u16).read_unaligned() as u32).sum());
+    if base == 0 { return 1.0 }
+    base as f32 / STAFF * (1.0 + if weapon / 1_000_000 == 33 { 0.75 } else { 1.45 } * honed(weapon))
+}
+/// Returns the growth reached, in hundredths.
+pub unsafe fn brew(level: i32) -> i32 {
+    let (Ok(mut all), Some(t)) = (BREWED.lock(), bosses::table(3)) else { return 0 };
+    if all.is_empty() {
+        for id in COCKTAILS { if let Some(r) = bosses::row(t, id) { for o in (80..88).step_by(2) { let p = r.add(o) as *const u16; if p.read_unaligned() > 0 { all.push((p as usize, p.read_unaligned(), false)) } } } }
+        if let Some(r) = bosses::row(t, SONG) { for o in [62, 64, 66, 68, 390] { let p = r.add(o) as *const u16; all.push((p as usize, p.read_unaligned(), true)) } }
+    }
+    let staff = (0..2).filter_map(|h| spells::arm(h)).filter(|w| w / 1_000_000 == 33).map(|w| honed(w)).fold(0.0, f32::max);
+    let g = 1.0 + GROWTH * staff.max(((level - 1) as f32 / 120.0).clamp(0.0, 1.0));
+    let borrowed = spells::arm(1).map_or(1.0, |w| might(w));         // the Song already has the strength of the weapon in hand
+    for (p, was, song) in all.iter() {
+        let v = (*was as f32 * if *song { VIGOR * g / borrowed } else { g }).round().min(65535.0) as u16; let p = *p as *mut u16; if p.read_unaligned() != v { p.write_unaligned(v) }
+    }
+    (g * 100.0) as i32
+}
+
 // ---- Recluse and Scholar: hitting a marked enemy heals -----------------------------------------------------------
 const BLOOD: i32 = 706100;                                    // blood mark
 const GAIN: [i32; 2] = [706110, 706120];                      // red flash; twenty focus points
