@@ -1,4 +1,4 @@
-![Elden Ring Nightreign Mod](docs/images/banner.jpg)
+![Elden Ring Nightreign Mod](docs/images/banner.png)
 
 # Nightreign Port
 
