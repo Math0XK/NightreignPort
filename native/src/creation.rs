@@ -20,6 +20,16 @@ unsafe fn chosen() -> Option<i32> {
     let sheet = *game.add(1); (!sheet.is_null()).then(|| *sheet.add(0xBF) as i32)
 }
 
+/// The list of saved games draws each hero with the outfit an effect had put on them when the game was saved: for the Executor's beast
+/// (BEAST in tools/classes.py), a close view of its skin. Its picture goes back to the hero's own outfit; the save itself is not changed.
+pub unsafe fn portraits() {
+    const BEAST: i32 = 9_690_000;
+    let at = SHEET.load(Relaxed); if at == 0 { return }
+    let game = *(at as *const *const *mut u8); if game.is_null() { return }
+    let list = *game.add(0x78 / 8); if list.is_null() { return }
+    for k in 0..10 { let worn = list.add(0x18 + 0x2A0 * k + 0x280) as *mut i32; if *worn == BEAST { *worn = -1 } }
+}
+
 /// Number of rows of a creation menu. The game asks before every draw and every move: this is where ours are removed or put back.
 pub unsafe extern "system" fn count(list: *const *mut *mut u8) -> usize {
     let (first, last) = (*list.add(2), *list.add(3)); let n = (last as usize).wrapping_sub(first as usize) / 8;
