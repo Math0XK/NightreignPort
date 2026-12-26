@@ -288,7 +288,10 @@ unsafe extern "system" fn update(view: *mut u8, time: f32) {
     let screen = view.add(0xA38);
     let Some(root) = with(screen, "NF", |v| *(v.add(0x28) as *const usize)) else { return };          // original screen: nothing to animate
     let Ok(mut memory) = MEMORY.try_lock() else { return };
-    if memory.as_ref().map_or(true, |m| m.root != root) { *memory = Some(Memory::new(root)) }
+    // after a loading, the new display may take the very place of the old one: a pause gives it away. Otherwise its parts, thought to be hidden already, would all show
+    static DRAWN: Mutex<Option<Instant>> = Mutex::new(None);
+    let paused = DRAWN.lock().ok().and_then(|mut d| d.replace(Instant::now())).map_or(true, |t| t.elapsed().as_secs_f32() > 0.4);
+    if paused || memory.as_ref().map_or(true, |m| m.root != root) { *memory = Some(Memory::new(root)) }
     draw(screen, memory.as_mut().unwrap());
 }
 
