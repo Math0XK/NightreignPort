@@ -527,11 +527,12 @@ const STELE: (f32, f32, f32) = (2.95, 0.22, 5.0);
 struct Rise { start: Instant, seen: Instant, base: [f32; 3], from: [f32; 3], aside: Option<[f32; 2]>, settled: i32 }
 static RISE: Mutex<Option<Rise>> = Mutex::new(None);
 
-/// Top of the stela, if point `at` is caught inside: stone within reach in four directions, and a top.
-unsafe fn summit([x, y, z]: [f32; 3]) -> Option<f32> {
+/// Top of the stela, if point `at` is caught inside: stone within `far` meters in four directions, and a top. The stone is 5.4 m wide: from its
+/// middle 3.4 m are enough, from its edge the opposite side is much farther.
+unsafe fn summit([x, y, z]: [f32; 3], far: f32) -> Option<f32> {
     if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 { return None }
     let d = reach([x, y + 6.8, z], [0.0, -1.0, 0.0], 0.05, 4.8)?; let top = y + 6.8 - d;
-    [1.0, 3.0].iter().all(|h| [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].iter().all(|(a, b)| hit([x, y + h, z], [a * 3.4, 0.0, b * 3.4]))).then_some(top)
+    [1.0, 3.0].iter().all(|h| [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].iter().all(|(a, b)| hit([x, y + h, z], [a * far, 0.0, b * far]))).then_some(top)
 }
 
 /// At every frame of the move: lifts the Raider at the right time. Under a ceiling, they step aside. Returns 1 during the movement.
@@ -550,17 +551,87 @@ unsafe fn rise() -> i32 {
     allies::risk();
     let [fx, fy, fz] = r.from; let s = ((t - birth + run) / run).clamp(0.0, 1.0);
     if let Some(w) = r.aside { if s < 1.0 { place([fx + w[0] * 3.6 * s, y, fz + w[1] * 3.6 * s]) } return 1 }
-    match if t > birth - 0.1 { summit(r.from) } else { None } {
+    match if t > birth - 0.1 { summit(r.from, 3.4) } else { None } {
         Some(top) => { place([fx, top + 0.02, fz]); r.settled += 1 }
         None => place([fx, fy + tall * s * (2.0 - s), fz]),
     }
     1
 }
 
+/// An ally raises a stela next to this computer's hero: they go up with it. Elden Ring does not say whom the stela touched on the other computers;
+/// the ally's move does, and it creates the stone here too, at the same instant. (start, time into the move, coordinates, hero, middle, frames on top)
+type Ride = (Instant, f32, [f32; 3], [f32; 3], [f32; 3], i32);
+static RIDE: Mutex<Option<Ride>> = Mutex::new(None);
+static RIDING: Mutex<Option<Instant>> = Mutex::new(None);
+const BIRTH: f32 = 3.52;                                         // when the stone is there: the move creates it at 3.13, the game takes a while
+const EDGE: f32 = 2.9;                                           // from its middle to its farthest corner
+unsafe fn ride() {
+    let (Ok(mut r), Some(b), Some((V4([x, y, z, _]), ..))) = (RIDE.lock(), body(), stance()) else { return }; let (_, run, tall) = STELE; let at = [x, y, z];
+    let raised = allies::session().into_iter().find_map(|c| allies::moves(c).into_iter().take(3).find(|m| (m.0, m.1) == (640000, 294) && m.3 > BIRTH - run - 0.15 && m.3 < BIRTH + 0.6).map(|m| (c, m.3)));
+    let Some((c, t)) = raised else { *r = None; return }; let Some(middle) = allies::place(c) else { return };
+    let now = allies::drift(); let (start, t, base, from, middle, on) = r.get_or_insert((Instant::now(), t, now, at, middle, 0));
+    *from = allies::moved(*from, *base, now); *middle = allies::moved(*middle, *base, now); *base = now;
+    let clock = *t + start.elapsed().as_secs_f32(); let (dx, dz) = (from[0] - middle[0], from[2] - middle[2]); let flat = dx.hypot(dz);
+    if flat > EDGE || (from[1] - middle[1]).abs() > 1.8 || clock > BIRTH + 0.6 || *on > 2 { return }
+    if clock < BIRTH - run { *from = at; return }
+    allies::risk(); if let Ok(mut r) = RIDING.lock() { *r = Some(Instant::now()) }
+    let s = ((clock - BIRTH + run) / run).clamp(0.0, 1.0); let place = |to: [f32; 3]| (b.add(0x70) as *mut [f32; 3]).write_unaligned(to);
+    if *on < 0 || *on == 0 && clock < BIRTH - run + 0.1 && hit([from[0], from[1] + 0.5, from[2]], [0.0, tall + 1.8, 0.0]) {        // a ceiling: out of the way instead
+        *on = -1;
+        let (ux, uz) = if flat < 0.1 { (1.0, 0.0) } else { (dx / flat, dz / flat) }; let far = 3.6 - flat;
+        if !hit([from[0], from[1] + 0.6, from[2]], [ux * (far + 0.4), 0.0, uz * (far + 0.4)]) { place([from[0] + ux * far * s, y, from[2] + uz * far * s]) }
+        return;
+    }
+    let keep = (1.3 / flat.max(0.01)).min(1.0) - 1.0; let to = [from[0] + dx * keep * s, from[1], from[2] + dz * keep * s];           // towards the middle, where the top is flat
+    match if clock > BIRTH - 0.05 { summit(to, 5.6) } else { None } {
+        Some(top) => { place([to[0], top + 0.02, to[2]]); *on += 1 }
+        None if clock < BIRTH + 0.3 => place([to[0], from[1] + tall * s * (2.0 - s), to[2]]),
+        None => {}
+    }
+}
+/// The friendly characters and the spirits standing there go up too, whoever raises the stela. Each one: address, where they stood, frames on top, since when.
+type Lift = (usize, [f32; 3], i32, Instant);
+static CARRIED: Mutex<([f32; 3], Vec<Lift>)> = Mutex::new(([0.0; 3], vec![]));
+const STANDS: f32 = 21.0;                                        // seconds until the stela is gone
+unsafe fn carry() {
+    if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 { return }
+    let Ok(mut all) = CARRIED.lock() else { return }; let (_, run, tall) = STELE;
+    let now = allies::drift(); let base = std::mem::replace(&mut all.0, now); for l in all.1.iter_mut() { l.1 = allies::moved(l.1, base, now) }
+    let raised = player().into_iter().chain(allies::session()).find_map(|c| allies::moves(c).into_iter().take(3).find(|m| (m.0, m.1) == (640000, 294) && m.3 > BIRTH - run && m.3 < BIRTH + 0.6).map(|m| (c, m.3)));
+    if raised.is_none() && all.1.is_empty() { return }
+    let there = crowd(); let heroes = allies::session();
+    if let Some((middle, clock)) = raised.and_then(|(c, t)| Some((allies::place(c)?, t))) {
+        if clock < BIRTH - 0.05 { for c in &there {
+            if Some(*c) == player() || heroes.contains(c) || allies::foe(*c) || all.1.iter().any(|l| l.0 == *c as usize) || vitality(*c).map_or(true, |h| *h <= 0) { continue }
+            if (c.add(0x60) as *const i32).read_unaligned() / 10_000 == 8000 { continue }                                    // Torrent
+            if let Some(p) = allies::place(*c) { if (p[0] - middle[0]).hypot(p[2] - middle[2]) < EDGE && (p[1] - middle[1]).abs() < 1.8 { all.1.push((*c as usize, p, 0, Instant::now())) } }
+        } }
+        let s = ((clock - BIRTH + run) / run).clamp(0.0, 1.0);
+        for (c, from, on, _) in all.1.iter_mut().filter(|l| l.2 < 3 && there.contains(&(l.0 as *mut u8))) {
+            let Some(b) = physics(*c as *mut u8) else { continue }; let place = |y: f32| (b.add(0x70) as *mut [f32; 3]).write_unaligned([from[0], y, from[2]]);
+            match if clock > BIRTH - 0.05 { summit(*from, 5.6) } else { None } {
+                Some(top) => { place(top + 0.02); *on += 1 }
+                None if clock < BIRTH + 0.2 => place(from[1] + tall * s * (2.0 - s)),
+                None => {}
+            }
+        }
+    }
+    // some characters never fall by themselves: once the stela is gone they are put back where they stood
+    all.1.retain(|(c, from, _, since)| {
+        if since.elapsed().as_secs_f32() < STANDS + 1.5 { return true } let c = *c as *mut u8;
+        if there.contains(&c) { if let (Some(b), Some(p)) = (physics(c), allies::place(c)) { if (p[0] - from[0]).hypot(p[2] - from[2]) < 4.0 && p[1] - from[1] > 1.5 && !hit([p[0], p[1] + 0.3, p[2]], [0.0, -1.3, 0.0]) {
+            (b.add(0x70) as *mut [f32; 3]).write_unaligned(*from)
+        } } }
+        false
+    });
+}
+/// Going up with an ally's stela right now?
+fn riding() -> i32 { RIDING.lock().ok().and_then(|r| *r).is_some_and(|t| t.elapsed().as_secs_f32() < 0.15) as i32 }
+
 /// Ally caught in the stela when it appears: put on its top.
 unsafe fn hoist() -> i32 {
     let (Some(b), Some((V4([x, y, z, _]), ..))) = (body(), stance()) else { return 0 };
-    let Some(top) = summit([x, y, z]) else { return 0 }; (b.add(0x70) as *mut [f32; 3]).write_unaligned([x, top + 0.02, z]); 1
+    let Some(top) = summit([x, y, z], 5.6) else { return 0 }; (b.add(0x70) as *mut [f32; 3]).write_unaligned([x, top + 0.02, z]); 1
 }
 
 /// Harmless falls. Elden Ring kills in mid-air whoever falls for about a second with no ground nearby (timer of the fall module).
@@ -654,7 +725,9 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9527 => player().and_then(|p| vitality(p)).map_or(0, |h| { *h = arg(2).clamp(1, *h.add(1)); 1 }),
         9528 => bagcraft(arg(2)),
         9529 => 1,                                               // "this is this computer's player" (otherwise 999, above)
-        9524 => if arg(2) == 0 { rise() } else { hoist() },
+        #[cfg(feature = "trial")]
+        9524 if arg(2) == 3 => SPARED.load(Relaxed),
+        9524 => match arg(2) { 0 => rise(), 1 => hoist(), _ => riding() },
         9513 => stance().map_or(0, |(_, x, z)| x.atan2(z).to_degrees() as i32),
         _ => std::mem::transmute::<usize, Callback>(ENV.load(Relaxed))(state),
     }

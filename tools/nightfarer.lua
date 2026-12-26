@@ -985,6 +985,7 @@ function ExecFallStart(...)                            -- leaving the ground wit
   return falling(...)
 end
 local function hoisted()
+  if env0(9524, 2) == 1 then NF.lofty = NF.time + 0.2 end                 -- going up with an ally's
   local blessed = has(704100)
   if blessed and not NF.blessed then NF.lifted = NF.time end
   NF.blessed = blessed
