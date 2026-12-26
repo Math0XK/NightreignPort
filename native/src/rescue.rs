@@ -29,9 +29,12 @@ pub unsafe fn down(c: *mut u8) -> bool {
 
 struct Fall { who: usize, down: bool, falls: i32, need: i32, since: Instant, struck: Instant, seen: Vec<i32>, told: Option<Instant> }
 static FALLS: Mutex<Vec<Fall>> = Mutex::new(vec![]);
+static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 /// At every frame.
 pub unsafe fn tick() {
     let Ok(mut all) = FALLS.lock() else { return }; let (now, friends) = (Instant::now(), session()); all.retain(|f| friends.iter().any(|c| *c as usize == f.who));
+    let past = LAST.lock().ok().and_then(|mut l| l.replace(now)).map_or(std::time::Duration::ZERO, |l| now - l);
+    if all.iter().any(|f| f.down) && bosses::fight() == 1 { for f in all.iter_mut() { f.since += past } }          // the time stops during a boss fight
     for &c in &friends {
         if !all.iter().any(|f| f.who == c as usize) { all.push(Fall { who: c as usize, down: false, falls: 0, need: 0, since: now, struck: now, seen: vec![], told: None }) }
         let slot = all.iter().position(|f| f.who == c as usize).unwrap_or(0); let f = &mut all[slot]; let lies = down(c);

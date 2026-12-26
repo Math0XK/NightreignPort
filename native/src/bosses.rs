@@ -121,5 +121,13 @@ pub unsafe fn scale() {
     }
 }
 
+/// 1 while a boss is being fought nearby: alive, and already hurt. Kept for ten seconds, for the change from one phase to the next.
+static FOUGHT: Mutex<Option<Instant>> = Mutex::new(None);
+pub unsafe fn fight() -> i32 {
+    let (Ok(mut f), Some(at)) = (FOUGHT.lock(), player().and_then(|p| place(p))) else { return 0 };
+    let hurt = |c: *mut u8| vitality(c).is_some_and(|h| *h > 0 && *h < *h.add(1));
+    if crowd().into_iter().any(|c| foe(c) && hurt(c) && place(c).is_some_and(|p| apart(p, at) < AROUND) && boss(c)) { *f = Some(Instant::now()) }
+    f.is_some_and(|t| t.elapsed().as_secs_f32() < 10.0) as i32
+}
 /// 1 for a few seconds after a boss is defeated nearby.
 pub fn won() -> i32 { STATE.lock().ok().and_then(|s| s.as_ref().and_then(|s| s.won)).is_some_and(|t| t.elapsed().as_secs_f32() < 5.0) as i32 }
