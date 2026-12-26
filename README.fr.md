@@ -30,7 +30,7 @@ eu lieu ; les problèmes relevés sont corrigés depuis la version 0.1.1. **Ni c
 joués en coop**.
 
 En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
-seule la description du Graal a été écrite pour ce mod. Les messages de l'installateur et le fichier de réglages sont en anglais.
+seuls les descriptions du Graal et des tenues et le message de bienvenue ont été écrits pour ce mod. Les messages de l'installateur et le fichier de réglages sont en anglais.
 
 > Si vous remarquez une erreur de traduction, signalez-la dans les [Issues du GitHub officiel](https://github.com/Math0XK/NightreignPort/issues).
 
@@ -98,7 +98,8 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
 `unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`,
 `carried_spells`, `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
-Un dernier est là pour le plaisir, et chacun le choisit : `nightreign_title_music = yes` joue la musique de Nightreign à l'écran titre et y ajoute sa fumée bleue.
+Chacun choisit les deux derniers : `nightreign_title_music = yes` joue la musique de Nightreign à l'écran titre et y ajoute sa fumée bleue, et
+`welcome_message = no` masque le message de bienvenue du premier démarrage.
 
 | Personnage | Compétence | Ultime | Passif |
 |---|---|---|---|

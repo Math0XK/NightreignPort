@@ -11,6 +11,7 @@ from pathlib import Path
 import analyze as a
 import outfits
 import regulation as reg
+import welcome
 from convert import read_bnd, write_bnd, compressor
 
 # Elden Ring uses classes 0 to 11; class n takes CharaInitParam 3000+n (and 3100+2n, 3101+2n for the preview).
@@ -246,7 +247,8 @@ def texts(er, root, heroes, story):
             spirits[274004 + k] = key + line
         full = {n: src[story[n]] for n in heroes}; others = outfits.texts(lang, goods, name)
         relic = src[136036].replace("\u200b", "").strip()                              # "Relic": title of the grail's slots, see native/src/grail.rs
-        for file, want in (("menu_dlc02", {200: [(MENU_NAME, name), (TEXT, name)], 201: [(TEXT, {n: short(t, lang) for n, t in full.items()})]}),
+        for file, want in (("menu_dlc02", {200: [(MENU_NAME, name), (TEXT, name)], 201: [(TEXT, {n: short(t, lang) for n, t in full.items()})],
+                                          203: {welcome.ID: welcome.TEXT[lang]}}),
                            ("item_dlc02", {12: name, 18: {904027000 + k: v for k, v in enumerate(family)}, 22: name, 26: full, 46: spirits, **arms})):
             raw = (folder / f"{file}.msgbnd.dcx").read_bytes()
             head, files = read_bnd(a.undcx(undo, raw))
@@ -257,7 +259,7 @@ def texts(er, root, heroes, story):
                     own = {103050 + k: t[103050 + k].rstrip() for k in range(3)}; new = {k: relic + re.search(r"\W*\d$", v)[0] for k, v in own.items()}
                     assert not any(t.get(TITLE + k) for k in range(3)), f"{lang}: text already in use"
                     t |= {k: v.ljust(len(new[k])) for k, v in own.items()} | {TITLE + k - 103050: v for k, v in new.items()}      # the game's text leaves room for ours
-                add = ({b + heroes[n]["slot"]: v for b, d in want[f[0]] for n, v in d.items()} if file[0] == "m"
+                add = (want[f[0]] if f[0] == 203 else {b + heroes[n]["slot"]: v for b, d in want[f[0]] for n, v in d.items()} if file[0] == "m"
                        else want[f[0]] if f[0] in arms or f[0] in (18, 46) else {ARMOR + 10000 * (n - 1): v for n, v in want[f[0]].items()} | others.get(f[0], {}))
                 assert not any(t.get(k) for k in add), f"{lang} {file}: text already in use"
                 f[2] = reg.fmg_write(f[2], t | add)

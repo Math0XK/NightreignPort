@@ -64,6 +64,7 @@ Particular points:
 - [ ] F2. Each line of `nightfarer.ini` set to the opposite value does what it says.
 - [ ] F3. `skill_key` and `ultimate_key` accept another key.
 - [ ] F4. `nightreign_title_music = yes`: Nightreign's music, as loud as Elden Ring's, and blue smoke around the logo on the title screen. `no`: neither. *(checked)*
+- [ ] F5. The welcome message shows the first time the game starts with the mod, in the game's language, and never again. One press closes it. The game's own notices still come after it, one at a time. *(checked in French)*
 
 ## G. Co-op (two players at least, three if possible)
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.

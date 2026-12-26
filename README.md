@@ -29,7 +29,7 @@ All of them have been created and played in game, offline and solo. A first co-o
 the problems it showed are fixed since version 0.1.1. **Neither these fixes nor what later versions add have been played in co-op yet**.
 
 In game, everything the mod adds is translated into the 15 languages of Elden Ring. Names and descriptions are Nightreign's official ones; only
-the description of the Grail was written for this mod.
+the descriptions of the Grail and of the outfits, and the welcome message, were written for this mod.
 
 > If you notice a translation mistake, please report it in the [Issues of the official GitHub](https://github.com/Math0XK/NightreignPort/issues).
 
@@ -96,7 +96,8 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
 `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
 `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
-One more is only for fun, and each player chooses it: `nightreign_title_music = yes` plays Nightreign's music on the title screen and adds its blue smoke.
+Two more are up to each player: `nightreign_title_music = yes` plays Nightreign's music on the title screen and adds its blue smoke, and
+`welcome_message = no` hides the welcome message of the first start.
 
 | Character | Skill | Ultimate art | Passive ability |
 |---|---|---|---|
