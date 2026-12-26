@@ -2,10 +2,13 @@
 
 *[English version](README.md) (version de référence)* · **[Soluce : où tout trouver](docs/GUIDE.fr.md)** · [Changements (en anglais)](CHANGELOG.md)
 
-# 🤝 CONÇU POUR SEAMLESS CO-OP
-**Jouez les dix Noctambules entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
+# CONÇU POUR SEAMLESS CO-OP
+**Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
 
 > ## À lire avant tout
+> **Ce mod est GRATUIT.** Si vous avez payé pour y jouer, ce n'est absolument pas normal. Téléchargez-le toujours depuis sa source officielle :
+> [github.com/Math0XK/NightreignPort](https://github.com/Math0XK/NightreignPort).
+>
 > - **Il faut posséder sa propre copie des deux jeux**, installée sur l'ordinateur : *Elden Ring* (avec *Shadow of the Erdtree*) **et**
 >   *Elden Ring Nightreign*. En coop, c'est vrai pour **chaque joueur**.
 > - **Ce dépôt ne contient aucun fichier des jeux** : ni modèle, ni texture, ni son, ni donnée. L'installateur fabrique le mod sur votre
@@ -28,6 +31,8 @@ joués en coop**.
 
 En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
 seule la description du Graal a été écrite pour ce mod. Les messages de l'installateur et le fichier de réglages sont en anglais.
+
+> Si vous remarquez une erreur de traduction, signalez-la dans les [Issues du GitHub officiel](https://github.com/Math0XK/NightreignPort/issues).
 
 ## Installation
 Ce qu'il faut, sous Windows :
@@ -161,8 +166,8 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 
 ## Écarts connus avec Nightreign
 - Les marchands de reliques et leurs prix sont choisis pour l'équilibre.
-- Les corrections de la 0.1.1 et les ajouts suivants n'ont pas encore été joués en coop (voir plus haut ce qu'il faut regarder).
-- Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont : limites choisies.
+- Certaines fonctionnalités n'ont pas encore été testées avec Seamless Co-op.
+- Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont.
 - En coop, deux effets sont simplifiés, faute de pouvoir montrer un personnage de plus sur chaque ordinateur : la Nécromancie appelle un
   spectre au lieu de relever l'ennemi lui-même, et Répétition n'a pas de fantôme (ses dégâts sont les mêmes). Même seul, les
   humains (les ennemis qui portent des tenues) n'en ont pas, et il y en a au plus trois pour une même sorte d'ennemi.

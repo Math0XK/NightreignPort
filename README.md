@@ -2,10 +2,13 @@
 
 *[Version française](README.fr.md)* · **[Guide: where to find everything](docs/GUIDE.md)** · [Changelog](CHANGELOG.md)
 
-# 🤝 MADE TO WORK WITH SEAMLESS CO-OP
+# MADE TO WORK WITH SEAMLESS CO-OP
 **Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
 
 > ## Read this first
+> **This mod is FREE.** If you paid to play it, something is very wrong. Always download it from its official source:
+> [github.com/Math0XK/NightreignPort](https://github.com/Math0XK/NightreignPort).
+>
 > - **You must own your own copy of both games**, installed on your computer: *Elden Ring* (with *Shadow of the Erdtree*) **and**
 >   *Elden Ring Nightreign*. In co-op, this applies to **every player**.
 > - **This repository contains no game files**: no models, textures, sounds or data. The installer builds the mod on your computer from
@@ -27,6 +30,8 @@ the problems it showed are fixed since version 0.1.1. **Neither these fixes nor 
 
 In game, everything the mod adds is translated into the 15 languages of Elden Ring. Names and descriptions are Nightreign's official ones; only
 the description of the Grail was written for this mod.
+
+> If you notice a translation mistake, please report it in the [Issues of the official GitHub](https://github.com/Math0XK/NightreignPort/issues).
 
 ## Installation
 What you need, on Windows:
@@ -158,8 +163,8 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 
 ## Known differences from Nightreign
 - Where to find relics and what they cost were chosen for balance.
-- The 0.1.1 fixes and what later versions add have not been played in co-op yet (see above for what to look at).
-- An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does: these limits were chosen.
+- Some features have not been tested with Seamless Co-op yet.
+- An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does.
 - In co-op, two effects are simplified, because an extra character cannot be shown on every computer: Necromancy calls a spectre instead of
   raising the enemy itself, and Restage has no phantom (its damage is the same). Even alone, humans (the enemies that wear armor sets) have
   none, and at most three enemies of the same kind.
