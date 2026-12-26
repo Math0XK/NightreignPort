@@ -183,7 +183,9 @@ impl Pen<'_> {
         }
     }
     /// Gauge of a downed hero: one sector per fall, three hits to empty it, and a ring that shrinks with the time left (`left`, thousandths).
+    /// Its parts are told their state every time: shown again, their content is created anew, and left alone it plays all its frames in a loop.
     unsafe fn rescue(&mut self, own: &str, falls: i32, need: i32, left: i32) {
+        let inside = format!("{own}/"); self.memory.values.retain(|k, _| !k.contains(&inside));
         self.visible(&format!("{own}/_/State_1"), false); self.frame(&format!("{own}/_/State_0/CircleGauge"), 1 + 1999 * left.clamp(0, 1000) / 1000);
         for k in 0..3 {
             let own = format!("{own}/RescuePointGauge"); let hits = (need - 3 * k).clamp(0, 3);
@@ -195,7 +197,10 @@ impl Pen<'_> {
         let seen = if shown { rescue::shown() } else { vec![] };
         for k in 0..ALLIES {
             let own = format!("NF/Ally_{k}"); let spot = seen.get(k).and_then(|a| Some((a, aim([a.1[0], a.1[1] + 1.4, a.1[2]])?)));
-            let Some((&(_, _, falls, need, left), (x, y))) = spot else { self.visible(&own, false); continue };
+            let Some((&(_, _, falls, need, left), (x, y))) = spot else {
+                // in the file it is visible, in the corner of the screen: hidden every time, should the display have been created anew
+                self.memory.values.remove(&format!("v{own}")); self.visible(&own, false); continue
+            };
             self.visible(&own, true); self.place(&own, (x.clamp(80.0, 1840.0) - 40.0, y.clamp(90.0, 940.0) - 40.0)); self.rescue(&own, falls, need, (1000.0 * left) as i32);
         }
     }
