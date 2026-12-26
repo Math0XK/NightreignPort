@@ -4,7 +4,7 @@
 
 À passer avant de publier une version. Elle est validée quand **toutes les lignes des parties A à F passent**, et la partie G avec au moins deux
 joueurs. Cocher ce qui marche ; pour le reste, noter le personnage, ce qui a été fait, ce qui s'est passé, et joindre
-`natives/Nightfarer/nightfarer.log` (`log = yes` dans `nightfarer.ini`).
+le ZIP fabriqué par `3-report.bat`.
 
 « Vu » : l'ordinateur de l'auteur a déjà réussi le test pour la 0.2.1, en solo et hors ligne. Un joueur doit encore le confirmer.
 

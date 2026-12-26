@@ -72,6 +72,9 @@ Elden Ring's own classes, items, bosses and quests are unchanged.
 [/list]
 The README covers the usual problems, updating and uninstalling. docs/GUIDE.md says where to find everything.
 
+[size=4][b]Bugs and ideas[/b][/size]
+Please post them on [url=https://github.com/Math0XK/NightreignPort/issues]GitHub[/url] rather than here, so that there is a single list. For a bug, double-click 3-report.bat and attach the ZIP it makes: it sends nothing, and holds neither your co-op password nor your saves.
+
 [size=4][b]Good to know[/b][/size]
 [list]
 [*]In co-op, every player needs the same version and the same settings file.

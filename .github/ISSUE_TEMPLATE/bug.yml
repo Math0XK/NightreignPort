@@ -1,0 +1,73 @@
+name: Bug
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One bug per report. If it is already in the list, add a 👍 to it instead, with a comment if you know something more.
+        **Never attach `ersc_settings.ini`** (it holds your co-op password) nor files from the `mod/` folder.
+  - type: input
+    id: version
+    attributes:
+      label: Version of the mod
+      description: On the title screen, bottom right.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: character
+    attributes:
+      label: Character played
+      options: [Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, Recluse, Executor, Scholar, Undertaker, Several or all of them, Not related to a character]
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: Solo or co-op
+      options: [Solo, "Co-op, I was the host", "Co-op, I had joined"]
+    validations:
+      required: true
+  - type: input
+    id: players
+    attributes:
+      label: Number of players, and who saw the bug
+      placeholder: "3 players; only the one who was downed saw it"
+  - type: dropdown
+    id: controls
+    attributes:
+      label: Controls
+      options: [Controller, Keyboard and mouse]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Step by step, with the place or the enemy if it matters.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Does it happen again?
+      options: [Every time, Sometimes, Only once, I have not tried again]
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Report file, video or screenshot
+      description: |
+        Close the game, double-click `3-report.bat`, and drop the ZIP it makes here. It holds your settings and logs, without your password or user name.
+        Do it before starting the game again more than once: only the last two sessions are kept.

@@ -1,0 +1,40 @@
+name: Idea or balance
+description: A feature, a change, or something too strong or too weak
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One idea per form. If it is already in the list, add a 👍 to it: the most wanted ideas are looked at first.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [New feature, Change to something that exists, Balance]
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: For balance, give your level, the enemy and what you were using.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it bring to the game?
+    validations:
+      required: true
+  - type: dropdown
+    id: nightreign
+    attributes:
+      label: Does it exist in Nightreign?
+      description: The mod stays as close to Nightreign as it can.
+      options: ["Yes, exactly", "Yes, but differently", "No", "I don't know"]
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Video, picture or link that shows it

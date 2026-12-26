@@ -3,8 +3,8 @@
 *[Version française](TESTING.fr.md)* · [Back to the overview](../README.md)
 
 To go through before publishing a version. A version is validated when **every line of parts A to F passes**, and part G with at least two players.
-Tick what works; for anything else, note the character, what you did, what you saw, and join `natives/Nightfarer/nightfarer.log` (`log = yes` in
-`nightfarer.ini`).
+Tick what works; for anything else, note the character, what you did, what you saw, and join the ZIP made by
+`3-report.bat`.
 
 "Checked" means the author's computer already passed the test for 0.2.1, solo and offline. It still has to be confirmed by a player.
 
