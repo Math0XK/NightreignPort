@@ -154,6 +154,7 @@ def weapon(new, old, er, nr):
         line, parts = HELD[new]; assert line not in {struct.unpack_from("<i", r, 372)[0] for r in er[0].rows.values()}
         r = er[2].rows[line]; r[:] = er[2].rows[grip]; grip = line
         for k, point in parts.items(): struct.pack_into("<5h", r, 8 + 10 * k, *[point] * 5); struct.pack_into("<h", r, 52 + 2 * k, point); r[48 + k] = 1
+        if new == 9750000: struct.pack_into("<h", r, 32, 454)          # the cursed sword's place when both hands hold the weapon, as in its stance: in them
     struct.pack_into("<i", row, 372, grip)
     if new == CLAWS:
         er[3].add(CLAWS_CORRECT, 10000)[:] = nr[3].rows[10000]

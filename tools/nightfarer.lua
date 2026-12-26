@@ -822,6 +822,10 @@ local each = {
   residues,
   function(dt)
     if has(707060) then N.BanSprint() end
+    if NF.mine then          -- the cursed sword stays at the hip when both hands hold the katana
+      local hip = c_Style == HAND_RIGHT_BOTH and not has(707060) and 1 or 0
+      if hip ~= NF.hip then NF.hip = hip; env0(9556, hip) end
+    end
     tenacity(); edge()
     NF.beast_watch()
   end,
@@ -836,7 +840,7 @@ NF.each = each
 -- takes its body, and these controls are reproduced: R1 chains four hits, R2 hits hard, L1 roars, L2 throws the final blow.
 local BEAST = BASE + 370
 local function play(n) if n == 20000 or n == 3030 then NF.boon("roar") end; NF.pose, NF.pose_at = n, NF.time; act0(154, HAND_RIGHT); ExecEventAllBody("W_NfBeast" .. n) end
-local function beast_over() NF.beast = nil; give(BASE + 204); ExecEventAllBody("W_Idle") end
+local function beast_over() NF.beast, NF.leaving = nil, nil; give(BASE + 204); ExecEventAllBody("W_Idle") end
 local FOLLOW = {[0] = {3000, 3005}, [2000] = {3000, 3005}, [2100] = {3000, 3005}, [3000] = {3001, 3005}, [3001] = {3002, 3005}, [3002] = {3003, 3005}, [3003] = {3000, 3005},
                 [3005] = {3001, 3007}, [3007] = {3000, 3005}, [3010] = {3001, 3007}, [3015] = {3001, 3005}, [3016] = {3001, 3005}, [3017] = {3001, 3005}, [6000] = {3010, 3005}}
 local JUMP, AIR = {[6110] = true, [6120] = true, [6130] = true}, {[6110] = true, [6120] = true, [6130] = true, [7000] = true}
@@ -864,7 +868,8 @@ local function beast_update(n)
   local still = n == 0 or n == 2010 or n == 2110
   if still then act0(9100) end                       -- only at rest: during an attack, it would cancel its hits
   if n < 3000 or n >= 6000 then act0(2018) end      -- it runs wherever it wants, but strikes towards the locked enemy
-  if n == 20010 or n == 3035 then                    -- the body fades, then the hero comes back
+  if n == 20010 or n == 3035 then                    -- the body fades, then the hero comes back; what is left of the gauge is kept
+    NF.leaving = true
     if since > (n == 3035 and 3.67 or 0.57) or env0(339, 0) == TRUE then beast_over() end
     return
   end
@@ -880,6 +885,7 @@ local function beast_update(n)
   if env0(200) == TRUE and not (JUMP[n] and since < 0.5) then play(7000); return end
   if (NF.beast or 0) <= NF.time and n ~= 20000 and not has(707120) then play(20010); return end
   if n == 3000 or n == 3010 then act0(2001, n == 3000 and 1.2 or 0.85) end
+  if n == 2100 and GetVariable("MoveSpeedLevel") > 1.1 then act0(2001, 1.3) end      -- sprint: Nightreign's beast only walks and runs, the button would do nothing
   if n == 0 or n == 2000 or n == 2100 then SetTurnSpeed(360) else act0(2027) end
   if beast_attack(n) then return end
   if not JUMP[n] and env0(1106, ACTION_ARM_CHANGE_STYLE) == TRUE then
@@ -899,13 +905,16 @@ for _, n in ipairs({0, 2000, 2010, 2100, 2110, 3000, 3001, 3002, 3003, 3005, 300
   ER["NfBeast" .. n .. "_onUpdate"] = function() beast_update(n) end
 end
 function DemonBeastIdle_onUpdate() ExecEventAllBody("W_Idle") end
+local WILD = 15                                       -- seconds in this form; the gauge drains over that time, and leaving early keeps the rest
 function NF.beast_watch()
   if NF.beast_at then
     if IsNodeActive("DemonBeastStart_CMSG") ~= TRUE and NF.time - NF.beast_at > 0.3 then NF.beast_at = nil             -- interrupted
     elseif NF.time - NF.beast_at > 0.65 then                                   -- the beast appears in the middle of the roar
-      NF.beast_at = nil; NF.beast = NF.time + 25; NF.beast_seen = NF.time; give(BEAST); give(BASE + 371); play(20000)
+      NF.beast_at, NF.leaving = nil, nil; NF.beast = NF.time + WILD; NF.beast_seen = NF.time; give(BEAST); give(BASE + 371); play(20000)
     end
   elseif NF.beast then
+    if NF.leaving then NF.beast = NF.beast + (NF.dt or 0) end
+    NF.gauge = 100 * math.max(0, math.min(1, (NF.beast - NF.time) / WILD))
     if env0(1000) <= 1 or not has(BEAST) and NF.pose ~= 20000 then beast_over()      -- no health left: the hero takes their form back
     elseif NF.time - NF.beast_seen > 0.3 and (IsNodeActive("Idle_CMSG") == TRUE or GetVariable("LocomotionState") == 1) then play(0) end
   elseif has(BEAST) then give(BASE + 204) end

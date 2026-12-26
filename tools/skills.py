@@ -108,6 +108,7 @@ def main():
     t, n = convert_tae(bytes(t.d), version, kinds, None, beast); dropped += n
     for anim in t.anims:
         assert t.source(anim) == (0, None); beast.dress(t, anim)
+    for anim in (6110, 6120, 6130): t.add(anim, 0.0, 0.55, 0, struct.pack("<iiiI", 27, 0, -1, 6))        # jumps: gravity suspended until the top (5 m)
     tables[sg.BEAST] = t; assert f"a{sg.BEAST}.tae" not in known
     files.append([base + sg.BEAST, f"{folder}\\a{sg.BEAST}.tae", bytes(t.d)])
     port.hero = 6                                  # the Revenant's claws: visual effects of each hand

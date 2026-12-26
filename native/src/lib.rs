@@ -798,7 +798,7 @@ unsafe fn install(dir: PathBuf) {
         rescue::HOSTILE.store(target(p.add(7)), Relaxed); report += &format!("downed allies aimed at: {}\n", divert(p.add(6), &leap(rescue::aimed as *const () as usize)))
     }
     if let Some(p) = tongue { VOICE.store(p as usize, Relaxed); report += &format!("voice tables: {}\n", swap(base, p as usize, voice as *const () as usize)) }
-    if let (Some(p), Some(then), true) = (hello, body, VALUES[15].load(Relaxed) != 0 && !welcome::seen()) { report += &format!("welcome message: {}\n", welcome::install(p, target(then.add(14)), &code)) }
+    if let (Some(p), Some(then)) = (hello, body) { report += &format!("title step: {}\n", welcome::install(VALUES[15].load(Relaxed) != 0 && !welcome::seen(), p, target(then.add(14)), &code)) }
     report += &creation::install(base, body.map(|p| p.add(13)));
     if let Some(p) = own { report += &format!("look tables: {}\n", dress(base, p as usize - 5)) }
     if let (Some(setup), Some(argument)) = (setup, argument) {
