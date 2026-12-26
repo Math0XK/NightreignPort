@@ -88,7 +88,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Coups critiques** : un ennemi pris dans un coup critique encaisse aussi les coups des autres ; aucun ultime n'est perdu sur lui.
 - **Lancer un ultime rend invulnérable le temps du geste**, comme dans Nightreign.
 - **Tenues** : celle d'un héros protège mieux à mesure qu'il monte de niveau : 2 % de dégâts en moins tous les 12 niveaux, 20 % au plus.
-- **Repos rapide** (désactivé par défaut, `quick_rest = yes`) : s'approcher d'un site de grâce découvert soigne le personnage et remplit
+- **Repos rapide** (activé par défaut, `quick_rest = no` le désactive) : s'approcher d'un site de grâce découvert soigne le personnage et remplit
   ses fioles, sans s'asseoir, tant qu'aucun ennemi n'est à moins de 15 mètres. Les ennemis tués ne reviennent pas. S'asseoir reste le repos
   long, qui les ramène.
 - **Sorts** : un bâton ou un sceau porte ses deux sorts, comme dans Nightreign : attaque légère pour le premier, lourde pour le second. Rien à
@@ -102,7 +102,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
 `unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`,
 `carried_spells`, `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
-Chacun choisit les trois derniers : `nightreign_title_music = yes` joue la musique de Nightreign à l'écran titre et y ajoute sa fumée bleue,
+Chacun choisit les trois derniers : `nightreign_title_music = no` remet l'écran titre d'Elden Ring, sans la musique ni la fumée bleue de Nightreign,
 `welcome_message = no` masque le message de bienvenue du premier démarrage, et `check_updates = no` arrête la recherche de nouvelles versions du mod.
 
 | Personnage | Compétence | Ultime | Passif |

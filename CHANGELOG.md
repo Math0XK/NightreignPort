@@ -19,6 +19,7 @@ The installer must be run again: it takes a few minutes more, and 20 GB of free 
   `check_updates = no` stops looking for new versions.
 
 ### Changed
+- `quick_rest` and `nightreign_title_music` are now on by default.
 - Wylder: jumping out of the Claw Shot now leaves the ground and carries him forward, as in Nightreign, 5 to 9 metres depending on his speed.
 - Reviving an ally: the gauge goes down when the blow lands, not when the move starts. The instant is read in each attack's animation; an arrow
   or a spell counts when it reaches the ally. Drawing a bow no longer counts as a shot.

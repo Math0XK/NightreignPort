@@ -293,13 +293,13 @@ Elles se règlent dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le j
 
 | Réglage | Effet |
 |---|---|
-| `quick_rest = yes` | s'approcher d'un site de grâce découvert soigne et remplit les fioles (désactivé d'origine) |
+| `quick_rest = no` | s'approcher d'un site de grâce découvert ne soigne plus et ne remplit plus les fioles : il faut s'asseoir |
 | `fall_damage = yes` | les chutes blessent et tuent, comme dans Elden Ring (sans danger d'origine, comme dans Nightreign) |
 | `grail_relic_slots` | nombre d'emplacements de reliques que donne le Graal, de 1 à 3. 0 : pas d'emplacements, les reliques se portent comme des talismans |
 | `carried_spells = no` | les bâtons et sceaux n'apportent plus leurs deux sorts : ils s'achètent et se mémorisent, comme dans Elden Ring |
 | `nightreign_boss_scaling = no` | en coop, les boss ne suivent que le réglage de Seamless Co-op, même là où celui de Nightreign est plus dur |
 | `relics = no` | les reliques restent en vente mais n'ont plus d'effet |
-| `nightreign_title_music = yes` | la musique et la fumée bleue de Nightreign à l'écran titre (désactivée d'origine ; chacun choisit) |
+| `nightreign_title_music = no` | l'écran titre d'Elden Ring, sans la musique ni la fumée bleue de Nightreign (chacun choisit) |
 | `welcome_message = no` | pas de message de bienvenue au premier démarrage (chacun choisit). Pour le revoir, supprimer `natives/Nightfarer/welcome.seen` |
 | `check_updates = no` | `2-play.bat` ne cherche plus les nouvelles versions du mod (chacun choisit) |
 
