@@ -6,5 +6,4 @@
 
 # Left out of the ZIP given to players
 /.github export-ignore
-/docs/publishing export-ignore
 /docs/images export-ignore
