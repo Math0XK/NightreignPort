@@ -169,14 +169,22 @@ unsafe extern "system" fn voice(chr: *mut u8) -> u8 {
 unsafe fn dress(base: *mut u8, own: usize) -> usize { LOOK.store(own, Relaxed); swap(base, own, look as *const () as usize) }
 
 /// The spirit the hero called, once its body is there.
-unsafe fn ghost() -> Option<*mut u8> {
+unsafe fn ghost() -> Option<*mut u8> { family(true) }
+/// Without a stake nearby, the game sends every spirit away: ten seconds later, it is gone. `m`: the game's spirit manager.
+/// The Revenant's family follows her everywhere; ordinary ashes keep the game's rule.
+static AWAY: AtomicUsize = AtomicUsize::new(0);
+unsafe extern "system" fn stray(m: *mut u8) {
+    if family(false).is_none() { std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8)>(AWAY.load(Relaxed))(m) }
+}
+/// The family member present; `whole`: only once its body is there.
+unsafe fn family(whole: bool) -> Option<*mut u8> {
     if ACTIVE.load(Relaxed) == 0 || player().is_none() { return None }
     let ptr = |a: *mut u8| { let p = *(a as *const *mut u8); (!p.is_null()).then_some(p) };
     let m = ptr((*(WORLD.load(Relaxed) as *const *mut u8)).add(PLAYER.load(Relaxed) + 0x30))?; let head = ptr(m.add(0x78))?; let group = ptr(head.add(8))?; if group == head { return None }
     let list = ptr(group.add(0x30))?; let mut x = ptr(list)?;
     for _ in 0..16 {
         if x == list { break }
-        if let Some(c) = ptr(x.add(0x10)) { if FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) { ptr(ptr(c.add(0x190))?)?; return Some(c) } }
+        if let Some(c) = ptr(x.add(0x10)) { if FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) { if whole { ptr(ptr(c.add(0x190))?)?; } return Some(c) } }
         x = ptr(x)?;
     }
     None
@@ -770,6 +778,10 @@ unsafe fn install(dir: PathBuf) {
     // the function that tells whether a spirit can be called: it asks if there is already one, then looks at the player's state
     if let Some(p) = seek("player", "E8 ?? ?? ?? ?? 84 C0 75 0B 83 7B 20 00 7D 05 40 32 FF EB 03 40 B7 01 48 8B 05 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 80") {
         ACTIVE.store(target(p.add(1)), Relaxed); WORLD.store(target(p.add(26)), Relaxed); PLAYER.store((p.add(84) as *const u32).read_unaligned() as usize, Relaxed);
+    }
+    // "no stake in reach": the call that sends the spirits away
+    if let Some(p) = seek("no stake", "41 80 BF B7 00 00 00 00 75 ?? 41 80 BF B5 00 00 00 00 75 08 49 8B CF E8") {
+        AWAY.store(target(p.add(24)), Relaxed); report += &format!("the family stays: {}\n", divert(p.add(23), &leap(stray as *const () as usize)));
     }
     #[cfg(feature = "trial")]
     { report += &trial::install(&code); let ok = pad::intercept(base, |p| { let mut old = 0; VirtualProtect(p, 8, 4, &mut old); }); report += &format!("simulated controller: {ok}\n"); }
