@@ -21,6 +21,8 @@ CELL = 1024, 1312
 
 ICONS = "SB_Icon_NR"
 STATUS = "SB_Status_NR"
+# icons that the effects brought from Nightreign show under the gauges: without them, the game draws a green square
+STATES = (20013, 20497, *range(20504, 20513), *range(20980, 20986))
 WEAPON_ICONS = (10102, 12021, 10697, 12109, 11048, 10017, 10896, 10813, 11220, 10329, 10167, 10415)
 ITEM_ICONS = (*WEAPON_ICONS, *relics.ICONS, relics.VESSEL_ICON)
 LOOKS = [(n, kind) for n in range(1, COUNT + 1) for kind in (0, *outfits.KINDS)]         # the heroes' outfits: portrait and full-length image
@@ -42,15 +44,15 @@ def icons(nr, undo, kind="ItemIcon", wanted=None):
     return out
 
 def status_icons(nr, undo):
-    """Skills (bright and greyed), ultimate arts and absorbed elements, at the size of Elden Ring's status icons."""
+    """Skills (bright and greyed), ultimate arts, absorbed elements and states of the heroes, at the size of Elden Ring's status icons."""
     skill, ult, element = 41150, 41200, 41221
-    src = icons(nr, undo, "MenuIcon", [*range(skill, skill + 10), *range(ult, ult + 10), *range(element, element + 4)])
+    src = icons(nr, undo, "MenuIcon", [*range(skill, skill + 10), *range(ult, ult + 10), *range(element, element + 4)]) | icons(nr, undo, "StatusIcon", STATES)
     src = {k: v.resize((40, 40), Image.LANCZOS) for k, v in src.items()}
     def grey(v):
         r, g, b, alpha = v.split(); l = Image.merge("RGB", (r, g, b)).convert("L").point(lambda x: x * 45 // 100)
         return Image.merge("RGBA", (l, l, l, alpha))
     out = {SKILL_ICON + 1 + k: src[skill + k] for k in range(10)} | {WAIT_ICON + 1 + k: grey(src[skill + k]) for k in range(10)}
-    return out | {ULT_ICON + 1 + k: src[ult + k] for k in range(10)} | {n: src[element + k] for k, n in enumerate(ELEMENT_ICONS)}
+    return out | {ULT_ICON + 1 + k: src[ult + k] for k in range(10)} | {n: src[element + k] for k, n in enumerate(ELEMENT_ICONS)} | {n: src[n] for n in STATES}
 
 def archive(path):
     """Index of a tpfbhd archive: (header, [[name, size, position], ...])."""

@@ -145,6 +145,8 @@ pub fn simulate(bits: i32) -> i32 { FAKE.store(bits, Relaxed); REAL.load(Relaxed
 unsafe extern "system" fn feed(port: u32, out: *mut Pad) -> u32 {
     static PACKET: AtomicI32 = AtomicI32::new(1);
     let r = std::mem::transmute::<usize, Read>(REAL.load(Relaxed))(port, out);
+    // before a game is loaded there is no script to press the buttons: they are read in a file next to the DLL
+    if let Some(bits) = crate::DIR.lock().ok().and_then(|d| d.clone()).and_then(|d| std::fs::read_to_string(d.join("pad.txt")).ok()).and_then(|t| t.trim().parse().ok()) { FAKE.store(bits, Relaxed) }
     if port != 0 || FAKE.load(Relaxed) == 0 { return r }
     if r != 0 { *out = Pad::default() }
     *out = simulated(*out); (*out).packet = (*out).packet.wrapping_add(PACKET.fetch_add(1, Relaxed) as u32); 0

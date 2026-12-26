@@ -119,6 +119,8 @@ SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 10
 GLOW = 8883011, 8883012, 8883013          # shine of a fully drawn bow; brought by skilldata.Port.arrows
 SAFE = 2400          # state (stateInfo) the script gives the hero if the ultimate_invincibility option is on; free in both games
 
+STEPS = {100001000: 1001, 100002000: 2001, 100003000: 3001, 100003100: 3101}        # walk, run, landing and dodge
+
 def convert_tae(raw, version, kinds, effects, port=None):
     """Events Elden Ring can read: the ones it does not know are removed (controller vibrations, relic
     passives, projectiles and effects whose data does not exist). `port` (skilldata.Port) brings that data."""
@@ -131,6 +133,9 @@ def convert_tae(raw, version, kinds, effects, port=None):
             # weapon the attack comes from: 3 and 4 ("hero's weapon") only exist in Nightreign, the hit would be bare-handed
             elif kind in SOURCE and t.d[p + SOURCE[kind]] in (3, 4): t.d[p + SOURCE[kind]] = 0
             if kind not in kinds: continue
+            # footsteps: same moments, other numbers (measured on the moves both games share)
+            if kind == 129 and struct.unpack_from("<i", t.d, p)[0] == 15 and struct.unpack_from("<i", t.d, p + 4)[0] in STEPS:
+                struct.pack_into("<2i", t.d, p, 8, STEPS[struct.unpack_from("<i", t.d, p + 4)[0]])
             # invulnerable while the move lasts: the flag of Nightreign's ultimate arts becomes that of dodges, under a condition
             if kind == 0 and struct.unpack_from("<i", t.d, p)[0] == 146: struct.pack_into("<i", t.d, p, 8); struct.pack_into("<I", t.d, p + 12, SAFE << 16 | 6)
             if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] in SHARED:
