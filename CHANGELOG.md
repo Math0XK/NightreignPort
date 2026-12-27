@@ -2,6 +2,12 @@
 
 In co-op, every player must have the same version.
 
+## 0.3.2 (test version, not released)
+### Fixed
+- Revenant: in co-op, Necromancy raises the enemy itself, as it does alone, instead of calling a spectre that struck once and vanished. An enemy she or
+  her spirits wounded can rise whoever finishes it, and every player sees it. Tried alone with a stand-in for an ally: **still to be
+  confirmed in a real co-op session**. Every player needs this version. The installer must be run again.
+
 ## 0.3.1 (pre-release, 2026-12-27)
 **Pre-release: played solo; what concerns allies is still to be confirmed in co-op.** The installer must be run again.
 

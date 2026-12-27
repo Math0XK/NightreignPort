@@ -192,9 +192,10 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 - Where to find relics and what they cost were chosen for balance.
 - Some features have not been tested with Seamless Co-op yet.
 - An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does.
-- In co-op, two effects are simplified, because an extra character cannot be shown on every computer: Necromancy calls a spectre instead of
-  raising the enemy itself, and Restage has no phantom (its damage is the same). Even alone, humans (the enemies that wear armor sets) have
-  none, and at most three enemies of the same kind.
+- In co-op, Restage has no phantom (its damage is the same). Even alone, humans (the enemies that wear armor sets) have none, and at most three
+  enemies of the same kind.
+- Necromancy raises neither bosses nor humans, and three enemies at most at once. In co-op, each computer moves the risen enemy by itself: players may
+  not see it at quite the same place, and only the one on the Revenant's computer deals damage.
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's
   could not be found in its data.
 - A few visual effects need shaders that Elden Ring does not have (s82040, s82045, s83220, s83250, s84150) and may be missing.

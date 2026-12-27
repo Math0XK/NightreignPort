@@ -2,7 +2,7 @@
 //!
 //! In co-op, an effect that one player's script gives to others never reaches them: only their moves, position and health
 //! cross the network. So each computer watches the other heroes by itself: who is standing, who revives whom by hitting, who casts an
-//! ultimate art. Nothing is sent, and everyone reaches the same conclusions with the same version of the mod.
+//! ultimate art. Nothing is sent, but for a few effects a hero puts on for the others to see (rescue.rs, risen.rs), and everyone reaches the same conclusions with the same version of the mod.
 use super::*;
 use std::sync::atomic::AtomicUsize;
 
@@ -121,6 +121,10 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
                 all.sort_by(|a, b| far(*a).total_cmp(&far(*b))); FAKE.store(all.first().map_or(0, |c| *c as usize), Relaxed); all.len() as i32 }
         #[cfg(feature = "trial")]
         96 => { bosses::pretend(_x); 1 }                                                  // pretend to be that many players
+        #[cfg(feature = "trial")]
+        92 => { let f = FAKE.load(Relaxed) as *mut u8; if crowd().contains(&f) { powers::affect(f, 9_700_000 + _x); 1 } else { 0 } }       // the stand-in wears an effect
+        #[cfg(feature = "trial")]
+        90 => { risen::SURE.store(_x, Relaxed); 1 }                                                      // Necromancy: at least this chance
         #[cfg(feature = "trial")]
         93 => { WAY.store(_x, Relaxed); 1 }
         #[cfg(feature = "trial")]
@@ -336,6 +340,7 @@ pub unsafe fn mark(c: *mut u8) -> u64 { (c.add(8) as *const u64).read_unaligned(
 static STRUCK: Mutex<Vec<(usize, i32)>> = Mutex::new(vec![]);
 pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
     if !part.is_null() && !from.is_null() { powers::met(*(part.add(8) as *const *mut u8), from) }
+    if !hit.is_null() && risen::harmless(from) { (hit.add(0x228) as *mut i32).write_unaligned(0); return }        // an ally's risen enemy: it strikes on their computer
     if part.is_null() || from.is_null() || hit.is_null() || player() != Some(from) && ghost() != Some(from) { return }
     let lost = (hit.add(0x228) as *const i32).read_unaligned(); if lost <= 0 { return }
     if let Ok(mut s) = STRUCK.lock() { if s.len() < 64 { s.push((*(part.add(8) as *const usize), lost)) } }
@@ -354,7 +359,7 @@ unsafe fn remember() {
         let mine: i32 = struck.iter().filter(|(who, _)| *who == c as usize).map(|(_, lost)| *lost).sum();
         if mine > 0 && was > 0 { DEALT.fetch_add((mine.min(was) as f32 * 300.0 / (100 + 4 * level) as f32).min(1500.0) as i32 + if *h <= 0 { 500 } else { 0 }, Relaxed); }
         if mine > 0 && was > 0 { if let Some(me) = player() { powers::struck(me, c) } }
-        let mine = mine > 0 || past.mine; if *h <= 0 { if was > 0 { bosses::fell(c); if mine { risen::slain(c) } } continue }
+        let mine = mine > 0 || past.mine; if *h <= 0 { if was > 0 { bosses::fell(c); risen::slain(c, mine); } continue }
         now.insert(c as usize, Past { mine, life: *h, poise, build, hurts: past.hurts });
     }
     *all = Some(now)

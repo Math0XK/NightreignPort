@@ -849,7 +849,7 @@ local each = {
       NF.calling = nil
       if NF.spirit and IsNodeActive("NecromanceSummonReturn_CMSG00") == TRUE then give(270000 + 1000 * NF.spirit); NF.spirit = nil end
     end
-    if env0(9550, 35) ~= 1 and has(BASE + 361) then  -- Necromancy: a killed enemy sometimes rises; with several players, or without the DLL, a specter replaces it
+    if env0(9550, 35) ~= 1 and (NF.mine or not dll) and has(BASE + 361) then  -- Necromancy: a wounded enemy sometimes rises when it dies (native/src/risen.rs); without the DLL, a specter replaces it
       if not NF.killed then NF.killed = true; if math.random(100) <= 35 then give(BASE + 524) end end
     else NF.killed = nil end
   end,

@@ -13,6 +13,11 @@ pub unsafe fn affect(c: *mut u8, id: i32) {
     let f = GIVE.load(Relaxed); if f == 0 || worn(c, |e| e == id).is_some() { return }
     std::mem::transmute::<usize, unsafe extern "C" fn(*mut u8, i32, bool) -> usize>(f)(c, id, true);
 }
+/// The same, for this computer's hero, and the other computers are told.
+pub unsafe fn tell(me: *mut u8, id: i32) {
+    let f = GIVE.load(Relaxed); if f == 0 || worn(me, |e| e == id).is_some() { return }
+    std::mem::transmute::<usize, unsafe extern "C" fn(*mut u8, i32, bool) -> usize>(f)(me, id, false);
+}
 pub unsafe fn cure(c: *mut u8, id: i32) { relics::remove(c, id); }
 unsafe fn heal(c: *mut u8, percent: i32) { if let Some(h) = vitality(c) { let full = *h.add(1); if *h > 0 { *h = (*h + (full * percent / 100).max(1)).min(full) } } }
 
