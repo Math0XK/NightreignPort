@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.1 by Math0XK". *(checked)*
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.2 by Math0XK".
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
@@ -90,6 +90,7 @@ Particular points:
 - [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.
 - [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.
+- [ ] G8b. Necromancy: an enemy she or her spirit wounded sometimes rises (35%), whoever kills it. The others see it rise too, ghostly; it hurts enemies, and it leaves within a minute everywhere.
 - [ ] G9. An ally standing where the Raider's stela rises is lifted with it, and never caught inside. *(checked with a character of the game)*
 - [ ] G10. An ally's ultimate damages a boss during another player's critical hit.
 - [ ] G11. Two hours of play together, boss included, without a crash or a disconnection.
