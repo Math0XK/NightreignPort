@@ -12,7 +12,7 @@ use std::time::Duration;
 
 const MAKER: usize = 0x150;                                   // after the player, in the list of characters
 const NURSERY: usize = 0x1E508 - 0x10FE8;                     // group of the characters born this way
-const SWITCHES: usize = 0x538;                                // character switches: 0x8 no hit reaches it, 0x100 frozen (disabling it entirely, 0x1000, reloads its script at every return)
+pub const SWITCHES: usize = 0x538;                                // character switches: 0x8 no hit reaches it, 0x100 frozen (disabling it entirely, 0x1000, reloads its script at every return)
 const OPACITY: usize = 0x24C;                                 // then its change per second
 const REQUEST: usize = 0x18;                                  // move requested from the events module
 const MEMORY: f32 = 3.0;

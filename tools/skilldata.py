@@ -287,6 +287,7 @@ class Port:
         struct.pack_into("<f", r, 132, 20 + 6 * 5); struct.pack_into("<f", r, 432, 0)
         for falls in (1, 2, 3):                                        # a downed hero tells the other computers what is left to strike (native/src/rescue.rs)
             for need in range(1, 3 * falls + 1): self.mark(700 + 10 * falls + need, 1.0)
+        for k in range(48): self.mark(800 + k, 1.0)                    # the Revenant tells the other computers which enemy she raises (native/src/risen.rs)
         self.mark(680, 0.1); self.er["SpEffectParam"].rows[BASE + 680][364] = 6
         looks = self.er["SpEffectVfxParam"].rows; r = looks[BASE + 681] = bytearray(self.nr["SpEffectVfxParam"].rows[503803])     # hit replayed by the Duchess
         self.effect_file(get(r, 0)); r[150:156] = looks[0][150:156]; self.mark(681, 0.5, i368=BASE + 681)
