@@ -8,6 +8,8 @@ In co-op, every player must have the same version.
 - Scholar: Nightreign's feint. Dodging during a light thrust with his rapier steps back without being hit, and a light attack then strikes twice.
 
 ### Changed
+- Climbing: ledges are found from as far as in Nightreign (up to 1.3 m ahead), under a ceiling, under a wall that goes on higher, and when they
+  are not perfectly straight.
 - Reviving follows Nightreign's own numbers: 40, 90 then 240 points to strike off, each weapon and attack worth what it is there, a refill of 5, 10 then 15 %
   a second after 3.5 seconds, and 15 seconds to be saved instead of 45. An ultimate art no longer revives whatever the fall, except the Guardian's. Three
   minutes on their feet forgive a hero one fall.

@@ -481,20 +481,21 @@ unsafe fn ledge() -> i32 {
     if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 { return 0 }
     let Some((V4([x, y, z, _]), dx, dz)) = stance() else { return 0 };
     let front = [dx, 0.0, dz];
-    // the wall: first contact among four heights
-    let Some(near) = [0.3, 0.75, 1.2, 1.65].iter().filter_map(|h| reach([x, y + h, z], front, 0.05, 0.75)).reduce(f32::min) else { return 0 };
-    if hit([x, y + 1.0, z], [0.0, REACH + 0.4, 0.0]) { return 0 }                           // a ceiling
-    let over = near + 0.25; let above = [x + dx * over, y + REACH, z + dz * over];
-    if hit([x, y + REACH, z], [dx * over, 0.0, dz * over]) { return 0 }                     // the wall goes on
-    let Some(down) = reach(above, [0.0, -1.0, 0.0], 0.02, REACH - 0.3) else { return 0 };
-    let h = REACH - down;
+    // the wall: first contact among four heights. As in Nightreign, the top of the ledge is sought from 0.5 to 1.3 m ahead
+    let Some(near) = [0.3, 0.75, 1.2, 1.65].iter().filter_map(|h| reach([x, y + h, z], front, 0.05, 1.05)).reduce(f32::min) else { return 0 };
+    let roof = reach([x, y + 1.0, z], [0.0, 1.0, 0.0], 0.02, REACH - 0.9).map_or(REACH, |d| 0.9 + d);
+    // seen from above, from several heights: a wall or a ceiling may go on over a ledge one can stand on
+    let over = near + 0.25;
+    let Some((tall, down)) = [REACH, 2.0, 1.4].into_iter().filter(|t| *t <= roof && !hit([x, y + t, z], [dx * over, 0.0, dz * over]))
+        .find_map(|t| Some((t, reach([x + dx * over, y + t, z + dz * over], [0.0, -1.0, 0.0], 0.02, t - 0.3)?))) else { return 0 };
+    let above = [x + dx * over, y + tall, z + dz * over]; let h = tall - down;
     if hit([above[0], y + h + 0.1, above[2]], [0.0, 1.5, 0.0]) { return 0 }                // no room to stand there
     let edge = reach([x, y + h - 0.12, z], front, 0.02, over + 0.3).unwrap_or(near);
     let Some(kind) = (0..3).rev().find(|k| h >= CLIMBS[*k].0) else { return 0 };
     let back = edge - 0.45;
-    // a real ledge: as wide as the hero, roughly straight, with room to stand behind it, and nothing between it and the hero
-    let level = |side: f32, on: f32| reach([x + dx * on - dz * side, y + REACH, z + dz * on + dx * side], [0.0, -1.0, 0.0], 0.02, REACH - 0.1).is_some_and(|d| (REACH - d - h).abs() < 0.22);
-    if ![(-0.28, over), (0.28, over), (0.0, edge + 0.5)].iter().all(|(s, o)| level(*s, *o)) { return 0 }
+    // a real ledge: level behind its edge and on one side at least, with room to stand on it, and nothing between it and the hero
+    let level = |side: f32, on: f32| reach([x + dx * on - dz * side, y + tall, z + dz * on + dx * side], [0.0, -1.0, 0.0], 0.02, tall - 0.1).is_some_and(|d| (tall - d - h).abs() < 0.3);
+    if !level(0.0, edge + 0.5) || !(level(-0.28, over) || level(0.28, over)) { return 0 }
     if !allies::roomy([x + dx * (edge + 0.5), y + h, z + dz * (edge + 0.5)]) { return 0 }
     if hit([x + dx * back.max(0.0), y + 0.5, z + dz * back.max(0.0)], [0.0, h + 1.2, 0.0]) { return 0 }
     if [0.45, 1.3].iter().any(|t| hit([x + dx * back, y + h + t, z + dz * back], [dx * 1.2, 0.0, dz * 1.2])) { return 0 }
