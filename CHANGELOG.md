@@ -21,6 +21,11 @@ In co-op, every player must have the same version.
 - No ring around the near-death gauge during a boss fight, since there is no time limit then.
 
 ### Fixed
+- Falling into a deadly pit that has a floor kills the hero, instead of leaving them stuck there with a frozen camera. A few catacombs, whose maps
+  are made differently, are not covered.
+- Merchants sell one Grail of the Nightfarers and one of each relic per player. What the hero owns, carried or in the chest, leaves the stalls.
+- Scholar: linked enemies share 20 % of the damage dealt to the others, as in Nightreign, and no longer all of it.
+- Scholar: the symbol of Communion shows on large enemies too.
 - Revenant: in co-op, the enemies raised by Necromancy no longer stand idle nor jump from place to place. The computer of an ally closer to them
   could take them over, with its harmless copy; the Revenant's now always drives them. **Still to be confirmed in a real co-op session.**
 - Revenant: her claws reach as far as in Nightreign (1.5 m from the hand instead of 0.9 m, to which the thickness of the blow adds 0.4 m).
