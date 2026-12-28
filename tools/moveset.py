@@ -101,6 +101,22 @@ class Tae:
         groups = self.append(bytes(rows) + struct.pack("<4q", 1, member, info, 0))
         struct.pack_into("<2q", self.d, o, events, groups); struct.pack_into("<3i", self.d, o + 32, n + 1, ng + 1, nt + 2)
 
+    def add_many(self, anim, kind, rows):
+        """Adds several events of one kind at once, each alone in its group. rows: [(start, end, parameters)]"""
+        o = self.anims[anim]; first, groups, _ = struct.unpack_from("<3q", self.d, o); n, ng, nt = struct.unpack_from("<3i", self.d, o + 32)
+        old, table = bytes(self.d[first:first + 24 * n]), bytearray(self.d[groups:groups + 32 * ng]); heads, links = b"", b""
+        info = self.append(struct.pack("<2q", FAMILY.get(kind, kind), 0))
+        for start, end, params in rows:
+            times = self.append(struct.pack("<2f", start, end)); body = self.append(struct.pack("<iiq", kind, 0, len(self.d) + -len(self.d) % 16 + 16) + params)
+            heads += struct.pack("<3q", times, times + 4, body)
+        events = self.append(old + heads)
+        for g in range(ng):
+            count, list_, _, _ = struct.unpack_from("<4q", table, 32 * g)
+            members = struct.unpack_from(f"<{count}i", self.d, list_); struct.pack_into(f"<{count}i", self.d, list_, *(m - first + events for m in members))
+        for k in range(len(rows)): links += struct.pack("<4q", 1, self.append(struct.pack("<i", events + 24 * (n + k))), info, 0)
+        groups = self.append(bytes(table) + links)
+        struct.pack_into("<2q", self.d, o, events, groups); struct.pack_into("<3i", self.d, o + 32, n + len(rows), ng + len(rows), nt + 2 * len(rows))
+
     def redirect(self, move):
         """Follows the change of category in the references from one animation to another."""
         for anim, o in self.anims.items():
@@ -122,13 +138,26 @@ SAFE = 2400          # state (stateInfo) the script gives the hero if the ultima
 
 STEPS = {100001000: 1001, 100002000: 2001, 100003000: 3001, 100003100: 3101}        # walk, run, landing and dodge
 
+# How much of the hero's own standing posture shows during an animation: event 10150 of Nightreign (channel 1 body, 2 left leg, 3 right leg) becomes
+# the one that drives a variable of the graph in Elden Ring, on its three free variables, TimeActEditor_13 to 15 (read by nightfarer.lua)
+POSTURE, DRIVE, FREE = 10150, 605, 12
+
+def posture(t, anim):
+    """[(start, end, parameters of the Elden Ring event)]"""
+    out = []
+    for at, kind, p in t.events(anim):
+        if kind != POSTURE or t.d[p + 13] not in (1, 2, 3): continue
+        start, end = (struct.unpack_from("<f", t.d, q)[0] for q in struct.unpack_from("<2q", t.d, at))
+        out.append((start, end, struct.pack("<2i2f", 0, FREE + t.d[p + 13], *struct.unpack_from("<2f", t.d, p + 4))))
+    return out
+
 def convert_tae(raw, version, kinds, effects, port=None):
     """Events Elden Ring can read: the ones it does not know are removed (controller vibrations, relic
     passives, projectiles and effects whose data does not exist). `port` (skilldata.Port) brings that data."""
     t = Tae(raw); t.d[0x30:0x38] = version
     dropped = 0
     for anim in t.anims:
-        gone = set()
+        gone, poses = set(), posture(t, anim)
         for at, kind, p in t.events(anim):
             if kind not in kinds: gone.add(at)
             # weapon the attack comes from: 3 and 4 ("hero's weapon") only exist in Nightreign, the hit would be bare-handed
@@ -157,7 +186,8 @@ def convert_tae(raw, version, kinds, effects, port=None):
                 # arrow: same event as Elden Ring's bows; trajectory and power by skilldata.Port.arrows
                 struct.pack_into("<6i", t.d, p, BOW, 0, ARROW + struct.unpack_from("<i", t.d, p + 8)[0], 2, 0xFF0000, 0)
             elif kind == 2: gone.add(at)      # projectiles: all tied to Nightreign's relics and passives
-        t.remove(anim, gone); dropped += len(gone)
+        t.remove(anim, gone); dropped += len(gone) - len(poses)
+        if poses: t.add_many(anim, DRIVE, poses)
     return t, dropped
 
 # ---------------------------------------------------------------- behavior graph
@@ -240,6 +270,15 @@ def main():
         assert f"a{h}.tae" not in known and all(f[0] != fid for f in files), f"category {h} already taken"
         taes[h], n = convert_tae(d, version, kinds, effects); dropped += n
         files.append([fid, f"{folder}\\a{h}.tae", bytes(taes[h].d)])
+    # standing, moving and guarding, with any weapon (the attacks of Elden Ring's weapons stay as they are)
+    stood = 0
+    for n in sorted(set(known) & set(theirs)):
+        if not re.fullmatch(r"a\d+\.tae", n): continue
+        own, src_t = Tae(known[n]), Tae(theirs[n][2]); wanted = {x: posture(src_t, x) for x in own.anims if x in src_t.anims and (x < 30000 or 60000 <= x < 70000) and own.source(x)[0] == 0}
+        if not any(wanted.values()): continue
+        for x, rows in wanted.items():
+            if rows: own.add_many(x, DRIVE, rows); stood += 1
+        next(f for f in files if leaf(f[1]).lower() == n)[2] = known[n] = bytes(own.d)
     files.sort(key=lambda f: f[0])
     # an animation that reuses another must find it in Elden Ring or among the additions
     motions = {leaf(f[1])[:-4].lower() for n in Path(src / "er/chr").glob("c0000_*.dcx") for f in read_bnd(a.undcx(undo, n.read_bytes()))[1] if f[1].endswith(".hkx")}
@@ -277,6 +316,7 @@ def main():
         (mod / f"{n}.dcx").write_bytes(packed)
         return f"{n:22} {len(packed) / 1e6:6.1f} Mo"
     with ThreadPoolExecutor(4) as pool: print(*pool.map(save, names), sep="\n")
+    print(f"{stood} animations of Elden Ring carry the heroes' standing posture")
     print(f"{sum(map(len, added.values()))} animations declared in {len(added)} selectors; {count}; {dropped} events removed")
     print("chains without an equivalent in Elden Ring:", ", ".join(sorted({f"{n} ({i})" for n, i in missing})))
 

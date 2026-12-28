@@ -16,7 +16,8 @@ COMMON = {27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(2
 # movement specific to Nightreign, absent from Elden Ring: they keep their number (sprint, wall jump, climbing, downed hero)
 NATIVE = {20300, 20301, 20302, 20310, 20320, 20330, 22300, 26260, 202155, 202165, 202175, 202156, 202166, 202176, 202185, *range(202400, 202404), 202410, 202411, 202420,
           202450, 202460, 202470, 202471, 202480, 202481, 202490, 17302, 17022, 17032, 17342, 17013, 17023, 17033, 17043, *range(17350, 17354), 17360, 17370, 17430, 17440,
-          17460, 17470, 17600, 17650, 17651, 18300, 20500, 70020, 70021}
+          17460, 17470, 17600, 17650, 17651, 18300, 20500, 70020, 70021,
+          5, *range(99200, 99300, 10), 99350}        # standing posture of each hero, laid over the ordinary one
 # the Recluse's cocktails: casts a525-a538 -> 382-395, in the order of COCKTAILS (skilldata.py)
 CASTS = {525 + k: 382 + k for k in range(14)}
 CAST, STEPS = 45010, (40080, 40081, 40082, 40083)        # and the lightning steps of cocktail 8002
@@ -277,8 +278,8 @@ def graft(er_tag, nr_tag, known):
         report.append(f"{machine} : {len(names)}")
     # additive layers
     blend = lambda g: next(i for i in g.t.objects("hkbBlenderGenerator") if g.name(i) == "Master Blend")
-    children = [c for c in nr.t.pointers(nr.ptr(blend(nr), "children")) if any(v in BLENDS and f == "weight" for f, v in nr.bindings(c))]
-    assert len(children) == len(BLENDS)
+    children = [c for c in nr.t.pointers(nr.ptr(blend(nr), "children")) if any(v in BLENDS and f == "weight" for f, v in nr.bindings(c)) or nr.name(nr.ptr(c, "generator")) == "UniqueIdleBlend"]
+    assert len(children) == len(BLENDS) + 1
     t.extend(t.at(blend(er), er.offsets("hkbBlenderGenerator")["children"]), t.graft(nr.t, children, fix))
     dodges(t, er, nr, fix); sprint(t, er, nr, fix); parries(t, er, nr, fix); done = heavy(t, er, nr, fix); casts(t, er, fix)
     report += ["dodges, 14 cocktails, the beast", "heavy guard: " + ", ".join(done)]

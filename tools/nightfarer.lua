@@ -18,6 +18,7 @@ NR_DEFINE, NR_SCRIPT = nil, nil
 -- sprinting (fourth gait) only exists in these versions of shared functions: kept for part 3
 local pace = {}
 for _, k in ipairs({"SpeedUpdate", "ExecStop", "ExecDashTurn", "MoveStartonCancelTiming"}) do pace[k] = N[k] end
+local stance = N.Master_Layer_onGenerate                 -- places the feet of each hero's standing posture
 -- what both games define comes from Elden Ring; only what exists in Nightreign alone is kept
 N._G, N.setmetatable, N.global = nil, nil, nil
 local extra, common = {}, {}
@@ -973,6 +974,22 @@ for side, list in pairs({Right = {"Light1", "Light2", "Light3", "Light4", "Light
     end
   end
 end
+-- Standing posture of each hero: the animations say how much of it shows (TimeActEditor_13 to 15: body, left leg, right leg; moveset.py). The
+-- moves of Elden Ring's other weapons say nothing: the posture then fades instead of vanishing in one image
+local LIMBS = {PoseAnime_Addtive_UpperBody = "TimeActEditor_13", PoseAnime_Addtive_LeftLeg = "TimeActEditor_14", PoseAnime_Addtive_RightLeg = "TimeActEditor_15"}
+NF.pose = {}
+function NF.posture(h, dt)
+  for k, source in pairs(LIMBS) do
+    local goal, now = h > 0 and GetVariable(source) or 0, NF.pose[k] or 0
+    now = now < goal and math.min(goal, now + dt * 6) or math.max(goal, now - dt * 6)
+    NF.pose[k] = now; SetVariable(k, now)
+  end
+end
+local feet = Master_Layer_onGenerate
+function Master_Layer_onGenerate(...)
+  if NF.hero > 0 and (NF.pose.PoseAnime_Addtive_LeftLeg or 0) + (NF.pose.PoseAnime_Addtive_RightLeg or 0) > 0 then return stance(...) end
+  return feet(...)
+end
 -- his Single Shot does not empty the quiver
 for _, k in ipairs({"LongBowSnipeStart_onUpdate", "LongBowSnipeCancelEarly_onUpdate"}) do
   local old = ER[k]
@@ -1112,8 +1129,9 @@ function Update()
   if NF.mine then NF.sitting(); NF.spells(h) end
   -- quick rest: the DLL heals and refills the flasks near a discovered site of grace, with no enemy around; sitting down remains the long rest
   if NF.mine and on(REST) and NF.clock > (NF.sought or 0) then NF.sought = NF.clock + 0.25; if env0(9543) == 1 then NF.rested(); give(BASE + 675) end end
+  NF.posture(h, math.min(GetDeltaTime(), 0.25))
   if h == 0 then return end
-  SetVariable("IndexHero", h)
+  SetVariable("IndexHero", h); SetVariable("UniqueIdleBlend_Upperbody_ChangeIndex", 1)
   local dt = math.min(GetDeltaTime(), 0.25); NF.time = NF.time + dt; NF.dt = dt
   NF.life3, NF.life2, NF.life1 = NF.life2, NF.life1, env0(1000)
   if env0(1000) > 0 then
