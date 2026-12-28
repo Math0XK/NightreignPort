@@ -93,7 +93,9 @@ Points particuliers :
 - [ ] G2g. Un allié à terre se verrouille de loin à l'arc (environ 50 m), et les flèches le relèvent de là.
 - [ ] G2h. La jauge baisse quand le coup touche : essayer une dague, une arme colossale et un arc.
 - [ ] G2i. Laisser le temps s'écouler : le héros meurt une seule fois, sans être remis à terre avant de réapparaître.
-- [ ] G2j. Pendant un combat de boss, il n'y a ni limite de temps ni anneau autour de la jauge, pour le héros à terre comme pour ses alliés.
+- [ ] G2j. Pendant un combat de boss, il n'y a pas de limite de temps et l'anneau autour de la jauge reste vide, pour le héros à terre comme pour ses alliés.
+- [ ] G2l. La jauge a trois parts dès la première chute : une remplie, deux sombres.
+- [ ] G2m. Quand un héros tombe, les ennemis autour le laissent et s'en prennent à quelqu'un encore debout. Une fois relevé, il est de nouveau attaqué.
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.

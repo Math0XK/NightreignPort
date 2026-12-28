@@ -19,7 +19,8 @@ In co-op, every player must have the same version.
 - Executor: each parry with the cursed sword fills the ultimate gauge by 5 %, instead of 2 %.
 - Scholar: allies in Analyse's lens no longer slow the dials down, and a dial fills twice as fast while its bearer is attacking, as in Nightreign.
 - Undertaker: the ultimate art offered by an ally's lasts 3 seconds, instead of 4.
-- No ring around the near-death gauge during a boss fight, since there is no time limit then.
+- The ring around the near-death gauge stays empty during a boss fight, since there is no time limit then.
+- Enemies turn away from a downed hero, towards those still standing: they no longer see nor hear them. Not tried in game yet.
 
 ### Fixed
 - Falling into a deadly pit that has a floor kills the hero, instead of leaving them stuck there with a frozen camera. A few catacombs, whose maps
@@ -28,6 +29,7 @@ In co-op, every player must have the same version.
   as soon as it is bought.
 - Scholar: Communion has Nightreign's own shares. Linked enemies lose 20 % of the damage dealt to the others, and no longer all of it, and half of the stance
   damage. Each linked hero recovers 30 % of the damage, whoever hits, instead of a fixed amount for the one who does.
+- The near-death gauge always shows its three parts, the unused ones dark, as in Nightreign. Not tried in game yet.
 - Scholar: the symbol of Communion shows on large enemies too.
 - Revenant: her claws reach as far as in Nightreign (1.5 m from the hand instead of 0.9 m, to which the thickness of the blow adds 0.4 m).
 - Revenant: Sebastian no longer jumps to a downed hero. He stays where he was called, and only revives those within his reach.

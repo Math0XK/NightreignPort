@@ -194,15 +194,15 @@ impl Pen<'_> {
             match seen.get(k) { Some((x, y)) => { self.place(&own, (x - 24.0, y - 24.0)); self.visible(&own, true) } None => { self.memory.values.remove(&format!("v{own}")); self.visible(&own, false) } }
         }
     }
-    /// Gauge of a downed hero: one sector per fall, larger each time, and a ring that shrinks with the time left (`left`,
+    /// Gauge of a downed hero: three dark sectors, one filled per fall, larger each time, and a ring that shrinks with the time left (`left`,
     /// thousandths; above 1000 there is no limit, during a boss fight, and no ring).
     /// Its parts are told their state every time: shown again, their content is created anew, and left alone it plays all its frames in a loop.
-    unsafe fn rescue(&mut self, own: &str, falls: i32, need: i32, left: i32) {
+    unsafe fn rescue(&mut self, own: &str, need: i32, left: i32) {
         let inside = format!("{own}/"); self.memory.values.retain(|k, _| !k.contains(&inside));
         self.visible(&format!("{own}/_/State_1"), false); let ring = format!("{own}/_/State_0/CircleGauge"); self.visible(&ring, left <= 1000); if left <= 1000 { self.frame(&ring, 1 + 1999 * left.max(0) / 1000) }
         for k in 0..3 {
             let own = format!("{own}/RescuePointGauge"); let (from, to) = (rescue::TOTAL[k as usize], rescue::TOTAL[k as usize + 1]); let part = ((need as f32 - from) / (to - from)).clamp(0.0, 1.0);
-            self.visible(&format!("{own}/Base_{k}"), falls > k); self.visible(&format!("{own}/Item_{k}"), part > 0.0); self.frame(&format!("{own}/Item_{k}/Current"), 1 + (99.0 * part) as i32);
+            self.visible(&format!("{own}/Base_{k}"), true); self.visible(&format!("{own}/Item_{k}"), part > 0.0); self.frame(&format!("{own}/Item_{k}/Current"), 1 + (99.0 * part) as i32);
         }
     }
     /// The same above each downed ally, kept within the screen: everyone knows whom to help, and how much is left.
@@ -210,11 +210,11 @@ impl Pen<'_> {
         let seen = if shown { rescue::shown() } else { vec![] };
         for k in 0..ALLIES {
             let own = format!("NF/Ally_{k}"); let spot = seen.get(k).and_then(|a| Some((a, aim([a.1[0], a.1[1] + 1.4, a.1[2]])?)));
-            let Some((&(_, _, falls, need, left), (x, y))) = spot else {
+            let Some((&(_, _, _, need, left), (x, y))) = spot else {
                 // in the file it is visible, in the corner of the screen: hidden every time, should the display have been created anew
                 self.memory.values.remove(&format!("v{own}")); self.visible(&own, false); continue
             };
-            self.visible(&own, true); self.place(&own, (x.clamp(80.0, 1840.0) - 40.0, y.clamp(90.0, 940.0) - 40.0)); self.rescue(&own, falls, need, (1000.0 * left) as i32);
+            self.visible(&own, true); self.place(&own, (x.clamp(80.0, 1840.0) - 40.0, y.clamp(90.0, 940.0) - 40.0)); self.rescue(&own, need, (1000.0 * left) as i32);
         }
     }
     /// Text `id` in the game's language, stored by classes.py with the names of the ashes. Key codes become images in it.
@@ -292,7 +292,7 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
         p.visible("NF/Stance/Unsummon", get(8) != 0); p.text("NF/Stance/Unsummon/KeyGuide/Text", 274003);
     }
     if get(13) != 0 {
-        p.rescue("NF/Rescue", get(17), get(13), get(14));
+        p.rescue("NF/Rescue", get(13), get(14));
     }
 }
 
