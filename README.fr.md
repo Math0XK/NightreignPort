@@ -253,8 +253,8 @@ beaucoup. Ne partagez jamais `ersc_settings.ini` : il contient votre mot de pass
 - **Nouvelles versions** : elles sortent sur [GitHub](https://github.com/Math0XK/NightreignPort/releases). Le lanceur avertit quand Steam a mis Elden Ring à jour
   et que le mod n'est pas encore fait pour cette version.
 - **Recherche des nouvelles versions** (désactivée par défaut) : elle s'active dans la page « Réglages » de la fenêtre. La fenêtre et `2-play.bat` demandent alors à GitHub
-  la liste des versions, et préviennent si la vôtre est ancienne. Rien sur vous n'est envoyé, rien n'est téléchargé ni installé. Option désactivée, le mod
-  ne va jamais sur internet. La version de Nexus Mods n'a pas du tout cette option.
+  la liste des versions, et préviennent si la vôtre est ancienne. Rien n'est téléchargé ni installé, et aucune information personnelle n'est envoyée ; comme
+  tout site, GitHub voit votre adresse IP. Option désactivée, le mod ne va sur internet que si vous cliquez sur *Rechercher maintenant* dans la page « Jouer ». La version de Nexus Mods n'a pas du tout cette option.
 - **Mettre à jour** : fermer le jeu, extraire la nouvelle version par-dessus l'ancienne, puis ouvrir `NightreignPort.exe` et fabriquer le mod à nouveau (ou relancer les scripts). En coop, tout le monde
   met à jour en même temps. Les réglages reviennent à leurs valeurs d'origine ; `natives/SeamlessCoop` est gardé.
 - **Désinstaller** : supprimer le dossier du mod. Les dossiers des jeux n'ont jamais été modifiés. Les sauvegardes restent dans

@@ -249,7 +249,8 @@ Never share `ersc_settings.ini`: it contains your co-op password.
 - **New versions**: they come out on [GitHub](https://github.com/Math0XK/NightreignPort/releases). The launcher warns you when Steam updated Elden Ring and the mod
   is not made for that version yet.
 - **Looking for new versions** (off by default): turn it on in the "Settings" page of the window. The window and `2-play.bat` then ask GitHub for the list of versions, and
-  tell you if yours is old. Nothing about you is sent, and nothing is downloaded or installed. With the option off, the mod never goes online.
+  tell you if yours is old. Nothing is downloaded or installed, and no personal information is sent; as with any website,
+  GitHub sees your IP address. With the option off, the mod only goes online if you click *Check now* in the "Play" page.
   The Nexus Mods version does not have this option at all.
 - **Update**: close the game, extract the new version over the old one, then open `NightreignPort.exe` and build the mod again (or run the scripts again). In co-op, everyone updates together.
   The settings go back to their default values; `natives/SeamlessCoop` is kept.
