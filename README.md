@@ -9,7 +9,7 @@
 
 > ### ⚠️ Pre-release
 > **Version 0.3.3 is a test version, not a final one.** It has been played solo, but its co-op changes are still being tested: expect bugs, and keep a
-> copy of your saves. Something wrong? Run `3-report.bat` and open an [issue](https://github.com/Math0XK/NightreignPort/issues).
+> copy of your saves. Something wrong? Click *Report a problem* in `NightreignPort.exe` (or run `3-report.bat`) and open an [issue](https://github.com/Math0XK/NightreignPort/issues).
 
 > ## Read this first
 > **This mod is FREE.** If you paid to play it, something is very wrong. Always download it from its official source:
@@ -17,16 +17,16 @@
 >
 > - **You must own your own copy of both games**, installed on your computer: *Elden Ring* (with *Shadow of the Erdtree*) **and**
 >   *Elden Ring Nightreign*. In co-op, this applies to **every player**.
-> - **This repository contains no game files**: no models, textures, sounds or data. The installer builds the mod on your computer from
+> - **This repository contains no game files**: no models, textures, sounds or data. `NightreignPort.exe` builds the mod on your computer from
 >   your own copies. It never changes the game folders and never uploads anything.
 > - **Do not share the `mod/` folder once it is built**: it contains data taken from the games. Share the project instead; everyone builds
 >   their own.
 > - **Never on the official servers.** The mod is played offline or with Seamless Co-op, with Easy Anti-Cheat off, always started with
->   `2-play.bat`. Connecting a modified game to FromSoftware's servers can get your account banned.
+>   `NightreignPort.exe` or `2-play.bat`. Connecting a modified game to FromSoftware's servers can get your account banned.
 > - **Free, unofficial fan project**, not affiliated with or endorsed by FromSoftware, Bandai Namco or the author of Seamless Co-op.
 >   *Elden Ring* and *Nightreign* are trademarks of their respective owners.
 > - **Made with the help of AI.** Artificial intelligence was used to create this mod.
-> - **Provided as is, without warranty, at your own risk.** `launch.ps1` copies your saves to `_backup/` every time it starts the game; keep
+> - **Provided as is, without warranty, at your own risk.** Your saves are copied to `_backup/` every time the mod starts the game; keep
 >   a separate copy as well.
 
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
@@ -56,28 +56,40 @@ What you need, on Windows:
 2. Double-click `NightreignPort.exe`. A window opens, in English or French like your Windows (you can change it at the top right), and guides you to the end:
    - **Get ready**: it finds both games through Steam and shows what is missing, with a button for each thing: the program's website, the Python add-ons,
      Seamless Co-op and its password. It installs none of these programs by itself.
-   - **Build the mod**: it took 14 minutes on the author's computer. The game folders are only read. At the end, the result is compared with the one
+   - **Build the mod**: it took 14 minutes on the author's computer. The window shows the step, the file being read or written, and the time left. The game folders are only read. At the end, the result is compared with the one
      other players get: in co-op, everyone must have exactly the same files.
    - **Settings**: all the mod's options, each explained when you point at it.
    - **Play**: in co-op or solo.
    Windows may show "Windows protected your PC" the first time, because the program carries no paid signature: *More info*, then *Run anyway*. Its whole source is
-   in [`tools/setup/Program.cs`](tools/setup/Program.cs). If you would rather not run it, `python tools/install.py` and `2-play.bat` do the same work.
-3. The next times, use the same window, or double-click `2-play.bat` to start the game directly.
+   in [`tools/setup/Program.cs`](tools/setup/Program.cs). If you would rather not run it, use [the scripts](#without-the-window-the-scripts).
+3. The next times, open `NightreignPort.exe` again: it goes straight to **Play**.
 
 **A game that is not in your Steam libraries** (moved, or on another drive): the window asks for its folder and remembers it. You still need your own copy of both games.
 
-**Without Seamless Co-op**, `2-play.bat` starts the mod solo by itself. If it is installed, `.\launch.ps1 -Solo` does the same. Solo characters are kept in
+**Without Seamless Co-op**, the mod starts solo by itself. If it is installed, the window has a button for each. Solo characters are kept in
 `NightreignPort.sl2`, and co-op ones in Seamless Co-op's own save (`.co2`): neither sees the other's, and the save of the
 unmodified game (`ER0000.sl2`) is never used.
 
-Without the window: `python -m pip install cryptography pillow numpy` once, then `python tools/install.py`, with `--er "<Game folder>" --nr "<Game folder>"` if a game is not found.
-`.\launch.ps1 -CheckOnly` checks everything without starting the game.
-
-Always start the game with `2-play.bat` or `launch.ps1`, not by double-clicking the `.me3` file: the script adds `--no-boot-boost`, without
+Always start the game with `NightreignPort.exe`, `2-play.bat` or `launch.ps1`, not by double-clicking the `.me3` file: the script adds `--no-boot-boost`, without
 which me3 0.14.0 crashes at startup with Elden Ring 1.17.2. `start_online = false` must stay in both `.me3` files.
 
 When the mod is loaded, the title screen shows the Nightreign lettering, "Nightreign Port", the version and the author. The lettering
 comes from your Steam library; if it is not there, the Elden Ring logo is left as it is and the mod still works.
+
+### Without the window: the scripts
+Everything the window does can be done with the files it uses itself:
+
+| To | Do this |
+|---|---|
+| Build the mod | `python -m pip install cryptography pillow numpy` once, then `python tools/install.py` in the mod's folder, with `--er "<Game folder>" --nr "<Game folder>"` if a game is not found |
+| Play | Double-click `2-play.bat`; it is co-op if Seamless Co-op is in `natives/`, solo otherwise |
+| Play solo with Seamless Co-op installed | `.\launch.ps1 -Solo` |
+| Check everything without starting the game | `.\launch.ps1 -CheckOnly` |
+| Change the settings | Edit `natives/Nightfarer/nightfarer.ini` with Notepad |
+| Make a problem report | Double-click `3-report.bat` |
+
+`1-install.bat` opens the window. With options (`1-install.bat --er "<Game folder>"`), or if `NightreignPort.exe` is missing, it builds the mod as text instead.
+Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` folder into `natives/` and set the password in `ersc_settings.ini`.
 
 ## In game
 - **Skill**: hold the action button and press the left trigger (A + LT), or **T** on the keyboard.
@@ -110,7 +122,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 
 Each of these can be changed in the "Settings" page of `NightreignPort.exe`, or by hand in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
 `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
-`quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
+`quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same settings.
 Two more are up to each player: `nightreign_title_music = no` brings back Elden Ring's title screen, without Nightreign's music and blue smoke,
 and `welcome_message = no` hides the welcome message of the first start.
 
@@ -217,30 +229,30 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 |---|---|
 | "Python was not found", or `python` opens the Microsoft Store | Install Python from python.org with "Add Python to PATH" ticked, then open a new window |
 | "A Python module is missing" | Run the command shown on screen, or use the "Install…" button of the window |
-| `NightreignPort.exe` does not open, or your antivirus removed it | Run `python tools/install.py` in the mod's folder: it does the same work, as text |
+| `NightreignPort.exe` does not open, or your antivirus removed it | Use [the scripts](#without-the-window-the-scripts): they do the same work, as text |
 | "is at version ...; this mod is made for ..." | Update the game in Steam. If it is up to date, wait for a new version of the mod: it is tied to the game's version |
 | "file(s) differ from those of the other players" | Check that both games are unmodified (Steam: *Verify integrity of game files*), then install again |
-| The game closes at startup | Start it with `2-play.bat`, not from Steam nor with the `.me3` file |
+| The game closes at startup | Start it with `NightreignPort.exe` or `2-play.bat`, not from Steam nor with the `.me3` file |
 | "Seamless Co-op found in natives" fails | The `SeamlessCoop` folder must be directly in `natives/`, with `ersc.dll` and `ersc_settings.ini` inside. Remove it to play solo without it |
 | Your characters are missing | Solo and co-op use two different saves: start the game the same way as when you created them |
-| A crash, or a feature that does nothing | Close the game, double-click `3-report.bat`, and [send the report](#reporting-a-problem-or-an-idea) |
+| A crash, or a feature that does nothing | Close the game, click *Report a problem* in the window or double-click `3-report.bat`, and [send the report](#reporting-a-problem-or-an-idea) |
 
 ## Reporting a problem or an idea
 Everything goes in the [Issues of the project](https://github.com/Math0XK/NightreignPort/issues), one bug or idea each, with a form to fill in. If yours is
 already there, add a 👍 to it instead: the most wanted ideas are looked at first.
 
-For a bug, close the game and double-click `3-report.bat` before you play again. It makes a ZIP in `_reports/` to attach to the form, with the versions, your settings
+For a bug, close the game and, before you play again, click *Report a problem* in the "Play" page of the window, or double-click `3-report.bat`. It makes a ZIP in `_reports/` to attach to the form, with the versions, your settings
 and the logs of the last two sessions. It sends nothing, and leaves out your co-op password, your user name and your saves. A video helps a lot.
 Never share `ersc_settings.ini`: it contains your co-op password.
 
 ## Updating and uninstalling
-- **New versions**: they come out on [GitHub](https://github.com/Math0XK/NightreignPort/releases). `2-play.bat` warns you when Steam updated Elden Ring and the mod
+- **New versions**: they come out on [GitHub](https://github.com/Math0XK/NightreignPort/releases). The launcher warns you when Steam updated Elden Ring and the mod
   is not made for that version yet.
 - **Looking for new versions** (off by default): turn it on in the "Settings" page of the window. The window and `2-play.bat` then ask GitHub for the list of versions, and
   tell you if yours is old. Nothing about you is sent, and nothing is downloaded or installed. With the option off, the mod never goes online.
   The Nexus Mods version does not have this option at all.
-- **Update**: close the game, extract the new version over the old one, then open `NightreignPort.exe` and build the mod again. In co-op, everyone updates together.
-  `nightfarer.ini` goes back to its default settings; `natives/SeamlessCoop` is kept.
+- **Update**: close the game, extract the new version over the old one, then open `NightreignPort.exe` and build the mod again (or run the scripts again). In co-op, everyone updates together.
+  The settings go back to their default values; `natives/SeamlessCoop` is kept.
 - **Uninstall**: delete the mod's folder. The game folders were never changed. Your saves stay in `%APPDATA%\EldenRing`; do not load a
   character made with this mod without it.
 
