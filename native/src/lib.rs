@@ -267,18 +267,32 @@ unsafe fn residue(take: bool) -> i32 {
     element
 }
 
-/// Communion: the other linked enemies lose a fifth of what one of them loses, as in Nightreign. Returns the total lost. `floor`: health they are left with at least (in
-/// co-op, only the host's game decides on a death).
+/// Communion, with Nightreign's shares (PlayerCommonParam, 0x1B0, 0x1BC and 0x294): when a linked enemy is hurt, the others lose a fifth of that health and
+/// half of that poise, and each linked hero recovers 30 % of it, whoever hit. Returns the total lost. `floor`: health the enemies are left with at
+/// least (in co-op, only the host's game decides on a death). Two or three Communions at once share more there; here their links are one.
 const LINKED: i32 = 708160;
-const SHARE: f32 = 0.2;
-static BOUND: Mutex<Option<HashMap<usize, i32>>> = Mutex::new(None);
+const SHARE: f32 = 0.2; const HEAL: f32 = 0.3; const SHAKE: f32 = 0.5;
+static BOUND: Mutex<Option<HashMap<usize, (i32, f32)>>> = Mutex::new(None);
 unsafe fn share(floor: i32) -> i32 {
     let Ok(mut bound) = BOUND.lock() else { return 0 }; let before = bound.take().unwrap_or_default(); let mut now = HashMap::new();
     let mut linked = vec![];
-    for c in crowd() { if worn(c, |id| id == LINKED).is_some() { if let Some(h) = vitality(c) { let was = *before.get(&(c as usize)).unwrap_or(&*h); linked.push((c, h, (was - *h).max(0))) } } }
-    let total: i32 = linked.iter().map(|l| l.2).sum();
-    for (c, h, own) in linked { let hp = *h; if hp > floor && total > own { *h = (hp - ((total - own) as f32 * SHARE).round().max(1.0) as i32).max(floor) } now.insert(c as usize, *h); }
+    for c in crowd() { if worn(c, |id| id == LINKED).is_some() { if let Some(h) = vitality(c) {
+        let p = stance_left(c); let left = p.map_or(0.0, |p| *p); let was = *before.get(&(c as usize)).unwrap_or(&(*h, left)); linked.push((c, h, (was.0 - *h).max(0), p, (was.1 - left).max(0.0)))
+    } } }
+    let total: i32 = linked.iter().map(|l| l.2).sum(); let shaken: f32 = linked.iter().map(|l| l.4).sum();
+    for (c, h, own, p, shook) in linked {
+        let hp = *h; if hp > floor && total > own { *h = (hp - ((total - own) as f32 * SHARE).round().max(1.0) as i32).max(floor) }
+        if let Some(p) = p { if shaken > shook && *p > 0.0 { *p = (*p - (shaken - shook) * SHAKE).max(0.1) } }                 // the next hit breaks it
+        now.insert(c as usize, (*h, p.map_or(0.0, |p| *p)));
+    }
+    if total > 0 { if let Some(me) = player() { if worn(me, |id| id == powers::BOND).is_some() { if let Some(h) = vitality(me) { if *h > 1 { *h = (*h + (total as f32 * HEAL).round() as i32).min(*h.add(1)) } } } } }
     *bound = Some(now); total
+}
+
+/// Poise an enemy has left; none for those that have no such thing.
+unsafe fn stance_left(c: *mut u8) -> Option<*mut f32> {
+    let m = *((*(c.add(0x190) as *const *mut u8)).add(0x40) as *const *mut u8); if m.is_null() { return None }
+    let p = m.add(0x10) as *mut f32; let top = *p.add(1); (top > 0.0 && top < 10000.0).then_some(p)
 }
 
 /// Linked enemies, for the screen: (who, middle of the torso).

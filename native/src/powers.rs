@@ -59,19 +59,18 @@ pub unsafe fn brew(level: i32) -> i32 {
     (g * 100.0) as i32
 }
 
-// ---- Recluse and Scholar: hitting a marked enemy heals -----------------------------------------------------------
+// ---- Recluse: hitting a marked enemy heals ----------------------------------------------------------------------
 const BLOOD: i32 = 706100;                                    // blood mark
 const GAIN: [i32; 2] = [706110, 706120];                      // red flash; twenty focus points
-const BOND: i32 = 708110;                                     // heroes linked by Communion
+pub const BOND: i32 = 708110;                                 // heroes linked by Communion (see share)
 const REST: f32 = 0.2;                                        // two heals cannot follow each other any closer
 static CURED: Mutex<Option<Instant>> = Mutex::new(None);
 /// `foe` just lost health to a hit from this computer's hero, or their spirit.
 pub unsafe fn struck(me: *mut u8, foe: *mut u8) {
     if worn(foe, |e| e == WEAK).is_some() { cure(foe, WEAK); affect(foe, SHATTER) }
-    let blood = worn(foe, |e| e == BLOOD).is_some(); let bond = worn(foe, |e| e == LINKED).is_some() && worn(me, |e| e == BOND).is_some(); if !blood && !bond { return }
+    if worn(foe, |e| e == BLOOD).is_none() { return }
     let Ok(mut last) = CURED.lock() else { return }; if last.is_some_and(|t| t.elapsed().as_secs_f32() < REST) { return } *last = Some(Instant::now());
-    if blood { heal(me, 3); for e in GAIN { affect(me, e) } }
-    if bond { heal(me, 3) }
+    heal(me, 3); for e in GAIN { affect(me, e) }
 }
 /// Soulblood Song: the Recluse pays with her health, without ever dying from it, and marks nearby enemies.
 const PRICE: i32 = 15;                                        // percent of her health

@@ -24,7 +24,8 @@ In co-op, every player must have the same version.
 - Falling into a deadly pit that has a floor kills the hero, instead of leaving them stuck there with a frozen camera. A few catacombs, whose maps
   are made differently, are not covered.
 - Merchants sell one Grail of the Nightfarers and one of each relic per player. What the hero owns, carried or in the chest, leaves the stalls.
-- Scholar: linked enemies share 20 % of the damage dealt to the others, as in Nightreign, and no longer all of it.
+- Scholar: Communion has Nightreign's own shares. Linked enemies lose 20 % of the damage dealt to the others, and no longer all of it, and half of the stance
+  damage. Each linked hero recovers 30 % of the damage, whoever hits, instead of a fixed amount for the one who does.
 - Scholar: the symbol of Communion shows on large enemies too.
 - Revenant: in co-op, the enemies raised by Necromancy no longer stand idle nor jump from place to place. The computer of an ally closer to them
   could take them over, with its harmless copy; the Revenant's now always drives them. **Still to be confirmed in a real co-op session.**

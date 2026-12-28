@@ -468,7 +468,6 @@ class Port:
         for k in (707053, 707055, 707056): r = rows[k]; r[696:700] = bytes(4); struct.pack_into("<2f", r, 8, 0.15, 0.0); struct.pack_into("<i", r, 372, -1)
         struct.pack_into("<i", rows[707052], 292, -1); struct.pack_into("<i", rows[707051], 372, -1)
         for k in (707051, 707052): group(rows[k], 5); rows[k][320:324] = rows[BASE + 1][320:324]
-        add(532, 0.0, f156=-3.0)
         # passives: effect carried by the armor, or applied by the script
         for k in (330, 333): add(k, 1.5, source=rows[705050], i368=-1, i396=-1)          # not dying: two effects taking turns
         add(331, 0.0, f156=-50.0);                                                                 # Sixth Sense: healing
