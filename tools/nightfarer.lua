@@ -734,7 +734,7 @@ local function drop(id) return env0(9516, id) end
 local function renew(id) drop(id); give(id) end
 -- effects held as long as the relic is worn: 10 x hero + tier. Those at BASE + 65x are states that attacks already present
 -- in the animations depend on; they replace the ordinary attack, whose state (INSTEAD) is then removed as the move sets it.
-local HOLD = {[13] = BASE + 651, [21] = BASE + 652, [22] = BASE + 653, [23] = BASE + 654, [24] = BASE + 655, [33] = BASE + 656, [41] = BASE + 671, [44] = BASE + 657,
+local HOLD = {[11] = 7020000, [13] = BASE + 651, [21] = BASE + 652, [22] = BASE + 653, [23] = BASE + 654, [24] = BASE + 655, [33] = BASE + 656, [41] = BASE + 671, [44] = BASE + 657,
               [52] = BASE + 671, [53] = BASE + 658, [54] = BASE + 659, [62] = BASE + 660, [93] = BASE + 662, [103] = BASE + 663}
 local INSTEAD = {[22] = 7010001, [33] = 7010601, [54] = 7310002}
 local MALUS = {[24] = 8760200, [34] = 6840100, [44] = BASE + 673, [54] = 8761100, [64] = BASE + 674, [94] = 6851200}
@@ -763,7 +763,7 @@ function NF.burden(h)
 end
 local LAST = {[30030] = true, [30040] = true, [30050] = true, [32030] = true, [32040] = true, [32050] = true, [35030] = true, [35040] = true, [35050] = true}
 local boons = {
-  {hook = function() if worn[1] then renew(BASE + 670) end; if worn[2] then NF.gauge = math.min(100, NF.gauge + 18 * NF.rate) end end},
+  {hook = function() if worn[2] then NF.gauge = math.min(100, NF.gauge + 18 * NF.rate) end end},
   {},
   {ult = function() if worn[2] then renew(7034702) end end},
   {ult = function() if worn[1] then NF.coin = NF.time + 12.5 end end,

@@ -14,6 +14,8 @@ In co-op, every player must have the same version.
 - No ring around the near-death gauge during a boss fight, since there is no time limit then.
 
 ### Fixed
+- Wylder, Slate Whetstone: a light attack right after Claw Shot is now Nightreign's special attack, on the ground and in the air, and that attack sets the greatsword
+  on fire for 20 seconds. The attack never came out, and the claw lit the sword by itself. **Not tried in game yet.**
 - Raider: where there is no room for it (low ceiling, narrow corridor), the Totem Stela breaks as it comes out instead of standing. It still strikes, but lifts
   nobody. An ally a few metres away in a small room could be put on the floor above, through the ceiling. **Not tried in game yet.**
 
