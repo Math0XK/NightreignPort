@@ -142,7 +142,8 @@
           <TextBlock x:Name="Step" FontSize="17" Margin="2,2,0,16" Text=" "/>
           <Border Height="6" CornerRadius="3" Background="#1D1F25"><Border x:Name="Bar" HorizontalAlignment="Left" CornerRadius="3" Width="0" Background="{StaticResource Gold}">
             </Border></Border>
-          <TextBlock x:Name="Time" Style="{StaticResource Sub}" Margin="2,12,0,0"/>
+          <TextBlock x:Name="File" FontSize="12.5" Foreground="#8E9099" Height="18" Margin="2,10,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="Time" Style="{StaticResource Sub}" Margin="2,6,0,0"/>
         </StackPanel>
         <Border x:Name="Trouble" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center" Background="#170F15" BorderBrush="#7A3F3A" BorderThickness="1" CornerRadius="3" Padding="18,14" MaxHeight="300">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBox x:Name="Why" IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0" Foreground="#F0D9D4" SelectionBrush="#86ACEC"/></ScrollViewer></Border>

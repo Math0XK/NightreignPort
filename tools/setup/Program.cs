@@ -61,7 +61,7 @@ class Settings {
 }
 
 class Build {
-    public Process Process; public double From, To, Took = 1, Share; public DateTime Since = DateTime.Now, Start = DateTime.Now; public string Step = ""; public bool Waiting, Failed;
+    public Process Process; public double From, To, Took = 1, Share; public DateTime Since = DateTime.Now, Start = DateTime.Now; public string Step = "", File = ""; public bool Waiting, Failed;
 }
 
 class Program {
@@ -277,6 +277,7 @@ class Program {
         while ((l = await b.Process.StandardOutput.ReadLineAsync()) != null) {
             var m = Regex.Match(l, @"^@ ([\d.]+) ([\d.]+) ([\d.]+) (.+)$");
             if (m.Success) { b.From = double.Parse(m.Groups[1].Value, n); b.To = double.Parse(m.Groups[2].Value, n); b.Took = double.Parse(m.Groups[3].Value, n); b.Step = m.Groups[4].Value; b.Since = DateTime.Now; b.Waiting = false; }
+            else if (l.StartsWith("~ ")) { var f = l.Split(new[] { ' ' }, 4); if (f.Length == 4) b.File = T("file:" + f[1], (f[2] == "er" || f[2] == "nr" ? T(f[2]) + " · " : f[2] == "mod" ? "Mod · " : "") + f[3]); }
             else if (l.StartsWith("[WAITING]")) b.Waiting = true;
         }
         var why = Regex.Replace((await error).Trim(), @"^\[FAILED\]\s*", ""); await Task.Run(() => b.Process.WaitForExit());
@@ -292,6 +293,7 @@ class Program {
         Say("Share", Math.Floor(b.Share * 100) + " %"); bar.Width = b.Share * ((FrameworkElement)bar.Parent).ActualWidth;
         int at = b.Step.IndexOf(" ("); string name = at < 0 ? b.Step : b.Step.Substring(0, at), count = at < 0 ? "" : b.Step.Substring(at);
         Say("Step", b.Waiting ? T("waiting") : name == "" ? " " : T("step:" + name) + count);
+        Say("File", b.Waiting ? "" : b.File);
         double left = b.Share > 0.12 ? spent / b.Share * (1 - b.Share) : Minutes * (1 - b.Share);
         Say("Time", left < 0.7 ? T("soon", Math.Floor(spent)) : T("time", Math.Floor(spent), Math.Ceiling(left)));
     }
@@ -413,7 +415,7 @@ class Program {
         }
         lang = a[3]; settled = true; page = int.Parse(a[2]); if (a.Length > 4) { state = Json.Deserialize<Table>(File.ReadAllText(a[4])); news = Get(state, "news") as Table; }
         if (Str(state, "failed") != "") { build = new Build { Failed = true }; El<TextBox>("Why").Text = Str(state, "failed"); Trouble(true); }
-        else if (page == 2) build = new Build { From = 0.41, To = 0.47, Took = 45, Since = DateTime.Now.AddSeconds(-20), Start = DateTime.Now.AddMinutes(-6), Step = "Other outfits (25/50)" };
+        else if (page == 2) build = new Build { From = 0.41, To = 0.47, Took = 45, Since = DateTime.Now.AddSeconds(-20), Start = DateTime.Now.AddMinutes(-6), Step = "Other outfits (25/50)", File = T("file:write", "Mod · parts/bd_m_5230.partsbnd.dcx") };
         w.WindowStartupLocation = WindowStartupLocation.Manual; w.Left = -6000; w.ShowActivated = false; w.ShowInTaskbar = false; if (a.Length > 6) w.Height = int.Parse(a[6]);
         SetTexts(); w.Show(); if (Building) Progress(); ToolTip t = null;
         if (a.Length > 5 && a[5] != "-") { t = (ToolTip)lines[a[5]].ToolTip; t.PlacementTarget = lines[a[5]]; t.Placement = PlacementMode.Relative; }

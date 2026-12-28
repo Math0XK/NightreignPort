@@ -5,11 +5,13 @@
 Nothing is written to the game folders, and nothing is sent anywhere. You need to own both games: their files are not
 distributed with this project. The work happens in _work/new; the mod/ folder is only replaced at the end, if everything succeeded.
 --seal (for the author) saves the fingerprints of the result in docs/fingerprints.json, which the other players must match.
---progress (for NightreignPort.exe) prints a line "@ <share done> <share at the end of the step> <seconds> <step>" before each step.
+--progress (for NightreignPort.exe) prints a line "@ <share done> <share at the end of the step> <seconds> <step>" before each step, and the file being read or written (see follow.py).
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Thread
+from follow import watch
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS, SEAL = ROOT / "tools", ROOT / "docs/fingerprints.json"
@@ -111,7 +113,7 @@ def main():
     home = ROOT / "_work/new"; shutil.rmtree(home, ignore_errors=True); new = home / "mod"
     for d in ("chr", "parts", "material", "menu", "msg", "sfx", "action/script"): (new / d).mkdir(parents=True)
     er, nr, here = str(games["er"]), str(games["nr"]), str(home)
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", NIGHTREIGNPORT_ER=er, NIGHTREIGNPORT_NR=nr)
 
     done = [0]
     def advance(label):
@@ -125,13 +127,19 @@ def main():
         advance(label)
         print(f"\n[{(time.time() - start) / 60:4.1f} min] {label}...", flush=True)
         def one(job):
-            r = subprocess.run([sys.executable, str(TOOLS / job[0]), *job[1:]], env=env, cwd=home, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
-            return job, r
+            tool = [str(TOOLS / "follow.py")] * o.progress + [str(TOOLS / job[0]), *job[1:]]; said, wrong = [], []
+            with subprocess.Popen([sys.executable, *tool], env=env, cwd=home, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace") as p:
+                errors = Thread(target=lambda: wrong.append(p.stderr.read())); errors.start()
+                for line in p.stdout:
+                    if o.progress and line.startswith("~ "): print(line, end="", flush=True)
+                    else: said.append(line)
+                errors.join()
+            return job, p.returncode, "".join(said), wrong[0]
         with ThreadPoolExecutor(len(jobs)) as pool:
-            for job, r in pool.map(one, jobs):
-                if r.returncode:
-                    (home / "error.txt").write_text(r.stdout + r.stderr, "utf-8")
-                    stop(f"{job[0]} stopped. Details: {home / 'error.txt'}\n" + r.stderr[-600:])
+            for job, code, said, wrong in pool.map(one, jobs):
+                if code:
+                    (home / "error.txt").write_text(said + wrong, "utf-8")
+                    stop(f"{job[0]} stopped. Details: {home / 'error.txt'}\n" + wrong[-600:])
 
     common = [ACTORS, BRAINS, SCRIPTS, TEXTS, SHARED]
     run("Reading the files of both games", *(("extract.py", g, str(games[g]), str(home / "_work" / g), "^/(?!.*devpatch)(" + "|".join(FILES[g] + common) + ")", "--short") for g in NAMES))       # as on the players' side, even if the author has the complete lists
@@ -150,6 +158,7 @@ def main():
     run("Sounds", ("sound.py", er, nr, here))
     run("Instants of the blows", ("hits.py", er, here))
 
+    if o.progress: watch(home, er, nr)
     advance("Checking"); print("\nChecking...", flush=True); have = prints(new)
     if o.seal:
         SEAL.write_text(json.dumps({"versions": versions, "files": have}, indent=1), "utf-8"); print(f"{len(have)} fingerprints saved in {SEAL}")
