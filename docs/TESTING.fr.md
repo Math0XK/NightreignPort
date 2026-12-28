@@ -12,7 +12,7 @@ le ZIP fabriqué par `3-report.bat`.
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
 - [ ] A2. `1-install.bat` finit par « All 136 files are identical to those of the other players ». *(vu)*
 - [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
-- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.2 by Math0XK ».
+- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.3 by Math0XK ».
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
 - [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
   *(vu : chargement, déplacement, une compétence, sauvegarde à part)*

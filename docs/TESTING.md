@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.2 by Math0XK".
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.3 by Math0XK".
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*

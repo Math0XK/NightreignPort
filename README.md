@@ -8,7 +8,7 @@
 **Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
 
 > ### ⚠️ Pre-release
-> **Version 0.3.2 is a test version, not a final one.** It has been played solo, but its co-op changes are still being tested: expect bugs, and keep a
+> **Version 0.3.3 is a test version, not a final one.** It has been played solo, but its co-op changes are still being tested: expect bugs, and keep a
 > copy of your saves. Something wrong? Run `3-report.bat` and open an [issue](https://github.com/Math0XK/NightreignPort/issues).
 
 > ## Read this first
@@ -32,7 +32,7 @@
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
 All of them have been created and played in game, offline and solo. Several co-op sessions took place, and the problems they showed have been worked on.
-**What versions 0.3.0 to 0.3.2 change has not been played in co-op yet**.
+**What versions 0.3.0 to 0.3.3 change has not been played in co-op yet**.
 
 In game, everything the mod adds is translated into the 15 languages of Elden Ring. Names and descriptions are Nightreign's official ones; only
 the descriptions of the Grail and of the outfits, and the welcome message, were written for this mod.
