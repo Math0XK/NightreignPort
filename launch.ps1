@@ -77,6 +77,14 @@ if ((Test-Path $seal) -and (Test-Path $exe)) {
     elseif ($changed) { Write-Warn "Elden Ring is at version $game, but this mod is made for ${made}: update the game in Steam" }
 }
 
+# --- a newer version of the mod: only if the player turned this on in 1-install.bat
+$search = Join-Path $root 'tools\setup\updates.ps1'
+if ($choices.updates -and (Test-Path $search)) {
+    $new = & $search -Seconds 4 | ConvertFrom-Json
+    if ($new.state -eq 'newer') { Write-Warn "Version $($new.latest) of the mod is out (you have $($new.current)). In co-op, everyone updates together"; Write-Host "         -> $($new.url)" }
+    elseif ($new.state -eq 'offline') { Write-Host '[INFO]   Could not look for a new version of the mod' }
+}
+
 if ($script:errors) { Write-Host "`n$($script:errors) problem(s): launch cancelled." -ForegroundColor Red; exit 1 }
 if ($CheckOnly) { Write-Host "`n$(if ($changed) { 'The versions do not match: see the warning above.' } else { 'Everything is ready.' })"; exit 0 }
 if ($changed) {
