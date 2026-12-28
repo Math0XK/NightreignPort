@@ -8,7 +8,7 @@
 **Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
 
 > ### ⚠️ Pré-version
-> **La version 0.3.3 est une version de test, pas une version finale.** Elle a été jouée en solo, mais ses changements pour la coop sont encore en
+> **La version 0.3.4 est une version de test, pas une version finale.** Elle a été jouée en solo, mais ses changements pour la coop sont encore en
 > test : attendez-vous à des bugs, et gardez une copie de vos sauvegardes. Un problème ? Cliquez sur *Signaler un problème* dans `NightreignPort.exe` (ou lancez `3-report.bat`) et ouvrez une
 > [issue](https://github.com/Math0XK/NightreignPort/issues).
 
@@ -33,7 +33,7 @@
 Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
 Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
 compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo. Plusieurs sessions de coop ont
-eu lieu, et les problèmes relevés ont été retravaillés. **Ce que changent les versions 0.3.0 à 0.3.3 n'a pas encore été joué en coop**.
+eu lieu, et les problèmes relevés ont été retravaillés. **Ce que changent les versions 0.3.0 à 0.3.4 n'a pas encore été joué en coop**.
 
 En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
 seuls les descriptions du Graal et des tenues et le message de bienvenue ont été écrits pour ce mod. La fenêtre d'installation existe en anglais et en français ; les autres messages et le fichier de réglages sont en anglais.
@@ -253,8 +253,8 @@ beaucoup. Ne partagez jamais `ersc_settings.ini` : il contient votre mot de pass
 - **Nouvelles versions** : elles sortent sur [GitHub](https://github.com/Math0XK/NightreignPort/releases). Le lanceur avertit quand Steam a mis Elden Ring à jour
   et que le mod n'est pas encore fait pour cette version.
 - **Recherche des nouvelles versions** (désactivée par défaut) : elle s'active dans la page « Réglages » de la fenêtre. La fenêtre et `2-play.bat` demandent alors à GitHub
-  la liste des versions, et préviennent si la vôtre est ancienne. Rien sur vous n'est envoyé, rien n'est téléchargé ni installé. Option désactivée, le mod
-  ne va jamais sur internet. La version de Nexus Mods n'a pas du tout cette option.
+  la liste des versions, et préviennent si la vôtre est ancienne. Rien n'est téléchargé ni installé, et aucune information personnelle n'est envoyée ; comme
+  tout site, GitHub voit votre adresse IP. Option désactivée, le mod ne va sur internet que si vous cliquez sur *Rechercher maintenant* dans la page « Jouer ». La version de Nexus Mods n'a pas du tout cette option.
 - **Mettre à jour** : fermer le jeu, extraire la nouvelle version par-dessus l'ancienne, puis ouvrir `NightreignPort.exe` et fabriquer le mod à nouveau (ou relancer les scripts). En coop, tout le monde
   met à jour en même temps. Les réglages reviennent à leurs valeurs d'origine ; `natives/SeamlessCoop` est gardé.
 - **Désinstaller** : supprimer le dossier du mod. Les dossiers des jeux n'ont jamais été modifiés. Les sauvegardes restent dans

@@ -8,7 +8,7 @@
 **Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
 
 > ### ⚠️ Pre-release
-> **Version 0.3.3 is a test version, not a final one.** It has been played solo, but its co-op changes are still being tested: expect bugs, and keep a
+> **Version 0.3.4 is a test version, not a final one.** It has been played solo, but its co-op changes are still being tested: expect bugs, and keep a
 > copy of your saves. Something wrong? Click *Report a problem* in `NightreignPort.exe` (or run `3-report.bat`) and open an [issue](https://github.com/Math0XK/NightreignPort/issues).
 
 > ## Read this first
@@ -32,7 +32,7 @@
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
 All of them have been created and played in game, offline and solo. Several co-op sessions took place, and the problems they showed have been worked on.
-**What versions 0.3.0 to 0.3.3 change has not been played in co-op yet**.
+**What versions 0.3.0 to 0.3.4 change has not been played in co-op yet**.
 
 In game, everything the mod adds is translated into the 15 languages of Elden Ring. Names and descriptions are Nightreign's official ones; only
 the descriptions of the Grail and of the outfits, and the welcome message, were written for this mod.
@@ -249,7 +249,8 @@ Never share `ersc_settings.ini`: it contains your co-op password.
 - **New versions**: they come out on [GitHub](https://github.com/Math0XK/NightreignPort/releases). The launcher warns you when Steam updated Elden Ring and the mod
   is not made for that version yet.
 - **Looking for new versions** (off by default): turn it on in the "Settings" page of the window. The window and `2-play.bat` then ask GitHub for the list of versions, and
-  tell you if yours is old. Nothing about you is sent, and nothing is downloaded or installed. With the option off, the mod never goes online.
+  tell you if yours is old. Nothing is downloaded or installed, and no personal information is sent; as with any website,
+  GitHub sees your IP address. With the option off, the mod only goes online if you click *Check now* in the "Play" page.
   The Nexus Mods version does not have this option at all.
 - **Update**: close the game, extract the new version over the old one, then open `NightreignPort.exe` and build the mod again (or run the scripts again). In co-op, everyone updates together.
   The settings go back to their default values; `natives/SeamlessCoop` is kept.

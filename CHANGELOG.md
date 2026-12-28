@@ -2,8 +2,8 @@
 
 In co-op, every player must have the same version.
 
-## Not released yet
-Every player needs this version, and the installer must be run again.
+## 0.3.4 (pre-release, 2026-12-28)
+**Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
 
 ### Added
 - `NightreignPort.exe`: a window, in English or French, that checks what is missing, builds the mod, file by file under your eyes, and starts it. Games are still found through Steam; one that is
@@ -12,6 +12,7 @@ Every player needs this version, and the installer must be run again.
 - An option, off by default, to look for new versions of the mod on GitHub. Nothing is downloaded. The Nexus Mods version does not have it.
 
 ### Fixed
+- The window and the `.bat` files only run Windows' own programs from Windows' folder: a file of the same name left in the mod's folder is never run.
 - Executor: during the cursed sword's stance and strike, the sword is in his right hand with the blade up, as in Nightreign. It hung from his left hand,
   blade down ([#18](https://github.com/Math0XK/NightreignPort/issues/18)).
 

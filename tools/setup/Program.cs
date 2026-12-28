@@ -70,6 +70,9 @@ class Program {
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
     static string In(string path) { return Path.Combine(Root, path); }
+    /// Windows' own programs, by their full path: by name alone, Windows would first run one of the same name left in the mod's folder.
+    static string Sys(string name) { return Path.Combine(Environment.SystemDirectory, name); }
+    static readonly string Shell = Sys(@"WindowsPowerShell\v1.0\powershell.exe");
 
     readonly Window w; readonly Table texts, choices; readonly Settings settings = new Settings(In(@"natives\Nightfarer\nightfarer.ini"));
     readonly string choicesFile = In("_settings.json"), updater = In(@"tools\setup\updates.ps1");
@@ -159,10 +162,10 @@ class Program {
     /// A hidden program whose answer is awaited: the window never freezes.
     static Process Quiet(string file, string arguments) {
         var i = new ProcessStartInfo(file, arguments) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false) };
-        i.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8"; i.EnvironmentVariables["PYTHONUNBUFFERED"] = "1"; return Process.Start(i);
+        i.EnvironmentVariables["NoDefaultCurrentDirectoryInExePath"] = "1"; i.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8"; i.EnvironmentVariables["PYTHONUNBUFFERED"] = "1"; return Process.Start(i);
     }
     static async Task<Table> Script(string path) {
-        using (var p = Quiet("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + path + "\"")) {
+        using (var p = Quiet(Shell, "-NoProfile -ExecutionPolicy Bypass -File \"" + path + "\"")) {
             var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync(); await Task.WhenAll(o, e);
             if (o.Result.Trim() == "") throw new Exception(Path.GetFileName(path) + ": " + e.Result.Trim());
             return Json.Deserialize<Table>(o.Result);
@@ -261,8 +264,8 @@ class Program {
             }
         } else if (act == "modules") {      // the player runs it: this window installs nothing by itself
             Clipboard.SetText("\"" + Str(state, "python", "exe") + "\" -m pip install " + string.Join(" ", Modules));
-            Process.Start(new ProcessStartInfo("cmd.exe", "/k title Nightreign Port") { WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }); Ask(T("copied"));
-        } else if (act == "password") Open("notepad.exe", "\"" + In(@"natives\SeamlessCoop\ersc_settings.ini") + "\"");
+            Process.Start(new ProcessStartInfo(Sys("cmd.exe"), "/k title Nightreign Port") { WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }); Ask(T("copied"));
+        } else if (act == "password") Open(Sys("notepad.exe"), "\"" + In(@"natives\SeamlessCoop\ersc_settings.ini") + "\"");
         else if (act == "bring") { Copy(Path.Combine(Str(state, "er", "path"), "SeamlessCoop"), In(@"natives\SeamlessCoop")); Check(); }
     }
     static void Copy(string from, string to) {
@@ -298,9 +301,9 @@ class Program {
         Say("Time", left < 0.7 ? T("soon", Math.Floor(spent)) : T("time", Math.Floor(spent), Math.Ceiling(left)));
     }
     async void StopBuild() {      // install.py and the tools it started
-        var b = build; build = null; using (var k = Quiet("taskkill.exe", "/F /T /PID " + b.Process.Id)) k.WaitForExit(5000);
+        var b = build; build = null; using (var k = Quiet(Sys("taskkill.exe"), "/F /T /PID " + b.Process.Id)) k.WaitForExit(5000);
         var half = In(@"_work\new"); if (!Directory.Exists(half)) return;
-        cleaning = true; var rd = Quiet("cmd.exe", "/c rd /s /q \"" + half + "\"");      // several GB, erased behind the scenes
+        cleaning = true; var rd = Quiet(Sys("cmd.exe"), "/c rd /s /q \"" + half + "\"");      // several GB, erased behind the scenes
         await Task.Run(() => rd.WaitForExit()); cleaning = false; SetRows();
     }
 
@@ -311,7 +314,7 @@ class Program {
         Say("Mode", !ok ? "" : T(coop ? "modecoop" : here ? "modepass" : "modesolo")); Show("LookNow", File.Exists(updater));
         if (news != null) { Say("NewsText", T(Str(news, "state"), Str(news, "latest"))); Show("News", true); Show("NewsGo", Str(news, "state") == "newer"); }
     }
-    void StartGame(bool solo) { Process.Start(new ProcessStartInfo("cmd.exe", "/c \"\"" + In("2-play.bat") + "\"" + (solo ? " -Solo" : "") + "\"") { WorkingDirectory = Root }); w.WindowState = WindowState.Minimized; }
+    void StartGame(bool solo) { Process.Start(new ProcessStartInfo(Sys("cmd.exe"), "/c \"\"" + In("2-play.bat") + "\"" + (solo ? " -Solo" : "") + "\"") { WorkingDirectory = Root }); w.WindowState = WindowState.Minimized; }
     async void Look(bool asked) {
         if (looking || !File.Exists(updater)) return; looking = true; B("LookNow").IsEnabled = false; if (asked) Say("Saved", T("asking"));
         try { var r = await Script(updater); if (asked || Str(r, "state") == "newer") { news = r; SetPlay(); if (asked) Say("Saved", T(Str(r, "state"), Str(r, "latest"))); } }
@@ -395,7 +398,7 @@ class Program {
         On("Stop", () => { if (Ask(T("surestop"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes && Building) { StopBuild(); page = 1; SetTexts(); Check(); } });
         On("Play", () => { if (Str(state, "built") == "yes") StartGame(false); else { SetPage(1); Check(); } }); On("Alone", () => StartGame(true));
         On("Report", () => Open(In("3-report.bat"))); On("LookNow", () => Look(true)); On("NewsGo", () => Open(Str(news, "url")));
-        On("OpenFile", () => Open("notepad.exe", "\"" + In(@"natives\Nightfarer\nightfarer.ini") + "\""));
+        On("OpenFile", () => Open(Sys("notepad.exe"), "\"" + In(@"natives\Nightfarer\nightfarer.ini") + "\""));
         On("Reset", () => { if (Ask(T("surereset"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; foreach (var o in Options.Values) settings.Set(o.Name, o.Default); SetSettings(); Say("Saved", T("saved")); });
         Action<string> speak = to => { lang = to; choices["language"] = to; SaveChoices(); SetTexts(); }; On("English", () => speak("en")); On("French", () => speak("fr"));
         On("Small", () => w.WindowState = WindowState.Minimized); On("Quit", w.Close);

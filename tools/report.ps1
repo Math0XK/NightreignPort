@@ -83,4 +83,4 @@ Write-Host "`nReport ready: _reports\$name.zip" -ForegroundColor Green
 Write-Host 'It holds your settings and logs, without your co-op password, your user name or your saves. Nothing was sent.'
 Write-Host 'Attach it to your message, and say what you did, what happened, and what you expected.'
 if (-not $log) { Write-Host "`nThere is no log yet: put log = yes in natives\Nightfarer\nightfarer.ini, play until the problem comes back, then run this again." -ForegroundColor Yellow }
-if (-not $Quiet) { Start-Process explorer.exe "/select,`"$zip`"" }
+if (-not $Quiet) { Start-Process "$env:windir\explorer.exe" "/select,`"$zip`"" }
