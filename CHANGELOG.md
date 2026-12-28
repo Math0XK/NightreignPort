@@ -4,6 +4,7 @@ In co-op, every player must have the same version.
 
 ## Next version (not released)
 ### Added
+- Every hero stands in their own way, as in Nightreign: its layer of standing postures is played over the ordinary pose, with any weapon.
 - Scholar: Nightreign's feint. Dodging during a light thrust with his rapier steps back without being hit, and a light attack then strikes twice.
 
 ### Changed
