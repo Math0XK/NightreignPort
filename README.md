@@ -76,7 +76,8 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Skill**: hold the action button and press the left trigger (A + LT), or **T** on the keyboard.
 - **Ultimate art**: hold the action button and press the right trigger (A + RT), or **G** on the keyboard.
 - **Sprint**: click the left stick while running; click again, or stop, to end it.
-- Nightreign's round gauges show what is ready. The ultimate gauge fills as you fight.
+- Nightreign's round gauges show what is ready. The ultimate gauge fills with each blow, whatever its damage: about 85 with a sword,
+  45 with a colossal weapon. It also fills slowly by itself, in combat only.
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. As in Nightreign, the gauge holds 40 points
   on a first fall, 90 on a second and 240 from the third; a blow takes off about 9 (dagger, claws) to 22 (colossal weapon), more with a heavy or charged attack.
   It fills up again if nobody hits them for 3.5 seconds, and they die after 15 seconds without help. Three minutes on their feet, or a rest, forgive a fall.

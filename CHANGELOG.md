@@ -7,6 +7,10 @@ In co-op, every player must have the same version.
 - Reviving follows Nightreign's own numbers: 40, 90 then 240 points to strike off, each weapon and attack worth what it is there, a refill of 5, 10 then 15 %
   a second after 3.5 seconds, and 15 seconds to be saved instead of 45. An ultimate art no longer revives whatever the fall, except the Guardian's. Three
   minutes on their feet forgive a hero one fall.
+- Every character: the ultimate gauge fills as in Nightreign, by blow and no longer by damage: 1000 points, and 9 to 22 per blow depending on the weapon, more with
+  heavy attacks. It fills by itself in combat only, by a point a second, and a kill gives nothing. It takes about three times longer than before.
+- Executor: each parry with the cursed sword fills the ultimate gauge by 5 %, instead of 2 %.
+- Undertaker: the ultimate art offered by an ally's lasts 3 seconds, instead of 4.
 - No ring around the near-death gauge during a boss fight, since there is no time limit then.
 
 ### Fixed
