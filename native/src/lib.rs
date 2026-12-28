@@ -661,19 +661,30 @@ unsafe fn hoist() -> i32 {
 const DROP: f32 = 17.0;
 const ABYSSAL: f32 = 2.5;
 static ABYSS: Mutex<Option<(Instant, Instant)>> = Mutex::new(None);              // start and last frame without visible ground
+/// Some deadly pits do have a floor: whoever survived the fall would be trapped down there. In the maps, the surface that freezes the camera goes
+/// with the one that kills: whoever goes through it is doomed, ground below or not. Last frame in the air; forgotten once caught by a ledge or a wall.
+static DOOM: Mutex<Option<Instant>> = Mutex::new(None);
+const CAUGHT: f32 = 0.3;
+/// The doomed hero held on after all: the camera, which only death would have given back, follows them again.
+unsafe fn doomed(p: *mut u8, falling: bool) -> bool {
+    let Ok(mut doom) = DOOM.lock() else { return false }; let Some(last) = *doom else { return false };
+    if falling { *doom = Some(Instant::now()); return true }
+    if last.elapsed().as_secs_f32() < CAUGHT { return true }
+    *doom = None; if vitality(p).is_some_and(|v| *v > 0) { let flags = p.add(0x1C8); *flags &= 0xFB } false
+}
 unsafe fn float() -> i32 {
     let (Ok(mut abyss), Some(p), Some((V4([x, y, z, _]), ..))) = (ABYSS.lock(), player(), stance()) else { return 0 };
     let deep = abyss.is_some_and(|a| a.1.elapsed().as_secs_f32() < 0.5 && a.0.elapsed().as_secs_f32() > ABYSSAL);
-    if let (Some(b), false) = (body(), deep) { let from = b.add(0x154) as *mut f32; if *from - y > DROP && *from - y < 2000.0 { *from = y + DROP } }
+    if let (Some(b), false) = (body(), deep || DOOM.lock().is_ok_and(|d| d.is_some())) { let from = b.add(0x154) as *mut f32; if *from - y > DROP && *from - y < 2000.0 { *from = y + DROP } }
     let fall = *((*(p.add(0x190) as *const *mut u8)).add(0x70) as *const *mut u8); if fall.is_null() { return 0 }
-    let timer = fall.add(0x18) as *mut f32; if *timer <= 0.0 { return 0 }
+    let timer = fall.add(0x18) as *mut f32; if doomed(p, *timer > 0.0) { return 2 } if *timer <= 0.0 { return 0 }
     if hit([x, y + 0.5, z], [0.0, -300.0, 0.0]) { *abyss = None; *timer = 0.0; *fall.add(0x1D) = 0; return 1 }
     let now = Instant::now(); let start = abyss.filter(|a| a.1.elapsed().as_secs_f32() < 0.5).map_or(now, |a| a.0); *abyss = Some((start, now));
     if start.elapsed().as_secs_f32() < ABYSSAL { *timer = 0.0; 1 } else { 2 }
 }
 
 /// Crossing certain surfaces of the scenery freezes the camera for good: in Elden Ring, whoever goes through them dies, and only that gives the camera back.
-/// So it is not frozen while falls are harmless: float() has just run, and has not found a bottomless pit.
+/// Only a deadly pit has such a surface: the hero is doomed (float), and the camera stays above as in Elden Ring.
 #[cfg(feature = "trial")]
 static SPARED: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);        // tests: times the game wanted to freeze it
 static HARMLESS: Mutex<Option<Instant>> = Mutex::new(None);
@@ -681,7 +692,7 @@ unsafe extern "system" fn freeze(c: *mut u8, on: bool) {
     let harmless = HARMLESS.lock().is_ok_and(|h| h.is_some_and(|t| t.elapsed().as_secs_f32() < 0.5));
     #[cfg(feature = "trial")]
     if on && player() == Some(c) { SPARED.fetch_add(1, Relaxed); }
-    if harmless && player() == Some(c) { return }
+    if on && harmless && player() == Some(c) { if let Ok(mut d) = DOOM.lock() { *d = Some(Instant::now()) } }
     let flags = c.add(0x1C8); *flags = *flags & 0xFB | (on as u8) << 2;
 }
 
