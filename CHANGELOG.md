@@ -3,6 +3,12 @@
 In co-op, every player must have the same version.
 
 ## Next version (not released)
+### Changed
+- Reviving follows Nightreign's own numbers: 40, 90 then 240 points to strike off, each weapon and attack worth what it is there, a refill of 5, 10 then 15 %
+  a second after 3.5 seconds, and 15 seconds to be saved instead of 45. An ultimate art no longer revives whatever the fall, except the Guardian's. Three
+  minutes on their feet forgive a hero one fall.
+- No ring around the near-death gauge during a boss fight, since there is no time limit then.
+
 ### Fixed
 - Raider: where there is no room for it (low ceiling, narrow corridor), the Totem Stela breaks as it comes out instead of standing. It still strikes, but lifts
   nobody. An ally a few metres away in a small room could be put on the floor above, through the ceiling. **Not tried in game yet.**

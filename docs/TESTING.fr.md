@@ -74,7 +74,8 @@ Points particuliers :
 
 ## G. Coop (deux joueurs au moins, trois si possible)
 - [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.
-- [ ] G2. Un héros à terre est relevé par les coups d'un allié ; les attaques lourdes vont deux fois plus vite ; un ultime suffit.
+- [ ] G2. Un héros à terre est relevé par les coups d'un allié : 4 à l'épée à la première chute, 9 à la deuxième, 22 à la troisième ; moins avec des attaques lourdes ou une arme plus lourde.
+- [ ] G2k. L'ultime du Gardien relève toujours ; celui d'Œil perçant ne suffit pas à la troisième chute. Sans aide, le héros meurt après 15 secondes.
 - [ ] G2b. Un allié à terre peut être verrouillé ; un allié debout, jamais, et le verrouillage cesse quand il se relève.
 - [ ] G2c. Tout le monde voit la jauge au-dessus d'un allié à terre, avec le même nombre de crans ; la manette du joueur à terre vibre à chaque coup.
 - [ ] G2d. Un boss est vaincu pendant qu'un héros est à terre : il se relève, avec autant de runes que les autres.
@@ -83,7 +84,7 @@ Points particuliers :
 - [ ] G2g. Un allié à terre se verrouille de loin à l'arc (environ 50 m), et les flèches le relèvent de là.
 - [ ] G2h. La jauge baisse quand le coup touche : essayer une dague, une arme colossale et un arc.
 - [ ] G2i. Laisser le temps s'écouler : le héros meurt une seule fois, sans être remis à terre avant de réapparaître.
-- [ ] G2j. Pendant un combat de boss, le temps pour être relevé ne s'écoule pas. *(vu à un joueur)*
+- [ ] G2j. Pendant un combat de boss, il n'y a ni limite de temps ni anneau autour de la jauge, pour le héros à terre comme pour ses alliés.
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.

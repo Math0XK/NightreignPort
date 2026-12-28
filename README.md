@@ -77,11 +77,12 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
 - **Ultimate art**: hold the action button and press the right trigger (A + RT), or **G** on the keyboard.
 - **Sprint**: click the left stick while running; click again, or stop, to end it.
 - Nightreign's round gauges show what is ready. The ultimate gauge fills as you fight.
-- **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. Heavy attacks count double, an ultimate art
-  that reaches them is enough on its own, and the gauge fills up again if nobody hits them for 3 seconds.
-  Arrows, Wylder's hook and the Guardian's whirlwind count too. The Guardian's ultimate revives where he lands, Ironeye's all along the arrow;
+- **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. As in Nightreign, the gauge holds 40 points
+  on a first fall, 90 on a second and 240 from the third; a blow takes off about 9 (dagger, claws) to 22 (colossal weapon), more with a heavy or charged attack.
+  It fills up again if nobody hits them for 3.5 seconds, and they die after 15 seconds without help. Three minutes on their feet, or a rest, forgive a fall.
+  Arrows, Wylder's hook and the Guardian's whirlwind count too. The Guardian's ultimate always revives where he lands, Ironeye's takes off 90 points all along the arrow;
   the Duchess's revives nobody. Everyone sees the gauge above a downed ally, who can be locked onto as long as they lie there, and whose controller
-  shakes at each blow. The time to be revived stops running during a boss fight. Defeating a boss gets everybody back up, with their runes.
+  shakes at each blow. There is no time limit during a boss fight. Defeating a boss gets everybody back up, with their runes.
 - **Co-op bosses** (`nightreign_boss_scaling`): they have at least the health, posture and resistances Nightreign gives them for your number of
   players. Seamless Co-op's own scaling stays in charge where it is harder.
 - **Character creation**: a Nightreign class has its own body, face and voice, so the menu no longer offers to change them.

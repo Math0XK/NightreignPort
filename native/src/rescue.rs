@@ -1,14 +1,19 @@
 //! Downed allies, as this computer sees them: who is down, how much is left to strike, how long they still hold. Their gauge is drawn above them
 //! (hud.rs), and the lock-on, which refuses allies, accepts them as long as they lie on the ground.
 //!
-//! The downed player's own script decides. It wears an effect that says its count (TOLD + 10 x falls + hits left); should that effect not cross
-//! the network, each computer counts by itself what everyone sees: the fall, the hits, the time.
+//! The downed player's own script decides. It wears an effect that says its count (TOLD + 10 x falls + ninths of the gauge left); should that effect not
+//! cross the network, each computer counts by itself what everyone sees: the fall, the hits, the time.
 use super::*;
 use allies::{moves, place, session};
 
 const TOLD: i32 = 9_700_700;                                  // 9700711 to 9700739
 const RESTED: i32 = 9_700_675;                                // quick rest: the falls are forgotten
-pub const HOLD: f32 = 45.0;                                   // seconds before a downed hero dies, as in nightfarer.lua
+// Nightreign's rules, as in nightfarer.lua
+pub const HOLD: f32 = 15.0;                                   // seconds before a downed hero dies; they stop while someone strikes
+pub const TOTAL: [f32; 4] = [0.0, 40.0, 90.0, 240.0];         // points to strike off at the first, second and third fall
+const REFILL: [f32; 4] = [0.0, 2.0, 9.0, 36.0];               // points that come back per second (5, 10 then 15 % of the total)...
+const PAUSE: f32 = 3.5;                                       // ...once nobody has struck for this long
+const FORGIVEN: f32 = 180.0;                                  // on their feet for this long, a hero has one fall less
 
 /// The stand-in for an ally, in tests, has no move of its own for this.
 #[cfg(feature = "trial")]
@@ -27,38 +32,41 @@ pub unsafe fn down(c: *mut u8) -> bool {
     }).unwrap_or(false)
 }
 
-struct Fall { who: usize, down: bool, falls: i32, need: i32, since: Instant, struck: Instant, seen: Vec<i32>, told: Option<Instant> }
+struct Fall { who: usize, down: bool, falls: i32, need: f32, since: Instant, struck: Instant, stood: Instant, seen: Vec<i32>, told: Option<Instant> }
 static FALLS: Mutex<Vec<Fall>> = Mutex::new(vec![]);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 /// At every frame.
 pub unsafe fn tick() {
     let Ok(mut all) = FALLS.lock() else { return }; let (now, friends) = (Instant::now(), session()); all.retain(|f| friends.iter().any(|c| *c as usize == f.who));
     let past = LAST.lock().ok().and_then(|mut l| l.replace(now)).map_or(std::time::Duration::ZERO, |l| now - l);
-    if all.iter().any(|f| f.down) && bosses::fight() == 1 { for f in all.iter_mut() { f.since += past } }          // the time stops during a boss fight
+    let fight = bosses::fight() == 1; for f in all.iter_mut() { if fight || (now - f.struck).as_secs_f32() < PAUSE && f.need < TOTAL[f.falls.clamp(0, 3) as usize] { f.since += past } }          // no limit during a boss fight
     for &c in &friends {
-        if !all.iter().any(|f| f.who == c as usize) { all.push(Fall { who: c as usize, down: false, falls: 0, need: 0, since: now, struck: now, seen: vec![], told: None }) }
+        if !all.iter().any(|f| f.who == c as usize) { all.push(Fall { who: c as usize, down: false, falls: 0, need: 0.0, since: now, struck: now, stood: now, seen: vec![], told: None }) }
         let slot = all.iter().position(|f| f.who == c as usize).unwrap_or(0); let f = &mut all[slot]; let lies = down(c);
         if !lies {
-            f.down = false; f.told = None; f.seen.clear();
+            if f.down { f.stood = now } f.down = false; f.told = None; f.seen.clear();
+            if f.falls > 0 && (now - f.stood).as_secs_f32() > FORGIVEN { f.falls -= 1; f.stood = now }
             if vitality(c).is_some_and(|h| *h <= 0) || moves(c).first().is_some_and(|m| rest::seated(m.0)) || worn(c, |e| e == RESTED).is_some() { f.falls = 0 }
             continue
         }
-        if !f.down { f.down = true; f.falls = (f.falls + 1).min(3); f.need = 3 * f.falls; f.since = now; f.struck = now }
+        if !f.down { f.down = true; f.falls = (f.falls + 1).min(3); f.need = TOTAL[f.falls as usize]; f.since = now; f.struck = now }
         let mut from: Vec<_> = friends.iter().copied().filter(|a| *a != c).collect(); from.extend(player());
         let blows = allies::blows(c, &from, 100 * (slot as i32 + 1));
-        if blows > 0 { f.struck = now; f.need -= blows }
-        else if (now - f.struck).as_secs_f32() > 3.0 { f.struck = now - std::time::Duration::from_millis(1500); f.need = (f.need + 1).min(3 * f.falls) }
+        if blows > 0 { f.struck = now; f.need -= blows as f32 }
+        else if (now - f.struck).as_secs_f32() > PAUSE { f.need += REFILL[f.falls as usize] * past.as_secs_f32() }
         // what the downed player says comes first; an effect that has just come replaces those about to end
         let list = std::cell::RefCell::new(vec![]); worn(c, |e| { if (TOLD + 11..TOLD + 40).contains(&e) { list.borrow_mut().push(e) } false }); let worn_now = list.into_inner();
-        if let Some(e) = worn_now.iter().find(|e| !f.seen.contains(e)) { f.falls = (e - TOLD) / 10; f.need = (e - TOLD) % 10; f.told = Some(now) }
-        f.seen = worn_now; f.need = f.need.clamp(1, 9);
+        if let Some(e) = worn_now.iter().find(|e| !f.seen.contains(e)) {
+            f.falls = (e - TOLD) / 10; let ninth = TOTAL[f.falls as usize] / 9.0; let most = ((e - TOLD) % 10) as f32 * ninth; f.need = f.need.clamp(most - ninth, most); f.told = Some(now)
+        }
+        f.seen = worn_now; f.need = f.need.clamp(1.0, TOTAL[f.falls as usize]);
     }
 }
 
-/// Downed allies: (who, place, falls, hits left, share of the time left).
+/// Downed allies: (who, place, falls, points left, share of the time left; 2: no limit, during a boss fight).
 pub unsafe fn shown() -> Vec<(usize, [f32; 3], i32, i32, f32)> {
-    let Ok(all) = FALLS.lock() else { return vec![] };
-    all.iter().filter(|f| f.down).filter_map(|f| Some((f.who, place(f.who as *mut u8)?, f.falls, f.need, (1.0 - f.since.elapsed().as_secs_f32() / HOLD).clamp(0.0, 1.0)))).collect()
+    let Ok(all) = FALLS.lock() else { return vec![] }; let endless = all.iter().any(|f| f.down) && bosses::fight() == 1;
+    all.iter().filter(|f| f.down).filter_map(|f| Some((f.who, place(f.who as *mut u8)?, f.falls, f.need.ceil() as i32, if endless { 2.0 } else { (1.0 - f.since.elapsed().as_secs_f32() / HOLD).clamp(0.0, 1.0) }))).collect()
 }
 
 /// The lock-on asks whether `to` may be aimed at by `from`: those it accepts, and allies on the ground. Standing allies stay out of its reach.

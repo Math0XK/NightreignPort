@@ -78,11 +78,13 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
 - **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
 - Les jauges rondes de Nightreign montrent ce qui est prêt. Celle de l'ultime se remplit en combattant.
-- **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant. Une attaque lourde compte double, un ultime qui
-  l'atteint suffit, et la jauge remonte si personne ne le frappe pendant 3 secondes.
-  Les flèches, le grappin du Rôdeur et le tourbillon du Gardien comptent aussi. L'ultime du Gardien relève là où il retombe, celui
-  d'Œil perçant tout le long de sa flèche ; celui de la Duchesse ne relève personne. Tout le monde voit la jauge au-dessus d'un allié à
-  terre, que l'on peut verrouiller tant qu'il y reste, et dont la manette vibre à chaque coup. Le temps pour être relevé ne s'écoule pas
+- **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant. Comme dans Nightreign, la jauge contient
+  40 points à la première chute, 90 à la deuxième et 240 à partir de la troisième ; un coup en retire environ 9 (dague, griffes) à 22 (arme colossale),
+  davantage avec une attaque lourde ou chargée. Elle remonte si personne ne le frappe pendant 3,5 secondes, et il meurt après 15 secondes sans aide.
+  Trois minutes debout, ou un repos, effacent une chute.
+  Les flèches, le grappin du Rôdeur et le tourbillon du Gardien comptent aussi. L'ultime du Gardien relève toujours là où il retombe, celui
+  d'Œil perçant retire 90 points tout le long de sa flèche ; celui de la Duchesse ne relève personne. Tout le monde voit la jauge au-dessus d'un allié à
+  terre, que l'on peut verrouiller tant qu'il y reste, et dont la manette vibre à chaque coup. Il n'y a pas de limite de temps
   pendant un combat de boss. Vaincre un boss relève tout le monde, avec ses runes.
 - **Boss en coop** (`nightreign_boss_scaling`) : ils ont au moins la vie, la posture et les résistances que Nightreign leur donne pour votre
   nombre de joueurs. Le réglage de Seamless Co-op reste maître là où il est plus dur.
