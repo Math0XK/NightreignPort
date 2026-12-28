@@ -23,6 +23,8 @@ In co-op, every player must have the same version.
 - Enemies turn away from a downed hero, towards those still standing: they no longer see nor hear them, and forget them within seconds.
 
 ### Fixed
+- Co-op, Wylder: at his first fall, the other players saw him get half of his health back while still on the ground, without a gauge, and could not
+  revive him. His Sixth Sense now only works on his own computer, always before a fall, and nothing heals a hero who is down.
 - Revenant: when one of her spirits revives someone, the near-death gauge goes down when its weapon lands, 0.5 to 4.7 seconds into the attack
   depending on the spirit, and no longer always after half a second.
 - Falling into a deadly pit that has a floor kills the hero, instead of leaving them stuck there with a frozen camera. A few catacombs, whose maps

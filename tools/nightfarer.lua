@@ -472,7 +472,7 @@ local damage = ExecDamage
 function ExecDamage(...)
   if NF.beast then return FALSE end                  -- the beast does not flinch
   if NF.down then return FALSE end
-  if NF.mine and NF.hero == 1 and not NF.saved and env0(1000) <= 1 then NF.saved = true; give(BASE + 333); return dodge(FATAL) end
+  if NF.mine and NF.hero == 1 and not NF.saved and env0(1000) <= 1 then NF.saved = true; NF.spared_at = NF.time; give(BASE + 333); return dodge(FATAL) end
   if NF.mine and NF.hero == 10 and NF.trance and NF.better and env0(1000) < NF.whole() and env0(256) == TRUE then return dodge(TRANCE) end
   -- Scholar, full dial on themselves: the hit does nothing, not even a flinch; the DLL sends it back as a wave (native/src/powers.rs, parry)
   if NF.hero == 9 then
@@ -694,12 +694,14 @@ local function rescue(dt, blessed)
     if blessed or env0(9553) == 1 then NF.need = 0 end                         -- Immortal March: the Revenant revives her allies at once; so does a boss's defeat
     if dll and NF.need > 0 then keep(BASE + 700 + 10 * NF.falls + math.max(1, math.min(9, math.ceil(9 * NF.need / most)))) end                  -- the others see the same gauge (native/src/rescue.rs)
     if IsNodeActive("NearDeathEnd_CMSG") == TRUE then NF.down = nil; NF.dying = NF.time
-    elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; NF.stood = NF.time; give(BASE + 331) end
+    elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; NF.stood = NF.time; give(BASE + 331)
+    elseif env0(1000) > 1 then env0(9527, 1) end                               -- nothing heals someone on the ground: the others would take them for standing
     return
   end
   if (NF.falls or 0) > 0 and NF.time - (NF.stood or NF.time) > 180 then NF.falls = NF.falls - 1; NF.stood = NF.time end
   local immortal = has(705000) or has(705010)
   if immortal and env0(1000) <= 1 then env0(9527, 2) end                         -- safe: the next hit, once the effect is over, will down them
+  if NF.hero == 1 and env0(1000) <= 1 and (not NF.saved or NF.time - (NF.spared_at or -9) < 0.5) then undying(); return end      -- Sixth Sense comes before the fall
   if NF.allies > 0 or kin() then                                                -- her spirit is enough to revive the Revenant
     if env0(1000) <= 1 and not immortal and not NF.beast then
       NF.falls = math.min(3, (NF.falls or 0) + 1); NF.down, NF.need, NF.left, NF.struck = true, TOTAL[NF.falls], HOLD, NF.time; NF.alone = 0; env0(9531, 1)
@@ -795,10 +797,10 @@ end
 ---- 5. at every frame -------------------------------------------------------------------------------------------------
 local each = {
   function(dt)                                       -- Wylder: claw shot and sixth sense
-    if not NF.saved then
+    if not NF.saved and (NF.mine or not dll) then    -- never for an ally's hero: this computer would heal its own copy of someone on the ground
       if env0(1000) > 1 then NF.fatal = nil; undying()
       else                                           -- the dodge starts from ExecDamage; grabs, falls and poison do not go through it
-        NF.fatal = NF.fatal or NF.time; if not dll or NF.time - NF.fatal > 0.2 then NF.saved = true; give(BASE + 331) else undying() end
+        NF.fatal = NF.fatal or NF.time; if not dll or NF.time - NF.fatal > 0.2 then NF.saved = true; NF.spared_at = NF.time; give(BASE + 331) else undying() end
       end
     end
     if GetVariable("AddFookShotBlend") == 1 then N.ExecFookShot() end
