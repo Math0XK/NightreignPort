@@ -36,6 +36,7 @@ pub unsafe fn down(c: *mut u8) -> bool {
 /// not know: there, the lower priority that comes with the move only makes a poorer target. But it notes, for each player an enemy looks at, whether
 /// they are hidden, and whether their noises count. Every computer answers for the enemies it drives, about everyone on the ground.
 static LAID: [AtomicUsize; 8] = [const { AtomicUsize::new(0) }; 8];
+const DROPPED: f32 = 2.0;
 unsafe fn hidden(part: *const *mut u8, all: &AtomicUsize) -> bool {
     let c = *part.add(1) as usize; let all = all.load(Relaxed) as *const u8;
     c != 0 && LAID.iter().any(|l| l.load(Relaxed) == c) || !all.is_null() && all.read_volatile() != 0
@@ -58,7 +59,9 @@ pub unsafe fn tick() {
     let Ok(mut all) = FALLS.lock() else { return }; let (now, friends) = (Instant::now(), session()); all.retain(|f| friends.iter().any(|c| *c as usize == f.who));
     let past = LAST.lock().ok().and_then(|mut l| l.replace(now)).map_or(std::time::Duration::ZERO, |l| now - l);
     let fight = bosses::fight() == 1; for f in all.iter_mut() { if fight || (now - f.struck).as_secs_f32() < PAUSE && f.need < TOTAL[f.falls.clamp(0, 3) as usize] { f.since += past } }          // no limit during a boss fight
-    let mut laid = friends.iter().copied().chain(player()).filter(|c| down(*c)).map(|c| c as usize); for l in &LAID { l.store(laid.next().unwrap_or(0), Relaxed) }
+    let laid: Vec<_> = friends.iter().copied().chain(player()).filter(|c| down(*c)).map(|c| c as usize).collect(); let known: Vec<_> = LAID.iter().map(|l| l.load(Relaxed)).collect();
+    for (k, l) in LAID.iter().enumerate() { l.store(laid.get(k).copied().unwrap_or(0), Relaxed) }
+    if laid.iter().any(|c| !known.contains(c)) { allies::oblivion(DROPPED) }                      // or they would strike the same spot for ten seconds
     for &c in &friends {
         if !all.iter().any(|f| f.who == c as usize) { all.push(Fall { who: c as usize, down: false, falls: 0, need: 0.0, since: now, struck: now, stood: now, seen: vec![], told: None }) }
         let slot = all.iter().position(|f| f.who == c as usize).unwrap_or(0); let f = &mut all[slot]; let lies = down(c);

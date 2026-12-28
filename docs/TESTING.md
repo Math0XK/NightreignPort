@@ -93,8 +93,8 @@ Particular points:
 - [ ] G2h. The gauge goes down when the blow lands: try a dagger, a colossal weapon and a bow.
 - [ ] G2i. Let the time run out: the hero dies once and is not downed again before coming back to life.
 - [ ] G2j. During a boss fight, there is no time limit and the ring around the gauge is empty, for the downed hero and for allies.
-- [ ] G2l. The gauge has three parts from the first fall: one filled, two dark.
-- [ ] G2m. When a hero falls, the enemies around leave them and go for someone still standing. Once back on their feet, the hero is attacked again.
+- [ ] G2l. The gauge has three parts from the first fall: one filled, two dark. *(checked alone)*
+- [ ] G2m. When a hero falls, the enemies around leave them and go for someone still standing. Once back on their feet, the hero is attacked again. *(checked with one of the Revenant's spirits standing)*
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.
