@@ -1,6 +1,8 @@
 # Same line endings for every player: the game script is built from these files, and the result is compared.
 * text=auto eol=lf
 *.dll binary
+*.exe binary
+*.ico binary
 *.png binary
 *.bat text eol=crlf
 

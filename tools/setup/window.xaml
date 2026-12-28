@@ -59,6 +59,19 @@
           <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#44474F" CornerRadius="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Border>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style TargetType="ToolTip">
+      <Setter Property="Foreground" Value="#E6E4DF"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/><Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="#1D1F25" BorderBrush="#5A5D67" BorderThickness="1" CornerRadius="4" Padding="14,11"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#B4B5BC"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" Width="26" Height="24" Background="#1D1F25" BorderBrush="#44474F" BorderThickness="1" CornerRadius="3" Margin="3,0,0,0"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#86ACEC"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#4A6EA8"/><Setter TargetName="b" Property="BorderBrush" Value="#86ACEC"/><Setter Property="Foreground" Value="#F3F0E8"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Key" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="12,2"/><Setter Property="MinWidth" Value="44"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
     <!-- One line of the list: a sign, what it is, its state in plain words, and the one thing to do about it -->
     <DataTemplate x:Key="Row">
       <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,6">
@@ -105,7 +118,7 @@
 
     <Grid Margin="52,190,52,24"><Grid.RowDefinitions><RowDefinition Height="0"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
       <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,4,0,16"><StackPanel Orientation="Horizontal" Margin="-4,0,0,0">
-        <Button x:Name="Go1" Style="{StaticResource Tab}"/><Button x:Name="Go2" Style="{StaticResource Tab}"/><Button x:Name="Go3" Style="{StaticResource Tab}"/></StackPanel></Border>
+        <Button x:Name="Go1" Style="{StaticResource Tab}"/><Button x:Name="Go2" Style="{StaticResource Tab}"/><Button x:Name="Go4" Style="{StaticResource Tab}"/><Button x:Name="Go3" Style="{StaticResource Tab}"/></StackPanel></Border>
 
       <!-- 1. Get ready -->
       <DockPanel x:Name="Page1" Grid.Row="2">
@@ -136,6 +149,15 @@
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="Back" Margin="0,0,12,0" Visibility="Collapsed"/><Button x:Name="Stop"/><Button x:Name="Retry" Style="{StaticResource Main}" Visibility="Collapsed"/></StackPanel>
       </Grid>
 
+      <!-- 4. Settings: the lines are made by Program.cs -->
+      <DockPanel x:Name="Page4" Grid.Row="2" Visibility="Collapsed">
+        <StackPanel DockPanel.Dock="Top"><TextBlock x:Name="H4" Style="{StaticResource Head}"/><TextBlock x:Name="S4" Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+        <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock x:Name="Saved" Foreground="{StaticResource Ice}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/><Button x:Name="OpenFile" Grid.Column="1" Margin="0,0,10,0"/><Button x:Name="Reset" Grid.Column="2"/></Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-14,0" Padding="0,0,14,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="36"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel x:Name="SetLeft"/><StackPanel x:Name="SetRight" Grid.Column="2"/></Grid></ScrollViewer>
+      </DockPanel>
+
       <!-- 3. Play -->
       <DockPanel x:Name="Page3" Grid.Row="2" Visibility="Collapsed">
         <StackPanel DockPanel.Dock="Top"><TextBlock x:Name="H3" Style="{StaticResource Head}"/><TextBlock x:Name="S3" Style="{StaticResource Sub}" Margin="0,4,0,0"/>
@@ -147,10 +169,8 @@
         <TextBlock x:Name="Foot" DockPanel.Dock="Bottom" Style="{StaticResource Sub}" FontSize="13" LineHeight="19"/>
         <TextBlock x:Name="Version" DockPanel.Dock="Bottom" Style="{StaticResource Sub}" FontSize="13" Margin="0,0,0,2"/>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,-14,14" Padding="0,0,14,0"><StackPanel VerticalAlignment="Bottom">
-          <Border x:Name="UpdatesRow" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12">
-            <CheckBox x:Name="Updates" Style="{StaticResource Switch}"><StackPanel><TextBlock x:Name="UpdatesName" FontWeight="SemiBold"/><TextBlock x:Name="UpdatesNote" Foreground="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap"/></StackPanel></CheckBox></Border>
           <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1" Padding="0,12"><WrapPanel>
-            <Button x:Name="LookNow" Margin="0,0,10,0"/><Button x:Name="Settings" Margin="0,0,10,0"/><Button x:Name="Report"/></WrapPanel></Border>
+            <Button x:Name="LookNow" Margin="0,0,10,0"/><Button x:Name="Report"/></WrapPanel></Border>
         </StackPanel></ScrollViewer>
       </DockPanel>
     </Grid>

@@ -1,10 +1,10 @@
 @echo off
-rem Opens the window that prepares, builds and starts the mod from your own copies of the games. The game folders are never changed.
-rem With options (1-install.bat --er "..."), or if Windows cannot show the window, the same work is done here, as text.
+rem Opens NightreignPort.exe, the window that prepares, builds and starts the mod from your own copies of the games. The game folders are never changed.
+rem With options (1-install.bat --er "..."), or without that program, the same work is done here, as text.
 cd /d "%~dp0"
 if not "%~1"=="" goto text
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\setup\window.ps1 -Probe >nul 2>&1 || goto text
-start "" powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File tools\setup\window.ps1
+if not exist NightreignPort.exe goto text
+start "" ".\NightreignPort.exe"
 exit /b
 :text
 set "PY="
