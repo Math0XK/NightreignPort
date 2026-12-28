@@ -445,11 +445,26 @@ unsafe fn vanish() {
     } }
 }
 
+/// Size of each hero, from Wylder to the Undertaker. All the outfits are cut for the same body; Nightreign makes that body bigger or smaller (its
+/// CharaInitParam, rows 30000 to 30900). Elden Ring kept the size of a character, on three axes, but nothing sets it for a player.
+const TALL: [f32; 10] = [1.0, 1.15, 1.0, 0.96, 1.12, 0.85, 1.05, 1.02, 0.97, 0.99];
+const SIZE: usize = 0x2D4;
+/// Every hero, ours and the allies', has their size; a player who no longer wears an outfit gets the ordinary one back.
+unsafe fn heights() {
+    for c in session().into_iter().chain(player()) {
+        if (c.add(0x188) as *const i32).read_unaligned() != 0 { continue }                                    // the tests' stand-in is an enemy
+        let (body, sheet) = (*(c.add(0x58) as *const *mut u8), *(c.add(0x580) as *const *mut u8)); if body.is_null() || sheet.is_null() { continue }
+        let want = relics::outfit(sheet).and_then(|h| TALL.get(h as usize - 1)).copied().unwrap_or(1.0);
+        let size = body.add(SIZE) as *mut [f32; 3]; let now = size.read_unaligned();
+        if now != [want; 3] && (now == [now[0]; 3]) && (0.8..1.2).contains(&now[0]) { size.write_unaligned([want; 3]) }
+    }
+}
+
 /// At every frame of this computer's player.
 static FRAME: Mutex<Option<Instant>> = Mutex::new(None);
 pub unsafe fn tick(floor: i32) -> i32 {
     let dt = { let Ok(mut f) = FRAME.lock() else { return 0 }; let now = Instant::now(); f.replace(now).map_or(0.0, |t| (now - t).as_secs_f32().min(0.05)) };
-    drift(); haul(dt); vault(dt); settle(); ride(); carry(); remember(); rescue::tick(); bosses::tick(); bosses::scale(); pad::tick(); vanish(); powers::tick(dt); risen::tick(); phantom::tick();
+    drift(); haul(dt); vault(dt); settle(); ride(); carry(); remember(); rescue::tick(); bosses::tick(); bosses::scale(); pad::tick(); vanish(); powers::tick(dt); risen::tick(); phantom::tick(); heights();
     powers::echoes(|who, lost| if let Ok(mut all) = LOSSES.lock() { if let Some(p) = all.as_mut().and_then(|a| a.get_mut(&who)) { p.life -= lost } });
     for c in session() { if crossing(c, 7, 0.0, 3.0, |n, _| (539000..539200).contains(&n) && n != 539001).is_some() { replay(c, floor, if worn(c, |e| e == DEW).is_some() { 0.6 } else { AGAIN.1 }); }
         if crossing(c, 8, 0.6, 1.0, |n, cat| LAST.contains(&n) && DAGGERS.contains(&cat)).is_some() && worn(c, |e| e == CROWN).is_some() { replay(c, floor, 0.4); } }
