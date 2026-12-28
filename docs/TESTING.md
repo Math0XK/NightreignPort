@@ -92,5 +92,6 @@ Particular points:
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.
 - [ ] G8b. Necromancy: an enemy she or her spirit wounded sometimes rises (35%), whoever kills it. The others see it rise too, ghostly; it hurts enemies, and it leaves within a minute everywhere.
 - [ ] G9. An ally standing where the Raider's stela rises is lifted with it, and never caught inside. *(checked with a character of the game)*
+- [ ] G9b. In a small room, a corridor or under a low ceiling, the Raider's stela breaks as it comes out: it strikes, but nobody is lifted or pushed through the scenery. In the open, next to a single wall or on a slope, it stands as before.
 - [ ] G10. An ally's ultimate damages a boss during another player's critical hit.
 - [ ] G11. Two hours of play together, boss included, without a crash or a disconnection.

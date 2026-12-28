@@ -2,6 +2,11 @@
 
 In co-op, every player must have the same version.
 
+## Next version (not released)
+### Fixed
+- Raider: where there is no room for it (low ceiling, narrow corridor), the Totem Stela breaks as it comes out instead of standing. It still strikes, but lifts
+  nobody. An ally a few metres away in a small room could be put on the floor above, through the ceiling. **Not tried in game yet.**
+
 ## 0.3.2 (pre-release, 2026-12-28)
 ### Fixed
 - Revenant: in co-op, Necromancy raises the enemy itself, as it does alone, instead of calling a spectre that struck once and vanished. An enemy she or

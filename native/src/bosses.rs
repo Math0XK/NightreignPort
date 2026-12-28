@@ -32,6 +32,10 @@ pub unsafe fn tilt(angle: i32) {
 pub unsafe fn cursed(hip: bool) {
     if let Some(r) = table(5).and_then(|t| row(t, 8)) { (r.add(32) as *mut i16).write_unaligned(if hip { 2454 } else { 454 }) }
 }
+/// The Raider's stela: do its two projectiles (the second one with a relic) leave their stone standing? See THINGS in tools/skilldata.py.
+pub unsafe fn stone(stands: bool) {
+    for id in [30_904_002, 30_904_202] { if let Some(r) = table(2).and_then(|t| row(t, id)) { (r.add(204) as *mut i32).write_unaligned(if stands { 302_000 } else { -1 }) } }
+}
 /// Is `c` a boss? Its runes come with its victory (NpcParam), or it stands on the bosses' side.
 pub unsafe fn boss(c: *mut u8) -> bool {
     team(c) == 7 || table(0).and_then(|t| row(t, (c.add(0x60) as *const i32).read_unaligned())).is_some_and(|r| *r.add(349) & 1 != 0)
