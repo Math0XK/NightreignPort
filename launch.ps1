@@ -3,13 +3,12 @@
 #   .\launch.ps1 -Save test.co2    -> another save file (10 empty slots), the real characters stay apart
 #   .\launch.ps1 -Solo             -> without Seamless Co-op, even if it is installed
 param([switch]$CheckOnly, [switch]$Solo, [string]$Save, [string]$GameDir)
-if (-not $GameDir) {      # look for the game in the Steam libraries
-    $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
-    $libs = @($steam | Where-Object { $_ })
-    $vdf = if ($steam) { Join-Path $steam 'steamapps\libraryfolders.vdf' }
-    if ($vdf -and (Test-Path $vdf)) { $libs += [regex]::Matches((Get-Content $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object { $_.Groups[1].Value -replace '\\\\', '\' } }
-    $GameDir = $libs | ForEach-Object { "$_\steamapps\common\ELDEN RING\Game" } | Where-Object { Test-Path "$_\eldenring.exe" } | Select-Object -First 1
-    if (-not $GameDir) { $GameDir = 'game-not-found' }
+. (Join-Path $PSScriptRoot 'tools\common.ps1')
+$choices = Get-Choices
+$byHand = [bool]$GameDir      # a game Steam's libraries do not list: me3 must be told where it is
+if (-not $GameDir) {          # Steam's libraries first, else the folder chosen in 1-install.bat
+    $found = Find-Game 'er' $choices.er
+    if ($found) { $GameDir = $found.path; $byHand = -not $found.steam } else { $GameDir = 'game-not-found' }
 }
 $root = $PSScriptRoot
 # Without Seamless Co-op the mod is played solo, in a save file of its own: the ordinary save (ER0000.sl2) is never opened by the modded game.
@@ -24,11 +23,7 @@ function Write-Check($ok, $label, $fix) {
 function Write-Warn($label) { Write-Host "[WARNING] $label" -ForegroundColor Yellow }
 
 # --- me3
-$me3 = (Get-Command me3 -ErrorAction SilentlyContinue).Source
-if (-not $me3) {
-    $dirs = "$env:LOCALAPPDATA\Programs\garyttierney\me3", "$env:LOCALAPPDATA\garyttierney\me3" | Where-Object { Test-Path $_ }
-    if ($dirs) { $me3 = Get-ChildItem $dirs -Recurse -Filter me3.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
-}
+$me3 = Find-Me3
 Write-Check ([bool]$me3) 'me3 is installed' 'Install me3_installer.exe from github.com/garyttierney/me3/releases'
 
 # --- profile: active lines only (no comments)
@@ -57,7 +52,7 @@ else {
 }
 
 # --- game and EAC
-Write-Check (Test-Path (Join-Path $GameDir 'eldenring.exe')) 'eldenring.exe found' 'Give the right folder with -GameDir'
+Write-Check (Test-Path (Join-Path $GameDir 'eldenring.exe')) 'eldenring.exe found' 'Run 1-install.bat to choose its folder, or give it with -GameDir'
 $running = Get-Process eldenring, nightreign, start_protected_game, EasyAntiCheat* -ErrorAction SilentlyContinue
 Write-Check (-not $running) 'No game or EAC running' "Close: $(($running.Name | Select-Object -Unique) -join ', ')"
 if (Test-Path (Join-Path $GameDir 'dinput8.dll')) { Write-Warn 'dinput8.dll in the game folder: another mod loader is active' }
@@ -115,6 +110,7 @@ if ((Test-Path $settings) -and (Select-String -Path $settings -Pattern '^\s*nigh
 $log = Join-Path $root 'natives\Nightfarer\nightfarer.log'
 if (Test-Path $log) { Copy-Item $log ($log -replace '\.log$', '-previous.log') -Force -ErrorAction SilentlyContinue }
 $options = @()
+if ($byHand) { $options += '--exe', (Join-Path $GameDir 'eldenring.exe') }
 if ($Save) { $options += '--savefile', $Save, '--savefile-exts', [IO.Path]::GetExtension($Save).TrimStart('.') }
 & $me3 launch -p $profilePath --no-boot-boost @options
 exit $LASTEXITCODE
