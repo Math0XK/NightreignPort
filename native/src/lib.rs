@@ -768,6 +768,8 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9595 => trial::gift(arg(2) | arg(3) << 28, 1),         // 2: talisman, 4: item; Lua's numbers only have 24 bits
         #[cfg(feature = "trial")]
         9594 => trial::trip(arg(2) * 1000 + arg(3)),
+        #[cfg(feature = "trial")]
+        9593 => { if let Some(p) = player() { freeze(p, true) } 1 }      // as if a deadly pit's surface was crossed
         9510 => probe(arg(2), arg(3), arg(4)),
         9511 => plumb(arg(2), arg(3), arg(4)),
         9512 => stance().map_or(0, |(p, ..)| (p.0[1] * 100.0) as i32),
@@ -915,6 +917,10 @@ unsafe fn install(dir: PathBuf) {
     // the lock-on goes through all the characters around, and asks whether each one is hostile
     let lock = seek("lock-on", "48 8B D0 49 8B CF E8 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ?? 4D 3B F7 0F 84");
     if let Some(p) = seek("aim points", "48 8B 05 ?? ?? ?? ?? 48 8B 78 10 48 89 7C 24 48 48 85 FF 0F 84") { rescue::AIMS.store(target(p.add(3)), Relaxed) }
+    // the stall of a merchant, being filled
+    if let Some(p) = seek("stalls", "48 8D 4C 24 40 E8 ?? ?? ?? ?? 48 8D 4C 24 40 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8D 54 24 40 48 8D 8D 88 00 00 00") {
+        relics::ON_SALE.store(target(p.add(16)), Relaxed); divert(p.add(15), &leap(relics::on_sale as *const () as usize));
+    }
     let own = seek("look", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // the function that tells whether a spirit can be called: it asks if there is already one, then looks at the player's state
     if let Some(p) = seek("player", "E8 ?? ?? ?? ?? 84 C0 75 0B 83 7B 20 00 7D 05 40 32 FF EB 03 40 B7 01 48 8B 05 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 80") {
