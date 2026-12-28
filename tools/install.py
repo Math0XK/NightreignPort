@@ -1,10 +1,11 @@
 """Builds the mod from the two games installed on this computer, then checks that the result is the right one.
 
-  python install.py [--er "<Elden Ring's Game folder>"] [--nr "<Nightreign's Game folder>"] [--seal]
+  python install.py [--er "<Elden Ring's Game folder>"] [--nr "<Nightreign's Game folder>"] [--seal] [--progress]
 
 Nothing is written to the game folders, and nothing is sent anywhere. You need to own both games: their files are not
 distributed with this project. The work happens in _work/new; the mod/ folder is only replaced at the end, if everything succeeded.
 --seal (for the author) saves the fingerprints of the result in docs/fingerprints.json, which the other players must match.
+--progress (for NightreignPort.exe) prints a line "@ <share done> <share at the end of the step> <seconds> <step>" before each step.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -31,6 +32,10 @@ WEAPONS = "5000 5001 5010 5011 5020 5030 5040 5052 5060 5070 5080 5090".split()
 
 # title screen: depends on everyone's Steam library and Python packages, and changes nothing in the game; so it is not compared
 OWN = {p + "menu/" + f for p in ("", "title_music/") for f in ("05_001_title_logo.gfx", "hi/02_title.tpf.dcx", "low/02_title.tpf.dcx")}
+
+SECONDS = {"Reading the files of both games": 42, "Beast form": 18, "Outfits": 48, "Other outfits": 37, "Weapons": 30, "The Revenant's family": 24, "Effect models": 24,
+           "The Raider's stone": 24, "Illustrations": 54, "Interface and movesets": 42, "Title screen": 18, "Starting classes": 12, "Skills": 72, "Sounds": 18,
+           "Instants of the blows": 12, "Checking": 12}      # what each step took on the author's computer, for the window's progress bar
 
 def stop(text): sys.exit("\n[FAILED] " + text)
 
@@ -85,7 +90,7 @@ def main():
     print("Nightreign Port: an unofficial fan project, not affiliated with FromSoftware or Bandai Namco.\n"
           "You need your own copies of Elden Ring and Nightreign. The mod is built from them, on this computer;\n"
           "do not share the resulting mod/ folder, and never play on the official servers.\n")
-    p = argparse.ArgumentParser(); p.add_argument("--er"); p.add_argument("--nr"); p.add_argument("--seal", action="store_true")
+    p = argparse.ArgumentParser(); p.add_argument("--er"); p.add_argument("--nr"); p.add_argument("--seal", action="store_true"); p.add_argument("--progress", action="store_true")
     o = p.parse_args(); start = time.time()
     if sys.version_info < (3, 12): stop(f"Python {sys.version.split()[0]} is too old: version 3.12 or newer is required (python.org).")
     for name in ("cryptography", "numpy", "PIL"):
@@ -108,8 +113,16 @@ def main():
     er, nr, here = str(games["er"]), str(games["nr"]), str(home)
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
 
+    done = [0]
+    def advance(label):
+        """Tells the window how far the work is, from the time each step takes on the author's computer."""
+        name = label.split(" (")[0]; took = SECONDS[name]; whole = sum(v * (len(range(0, len(OUTFITS), 5)) if k == "Other outfits" else 1) for k, v in SECONDS.items())
+        if o.progress: print(f"@ {done[0] / whole:.4f} {(done[0] + took) / whole:.4f} {took} {label}", flush=True)
+        done[0] += took
+
     def run(label, *jobs):
         """Runs tools in parallel; stops at the first that fails."""
+        advance(label)
         print(f"\n[{(time.time() - start) / 60:4.1f} min] {label}...", flush=True)
         def one(job):
             r = subprocess.run([sys.executable, str(TOOLS / job[0]), *job[1:]], env=env, cwd=home, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -137,7 +150,7 @@ def main():
     run("Sounds", ("sound.py", er, nr, here))
     run("Instants of the blows", ("hits.py", er, here))
 
-    print("\nChecking...", flush=True); have = prints(new)
+    advance("Checking"); print("\nChecking...", flush=True); have = prints(new)
     if o.seal:
         SEAL.write_text(json.dumps({"versions": versions, "files": have}, indent=1), "utf-8"); print(f"{len(have)} fingerprints saved in {SEAL}")
     elif seal:

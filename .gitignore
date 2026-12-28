@@ -26,3 +26,6 @@ __pycache__/
 
 # Profile written by launch.ps1 for the Nightreign title screen
 /_title.me3
+
+# Choices made in the window, on this computer
+/_settings.json

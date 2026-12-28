@@ -36,7 +36,7 @@ compétence, leur technique ultime et leur passif. Tous ont été créés et jou
 eu lieu, et les problèmes relevés ont été retravaillés. **Ce que changent les versions 0.3.0 à 0.3.3 n'a pas encore été joué en coop**.
 
 En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
-seuls les descriptions du Graal et des tenues et le message de bienvenue ont été écrits pour ce mod. Les messages de l'installateur et le fichier de réglages sont en anglais.
+seuls les descriptions du Graal et des tenues et le message de bienvenue ont été écrits pour ce mod. La fenêtre d'installation existe en anglais et en français ; les autres messages et le fichier de réglages sont en anglais.
 
 > Si vous remarquez une erreur de traduction, signalez-la dans les [Issues du GitHub officiel](https://github.com/Math0XK/NightreignPort/issues).
 
@@ -53,18 +53,25 @@ Ce qu'il faut, sous Windows :
 | [Node.js](https://nodejs.org) | 22.15 ou plus récent |
 | Place libre | 20 Go sur le disque où se trouve le mod |
 
-1. Extraire le mod dans un dossier à lui, **en dehors des dossiers des jeux**.
-2. Pour jouer en coop, copier le dossier `SeamlessCoop` dans `natives/` et définir `cooppassword` dans son `ersc_settings.ini`.
-3. Lancer une fois `python -m pip install cryptography pillow numpy` dans un terminal.
-4. Double-cliquer `1-install.bat`. Il trouve les deux jeux par Steam et ne les modifie jamais. Il a mis 14 minutes sur l'ordinateur de
-   l'auteur. À la fin, le résultat est comparé à celui des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
-5. Jouer : double-cliquer `2-play.bat`.
+1. Extraire le mod dans un dossier à part, **en dehors des dossiers des jeux**.
+2. Double-cliquer `NightreignPort.exe`. Une fenêtre s'ouvre, en français ou en anglais selon la langue de Windows (elle se change en haut à droite), et guide jusqu'au bout :
+   - **Préparer** : elle trouve les deux jeux par Steam et montre ce qui manque, avec un bouton pour chaque chose : le site du programme, les compléments
+     de Python, Seamless Co-op et son mot de passe. Elle n'installe aucun de ces programmes d'elle-même.
+   - **Fabriquer le mod** : 14 minutes sur l'ordinateur de l'auteur. Les dossiers des jeux sont seulement lus. À la fin, le résultat est comparé à celui
+     des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
+   - **Réglages** : toutes les options du mod, chacune expliquée au survol.
+   - **Jouer** : en coop ou en solo.
+   Windows peut afficher « Windows a protégé votre ordinateur » la première fois, car le programme n'a pas de signature payante : *Informations complémentaires*, puis
+   *Exécuter quand même*. Tout son code est dans [`tools/setup/Program.cs`](tools/setup/Program.cs). Pour s'en passer, `python tools/install.py` et `2-play.bat` font le même travail.
+3. Les fois suivantes, passer par la même fenêtre, ou double-cliquer `2-play.bat` pour lancer directement le jeu.
+
+**Un jeu absent des bibliothèques Steam** (déplacé, ou sur un autre disque) : la fenêtre demande son dossier et le retient. Il faut toujours posséder sa propre copie des deux jeux.
 
 **Sans Seamless Co-op**, `2-play.bat` lance de lui-même le mod en solo. S'il est installé, `.\launch.ps1 -Solo` fait la même chose. Les personnages
 solo sont gardés dans `NightreignPort.sl2`, ceux de coop dans la sauvegarde de Seamless Co-op (`.co2`) : ils ne se voient pas entre eux, et
 la sauvegarde du jeu d'origine (`ER0000.sl2`) n'est jamais utilisée.
 
-Si un jeu n'est pas trouvé, donner son dossier : `python tools/install.py --er "<dossier Game>" --nr "<dossier Game>"`.
+Sans la fenêtre : une fois `python -m pip install cryptography pillow numpy`, puis `python tools/install.py`, avec `--er "<dossier Game>" --nr "<dossier Game>"` si un jeu n'est pas trouvé.
 `.\launch.ps1 -CheckOnly` contrôle tout sans lancer le jeu.
 
 Toujours passer par `2-play.bat` ou `launch.ps1`, pas par un double-clic sur le `.me3` : le script ajoute `--no-boot-boost`, sans quoi me3
@@ -104,7 +111,7 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
   `fall_damage = yes`, elles blessent et tuent comme dans Elden Ring.
 - Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
 
-Chacun de ces points se règle dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
+Chacun de ces points se règle dans la page « Réglages » de `NightreignPort.exe`, ou à la main dans `natives/Nightfarer/nightfarer.ini` : `fall_damage`, `climbing`, `sprint`, `revive`,
 `unlimited_spirits`, `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`,
 `carried_spells`, `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` et `log`. En coop, tous les joueurs doivent avoir le même fichier.
 Chacun choisit les deux derniers : `nightreign_title_music = no` remet l'écran titre d'Elden Ring, sans la musique ni la fumée bleue de Nightreign,
@@ -213,7 +220,8 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 | Ce qui s'affiche | Que faire |
 |---|---|
 | « Python was not found », ou `python` ouvre le Microsoft Store | Installer Python depuis python.org en cochant « Add Python to PATH », puis ouvrir une nouvelle fenêtre |
-| « A Python module is missing » | Lancer la commande affichée à l'écran |
+| « A Python module is missing » | Lancer la commande affichée à l'écran, ou utiliser le bouton « Installer… » de la fenêtre |
+| `NightreignPort.exe` ne s'ouvre pas, ou l'antivirus l'a supprimé | Lancer `python tools/install.py` dans le dossier du mod : il fait le même travail, en texte |
 | « is at version ... ; this mod is made for ... » | Mettre le jeu à jour dans Steam. S'il l'est déjà, attendre une nouvelle version du mod : il est lié à celle du jeu |
 | « file(s) differ from those of the other players » | Vérifier que les deux jeux sont intacts (Steam : *Vérifier l'intégrité des fichiers du jeu*), puis réinstaller |
 | Le jeu se ferme au démarrage | Le lancer par `2-play.bat`, ni depuis Steam ni par le fichier `.me3` |
@@ -231,8 +239,11 @@ beaucoup. Ne partagez jamais `ersc_settings.ini` : il contient votre mot de pass
 
 ## Mettre à jour et désinstaller
 - **Nouvelles versions** : elles sortent sur [GitHub](https://github.com/Math0XK/NightreignPort/releases). `2-play.bat` avertit quand Steam a mis Elden Ring à jour
-  et que le mod n'est pas encore fait pour cette version. Il ne va jamais sur internet.
-- **Mettre à jour** : fermer le jeu, extraire la nouvelle version par-dessus l'ancienne, puis relancer `1-install.bat`. En coop, tout le monde
+  et que le mod n'est pas encore fait pour cette version.
+- **Recherche des nouvelles versions** (désactivée par défaut) : elle s'active dans la page « Réglages » de la fenêtre. La fenêtre et `2-play.bat` demandent alors à GitHub
+  la liste des versions, et préviennent si la vôtre est ancienne. Rien sur vous n'est envoyé, rien n'est téléchargé ni installé. Option désactivée, le mod
+  ne va jamais sur internet. La version de Nexus Mods n'a pas du tout cette option.
+- **Mettre à jour** : fermer le jeu, extraire la nouvelle version par-dessus l'ancienne, puis ouvrir `NightreignPort.exe` et fabriquer le mod à nouveau. En coop, tout le monde
   met à jour en même temps. `nightfarer.ini` revient à ses réglages d'origine ; `natives/SeamlessCoop` est gardé.
 - **Désinstaller** : supprimer le dossier du mod. Les dossiers des jeux n'ont jamais été modifiés. Les sauvegardes restent dans
   `%APPDATA%\EldenRing` ; ne pas charger sans le mod un personnage créé avec lui.
