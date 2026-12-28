@@ -768,6 +768,8 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9595 => trial::gift(arg(2) | arg(3) << 28, 1),         // 2: talisman, 4: item; Lua's numbers only have 24 bits
         #[cfg(feature = "trial")]
         9594 => trial::trip(arg(2) * 1000 + arg(3)),
+        #[cfg(feature = "trial")]
+        9593 => { if let Some(p) = player() { freeze(p, true) } 1 }      // as if a deadly pit's surface was crossed
         9510 => probe(arg(2), arg(3), arg(4)),
         9511 => plumb(arg(2), arg(3), arg(4)),
         9512 => stance().map_or(0, |(p, ..)| (p.0[1] * 100.0) as i32),

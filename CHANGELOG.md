@@ -24,16 +24,17 @@ In co-op, every player must have the same version.
 ### Fixed
 - Falling into a deadly pit that has a floor kills the hero, instead of leaving them stuck there with a frozen camera. A few catacombs, whose maps
   are made differently, are not covered.
-- Merchants sell one Grail of the Nightfarers and one of each relic per player. What the hero owns, carried or in the chest, leaves the stalls.
+- Merchants sell one Grail of the Nightfarers and one of each relic per player. What the hero owns, carried or in the chest, leaves the stalls
+  as soon as it is bought.
 - Scholar: Communion has Nightreign's own shares. Linked enemies lose 20 % of the damage dealt to the others, and no longer all of it, and half of the stance
   damage. Each linked hero recovers 30 % of the damage, whoever hits, instead of a fixed amount for the one who does.
 - Scholar: the symbol of Communion shows on large enemies too.
 - Revenant: her claws reach as far as in Nightreign (1.5 m from the hand instead of 0.9 m, to which the thickness of the blow adds 0.4 m).
 - Revenant: Sebastian no longer jumps to a downed hero. He stays where he was called, and only revives those within his reach.
 - Wylder, Slate Whetstone: a light attack right after Claw Shot is now Nightreign's special attack, on the ground and in the air, and that attack sets the greatsword
-  on fire for 20 seconds. The attack never came out, and the claw lit the sword by itself. **Not tried in game yet.**
+  on fire for 20 seconds. The attack never came out, and the claw lit the sword by itself.
 - Raider: where there is no room for it (low ceiling, narrow corridor), the Totem Stela breaks as it comes out instead of standing. It still strikes, but lifts
-  nobody. An ally a few metres away in a small room could be put on the floor above, through the ceiling. **Not tried in game yet.**
+  nobody. An ally a few metres away in a small room could be put on the floor above, through the ceiling.
 
 ## 0.3.2 (pre-release, 2026-12-28)
 ### Fixed
