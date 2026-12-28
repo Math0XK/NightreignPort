@@ -40,19 +40,18 @@ unsafe fn chest() -> Vec<i32> {
     let (list, room) = (*(c.add(0x10) as *const *mut u8), (c.add(0xC) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return vec![] }
     (0..room as usize).map(|k| list.add(0x18 * k)).filter(|e| (*e as *const u32).read_unaligned() != 0).map(|e| (e.add(4) as *const i32).read_unaligned()).collect()
 }
-/// One grail and one of each relic per player: what the hero owns, on them or in the chest, leaves the merchants' stalls. The game's own limited stocks
-/// are flags of the world, which co-op shares: a player's purchase would empty the stall of the others. So the row asks for a flag that is never raised,
-/// in this player's memory only (ShopLineupParam: item, price, _, _, flag; kind at +23).
-const NEVER: i32 = 6000;
-static LOOKED: Mutex<Option<Instant>> = Mutex::new(None);
-pub unsafe fn stalls() {
-    let Ok(mut last) = LOOKED.lock() else { return }; if last.is_some_and(|t| t.elapsed().as_secs_f32() < 0.2) { return } *last = Some(Instant::now());
-    let (Some(t), Some(mut own)) = (bosses::table(6), bag()) else { return }; own.extend(chest());
-    for (_, r) in (0..bosses::size(t)).map(|k| bosses::entry(t, k)) {
+/// One grail and one of each relic per player: what the hero owns, on them or in the chest, is not for sale. The game's own limited stocks are flags of
+/// the world, which co-op shares: a player's purchase would empty the stall of the others. So the answer is changed where the game asks, row by row while
+/// it fills the stall, whether that row is on sale (the row is at +8; ShopLineupParam: item, then its kind at +23). It asks again after each purchase.
+pub static ON_SALE: AtomicUsize = AtomicUsize::new(0);
+pub unsafe extern "system" fn on_sale(entry: *mut u8) -> bool {
+    let r = *(entry.add(8) as *const *const u8);
+    if !r.is_null() {
         let (item, kind) = ((r as *const i32).read_unaligned(), *r.add(23));
-        let id = match kind { 2 if relic(item) => item | 0x2000_0000, 3 if item == VESSEL as i32 => item | 0x4000_0000, _ => continue };
-        (r.add(16) as *mut i32).write_unaligned(if own.contains(&id) { NEVER } else { 0 });
+        let id = match kind { 2 if relic(item) => item | 0x2000_0000, 3 if item == VESSEL as i32 => item | 0x4000_0000, _ => 0 };
+        if id != 0 && (carried(id) || chest().contains(&id)) { return false }
     }
+    std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8) -> bool>(ON_SALE.load(Relaxed))(entry)
 }
 /// Effects of a talisman, read from the game table.
 unsafe fn charm(id: i32) -> Option<[i32; 5]> {
