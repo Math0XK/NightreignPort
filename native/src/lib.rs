@@ -879,6 +879,14 @@ unsafe fn divert(call: *mut u8, c: &[u8]) -> bool {
     VirtualProtect(call as *mut c_void, 5, old, &mut old); FlushInstructionCache(-1, call as *const c_void, 5); true
 }
 
+/// The `size` bytes at `p` become a call to `to`, after the instructions `first` that hand it its arguments.
+unsafe fn ask(p: *mut u8, first: &[u8], size: usize, to: usize) -> bool {
+    let mut old = 0; if first.len() + 5 > size || VirtualProtect(p as *mut c_void, size, 0x40, &mut old) == 0 { return false }
+    let was = std::slice::from_raw_parts(p, size).to_vec(); let mut new = vec![0x90u8; size]; new[..first.len()].copy_from_slice(first); new[first.len()] = 0xE8;
+    std::ptr::copy_nonoverlapping(new.as_ptr(), p, size); let done = divert(p.add(first.len()), &leap(to)); if !done { std::ptr::copy_nonoverlapping(was.as_ptr(), p, size) }
+    let mut now = 0; VirtualProtect(p as *mut c_void, size, old, &mut now); FlushInstructionCache(-1, p as *const c_void, size); done
+}
+
 unsafe fn install(dir: PathBuf) {
     let base = GetModuleHandleW(std::ptr::null()); let code = code(base); let mut report = String::new();
     // natives/Nightfarer holds this DLL, mod the files made from the players' games
@@ -896,8 +904,14 @@ unsafe fn install(dir: PathBuf) {
     }
     if let Some(p) = seek("call", "48 89 74 24 10 57 48 83 EC 20 8B FA 83 CE FF 8B D6 48 8B D9 E8") { CALL.store(p as usize - 5, Relaxed) } // Seamless Co-op replaces the first 5 bytes
     if let Some(p) = seek("tables", "48 8B 0D ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 45 33 C0 BA 8D 00 00 00 E8") { TABLES.store(target(p.add(3)), Relaxed) }
-    if let Some(p) = seek("enemy sight", "0F B6 05 ?? ?? ?? ?? 88 87 A1 00 00 00") { allies::HIDE.store(target(p.add(3)), Relaxed) }
-    if let Some(p) = seek("enemy hearing", "80 3D ?? ?? ?? ?? 00 74 05 0F B6 C3 EB 02 32 C0 F6 C3 01 74 07 83 E3 FE") { allies::HUSH.store(target(p.add(2)) + 1, Relaxed) }
+    // both places first ask whether this is the player of this computer, the only one the game would hide for sure
+    let mut laid = [false; 2]; let local = |call: *mut u8| { if *call != 0xE8 { return false } rescue::LOCAL.store(target(call.add(1)), Relaxed); divert(call, &leap(rescue::hideable as *const () as usize)) };
+    if let Some(p) = seek("enemy sight", "0F B6 05 ?? ?? ?? ?? 88 87 A1 00 00 00") {
+        allies::HIDE.store(target(p.add(3)), Relaxed); laid[0] = local(p.sub(0x52)) && ask(p, &[0x48, 0x8B, 0xCE, 0x48, 0x8B, 0xD7], 13, rescue::sight as *const () as usize);         // mov rcx,rsi ; mov rdx,rdi
+    }
+    if let Some(p) = seek("enemy hearing", "80 3D ?? ?? ?? ?? 00 74 05 0F B6 C3 EB 02 32 C0 F6 C3 01 74 07 83 E3 FE") {
+        allies::HUSH.store(target(p.add(2)) + 1, Relaxed); laid[1] = local(p.sub(0x5B)) && ask(p, &[0x48, 0x8B, 0xCF], 12, rescue::hearing as *const () as usize);                      // mov rcx,rdi
+    }
     if let Some(p) = seek("fall camera", "48 8B 0B B2 01 E8 ?? ?? ?? ?? 48 8B 03 48 8B 88 90 01 00 00 48 8B 89 E8 00 00 00 E8 ?? ?? ?? ?? 84 C0") { divert(p.add(5), &leap(freeze as *const () as usize)); }
     if let Some(p) = seek("effect removal", "48 83 EC 28 8B C2 48 8B 51 08 48 85 D2 74 ?? 90 39 42 08") { relics::REMOVE.store(p as usize, Relaxed) }
     if let Some(p) = seek("effect giving", "48 8B C4 48 89 58 08 48 89 70 10 57 48 81 EC C0 00 00 00 0F 28 05 ?? ?? ?? ?? 48 8B F1 0F 28 0D ?? ?? ?? ?? 48 8D 48 88 0F 29 40 A8 41 0F B6 D8") { powers::GIVE.store(p as usize, Relaxed) }
@@ -942,7 +956,7 @@ unsafe fn install(dir: PathBuf) {
         if let (Some(name), Some(send)) = (call(0x4D), call(0x79)) { phantom::NAME.store(name, Relaxed); phantom::SEND.store(send, Relaxed); report += &format!("named moves: {}\n", through(p.add(14), phantom::utter as *const () as usize)) }
     }
     if let (Some(p), true) = (lock, VALUES[2].load(Relaxed) != 0) {
-        rescue::HOSTILE.store(target(p.add(7)), Relaxed); report += &format!("downed allies aimed at: {}\n", divert(p.add(6), &leap(rescue::aimed as *const () as usize)))
+        rescue::HOSTILE.store(target(p.add(7)), Relaxed); report += &format!("downed out of sight: {laid:?}\n"); report += &format!("downed allies aimed at: {}\n", divert(p.add(6), &leap(rescue::aimed as *const () as usize)))
     }
     if let Some(p) = tongue { VOICE.store(p as usize, Relaxed); report += &format!("voice tables: {}\n", swap(base, p as usize, voice as *const () as usize)) }
     if let (Some(p), Some(then)) = (hello, body) { report += &format!("title step: {}\n", welcome::install(VALUES[15].load(Relaxed) != 0 && !welcome::seen(), p, target(then.add(14)), &code)) }
