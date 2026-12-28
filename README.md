@@ -181,7 +181,7 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
   the skill again closes it at no cost. With a full dial, R2 gives a brief shield that sends the next hit back as a shockwave. During Communion, linked heroes recover 30 % of the damage linked enemies take. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
   over with each game session.
 - **Undertaker**: the trance lasts 8 s; with a full gauge, hold the skill and press the right trigger for an enhanced 15 s trance that
-  dodges on its own. An ally's ultimate offers the Undertaker theirs for 4 s (45 m), without emptying the gauge.
+  dodges on its own. An ally's ultimate offers the Undertaker theirs for 3 s (45 m), without emptying the gauge.
 
 ## Playing in co-op (Seamless Co-op)
 - Every player must have the same version of this mod, the same `natives/Nightfarer` folder (settings included) and the same version of
@@ -197,8 +197,8 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 - An enemy counts as too big for Wylder's hook above 2.65 m tall or 1.5 m wide, and every boss does.
 - In co-op, Restage has no phantom (its damage is the same). Even alone, humans (the enemies that wear armor sets) have none, and at most three
   enemies of the same kind.
-- Necromancy raises neither bosses nor humans, and three enemies at most at once. In co-op, each computer moves the risen enemy by itself: players may
-  not see it at quite the same place, and only the one on the Revenant's computer deals damage.
+- Necromancy raises neither bosses nor humans, and three enemies at most at once. In co-op, the Revenant's computer drives the risen
+  enemy, and only there does it deal damage.
 - Ironeye's mark breaks once the enemy has lost a tenth of its health, and takes another 6 %: these values were chosen, as Nightreign's
   could not be found in its data.
 - A few visual effects need shaders that Elden Ring does not have (s82040, s82045, s83220, s83250, s84150) and may be missing.
