@@ -36,18 +36,25 @@ Particular points:
 - [ ] B9. Duchess: Restage shows a phantom of the enemies hit, which go through their last seconds again; during Finale, enemies no longer turn to her.
 - [ ] B10. Scholar: in Analyse's view, the hero walks and faces the locked target; the lens and the dials show without flickering, even full; the skill closes the view and costs nothing. L2 weakens the enemies observed and starts the recharge.
 - [ ] B10b. Scholar: full dial, R2, then take a hit: no damage, no flinch, a shockwave hurts the enemies around and their stance suffers.
+- [ ] B10c. Scholar, rapier: a dodge during a light thrust steps back unhurt, and a light attack then strikes twice.
+- [ ] B10d. Scholar: the symbol of Communion shows on a troll as on a soldier; a linked enemy loses a fifth of what the others lose.
 - [ ] B11. Recluse: heavy attack casts the second spell, on foot, on horseback, and with the staff held in both hands.
 - [ ] B11b. Recluse: before its first use, the skill gauge shows black circles; the cocktails hurt; Soulblood Song is as strong with a staff as with another weapon.
+- [ ] B11c. Wylder, Slate Whetstone: a light attack right after Claw Shot, on the ground and in the air, is a special attack that sets the greatsword on fire; the claw alone does not.
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
 - [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*
 - [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
+- [ ] B15. Each hero stands in their own way, feet included, with one weapon, with both hands and with a shield.
+- [ ] B16. Sizes: the Revenant is clearly the smallest, the Guardian the tallest. Feet stay on the ground, weapons in the hands, and blows land where they are seen.
 
 ## C. Rules shared by all
 - [ ] C1. Sprint with the left stick; it stops with a second click or when stopping.
 - [ ] C2. Climb a low, a middle and a high ledge: the hero hangs, then pulls themselves up without a jump. Run up a wall, fall from high ground without damage.
+- [ ] C2a. Ledges are caught from about a metre away, under a ceiling, and on uneven rocks.
 - [ ] C2b. Sprinting makes the sound of footsteps.
 - [ ] C2c. After a very long fall without damage, the camera still turns freely.
 - [ ] C3. Bottomless pits still kill, about three seconds into the fall. *(checked)*
+- [ ] C3b. A deadly pit that has a floor kills too.
 - [ ] C4. Travel, die and load a save: the hero always stands on the ground. *(checked)*
 - [ ] C5. Critical hit on an enemy while a spirit hits it: its health drops and the move ends normally. *(checked on soldiers, not on a boss)*
 - [ ] C6. One hour of play without a crash.
@@ -58,6 +65,7 @@ Particular points:
   and moving one all work, with the keyboard, the controller and the mouse.
 - [ ] D3. The list of a talisman slot shows no relic, and the list of a Grail slot shows nothing else. Everything is still there after a reload.
 - [ ] D4. A relic of another character does nothing.
+- [ ] D5. A merchant sells the Grail and each relic once: what is bought, carried or in the chest, leaves the stall. Another player can still buy theirs.
 
 ## E. Languages
 - [ ] E1. In each language you can read: class names, weapons, relics, Grail. Nothing in another language, no cut text.
@@ -73,6 +81,7 @@ Particular points:
 
 ## G. Co-op (two players at least, three if possible)
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
+- [ ] G1b. Everyone sees the others at their right size and in their own standing posture.
 - [ ] G2. A downed hero is revived by an ally's blows: 4 with a sword on a first fall, 9 on a second, 22 on a third; fewer with heavy attacks or a heavier weapon.
 - [ ] G2k. The Guardian's ultimate always revives; Ironeye's is not enough on a third fall. Without help, the hero dies after 15 seconds.
 - [ ] G2b. A downed ally can be locked onto; an ally on their feet never can, and the lock ends when they get up.
@@ -92,6 +101,7 @@ Particular points:
 - [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.
 - [ ] G8b. Necromancy: an enemy she or her spirit wounded sometimes rises (35%), whoever kills it. The others see it rise too, ghostly; it hurts enemies, and it leaves within a minute everywhere.
+- [ ] G8c. The risen enemy attacks and walks smoothly for everybody, also when an ally is closer to it than the Revenant.
 - [ ] G9. An ally standing where the Raider's stela rises is lifted with it, and never caught inside. *(checked with a character of the game)*
 - [ ] G9b. In a small room, a corridor or under a low ceiling, the Raider's stela breaks as it comes out: it strikes, but nobody is lifted or pushed through the scenery. In the open, next to a single wall or on a slope, it stands as before.
 - [ ] G10. An ally's ultimate damages a boss during another player's critical hit.

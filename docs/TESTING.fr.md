@@ -36,18 +36,25 @@ Points particuliers :
 - [ ] B9. Duchesse : Répétition montre un fantôme des ennemis touchés, qui revivent leurs dernières secondes ; pendant le Grand final, les ennemis ne se tournent plus vers elle.
 - [ ] B10. Érudit : dans la vue d'Analyse, le héros marche et fait face à la cible verrouillée ; la lentille et les cadrans s'affichent sans clignoter, même pleins ; la compétence referme la vue sans rien coûter. L2 affaiblit les ennemis observés et lance la recharge.
 - [ ] B10b. Érudit : cadran plein, R2, puis encaisser un coup : aucun dégât, aucun recul, une onde blesse les ennemis autour et entame leur posture.
+- [ ] B10c. Érudit, rapière : une esquive pendant une estocade légère fait un pas en arrière sans dégât, et une attaque légère frappe alors deux fois.
+- [ ] B10d. Érudit : le symbole de la Communion se voit sur un troll comme sur un soldat ; un ennemi lié perd un cinquième de ce que perdent les autres.
 - [ ] B11. Anachorète : l'attaque lourde lance le second sort, à pied, à cheval, et avec le bâton tenu à deux mains.
 - [ ] B11b. Anachorète : avant le premier usage, la jauge de compétence montre des cercles noirs ; les cocktails font mal ; l'Aria sanglante est aussi forte avec un bâton qu'avec une autre arme.
+- [ ] B11c. Le rôdeur, Pierre à aiguiser : une attaque légère juste après le Tir de griffe, au sol et en l'air, est une attaque spéciale qui enflamme l'espadon ; la griffe seule ne le fait pas.
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 - [ ] B13. Gardien : l'ultime décolle, plonge et frappe le sol ; la hallebarde reste en main ; les ailes durent autant que la jauge. Bouclier levé, une esquive de côté plante la garde lourde. *(vu)*
 - [ ] B14. Exécuteur : l'épée maudite se voit et blesse avant d'être révélée. La bête dure 15 s, sprinte et saute haut ; arrêtée plus tôt, le reste de la jauge est gardé. La liste des parties montre le visage du héros. *(vu)*
+- [ ] B15. Chaque héros se tient à sa façon, pieds compris, avec une arme, à deux mains et avec un bouclier.
+- [ ] B16. Tailles : la Revenante est nettement la plus petite, le Gardien le plus grand. Les pieds restent au sol, les armes dans les mains, et les coups portent là où on les voit.
 
 ## C. Règles communes
 - [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt.
 - [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter. Courir sur un mur, tomber de haut sans dégâts.
+- [ ] C2a. Les rebords s'attrapent à un mètre environ, sous un plafond et sur des rochers irréguliers.
 - [ ] C2b. Le sprint fait entendre les bruits de pas.
 - [ ] C2c. Après une très longue chute sans dégâts, la caméra tourne toujours librement.
 - [ ] C3. Les gouffres tuent toujours, environ trois secondes après le début de la chute. *(vu)*
+- [ ] C3b. Un trou mortel qui a un fond tue aussi.
 - [ ] C4. Voyager, mourir, charger une partie : le héros est toujours posé sur le sol. *(vu)*
 - [ ] C5. Coup critique pendant qu'un esprit frappe l'ennemi : sa vie baisse et le geste finit normalement. *(vu sur des soldats, pas sur un boss)*
 - [ ] C6. Une heure de jeu sans plantage.
@@ -59,6 +66,7 @@ Points particuliers :
 - [ ] D3. La liste d'un emplacement de talisman ne montre aucune relique, celle d'un emplacement du Graal rien d'autre. Tout est encore là après un
   rechargement.
 - [ ] D4. Une relique d'un autre personnage ne fait rien.
+- [ ] D5. Un marchand vend le Graal et chaque relique une seule fois : ce qui est acheté, porté ou au coffre, quitte l'étal. Un autre joueur peut toujours acheter les siens.
 
 ## E. Langues
 - [ ] E1. Dans chaque langue que vous lisez : noms des classes, armes, reliques, Graal. Rien dans une autre langue, aucun texte coupé.
@@ -74,6 +82,7 @@ Points particuliers :
 
 ## G. Coop (deux joueurs au moins, trois si possible)
 - [ ] G1. Chacun voit les autres avec la bonne tenue, la bonne arme, les bons gestes et la bonne voix.
+- [ ] G1b. Chacun voit les autres à leur bonne taille et dans leur propre posture d'attente.
 - [ ] G2. Un héros à terre est relevé par les coups d'un allié : 4 à l'épée à la première chute, 9 à la deuxième, 22 à la troisième ; moins avec des attaques lourdes ou une arme plus lourde.
 - [ ] G2k. L'ultime du Gardien relève toujours ; celui d'Œil perçant ne suffit pas à la troisième chute. Sans aide, le héros meurt après 15 secondes.
 - [ ] G2b. Un allié à terre peut être verrouillé ; un allié debout, jamais, et le verrouillage cesse quand il se relève.
@@ -93,6 +102,7 @@ Points particuliers :
 - [ ] G7. La Communion de l'Érudit soigne les alliés qui frappent les ennemis liés ; Analyse aide les alliés.
 - [ ] G8. Les esprits de la Revenante sont vus par les autres, au même endroit.
 - [ ] G8b. Nécromancie : un ennemi blessé par elle ou son esprit se relève parfois (35 %), peu importe qui l'achève. Les autres le voient aussi se relever, fantomatique ; il blesse les ennemis, et il disparaît partout en une minute au plus.
+- [ ] G8c. L'ennemi relevé attaque et marche sans à-coups pour tout le monde, même quand un allié est plus près de lui que la Revenante.
 - [ ] G9. Un allié placé là où surgit la stèle du Forban monte avec elle, sans jamais finir enfermé dedans. *(vu avec un personnage du jeu)*
 - [ ] G9b. Dans une petite pièce, un couloir ou sous un plafond bas, la stèle du Forban se brise en sortant : elle frappe, mais personne n'est soulevé ni poussé à travers le décor. À découvert, près d'un seul mur ou sur une pente, elle tient debout comme avant.
 - [ ] G10. L'ultime d'un allié blesse un boss pendant le coup critique d'un autre joueur.
