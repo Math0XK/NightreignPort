@@ -93,5 +93,6 @@ Points particuliers :
 - [ ] G8. Les esprits de la Revenante sont vus par les autres, au même endroit.
 - [ ] G8b. Nécromancie : un ennemi blessé par elle ou son esprit se relève parfois (35 %), peu importe qui l'achève. Les autres le voient aussi se relever, fantomatique ; il blesse les ennemis, et il disparaît partout en une minute au plus.
 - [ ] G9. Un allié placé là où surgit la stèle du Forban monte avec elle, sans jamais finir enfermé dedans. *(vu avec un personnage du jeu)*
+- [ ] G9b. Dans une petite pièce, un couloir ou sous un plafond bas, la stèle du Forban se brise en sortant : elle frappe, mais personne n'est soulevé ni poussé à travers le décor. À découvert, près d'un seul mur ou sur une pente, elle tient debout comme avant.
 - [ ] G10. L'ultime d'un allié blesse un boss pendant le coup critique d'un autre joueur.
 - [ ] G11. Deux heures de jeu ensemble, boss compris, sans plantage ni déconnexion.

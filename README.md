@@ -168,6 +168,7 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 - **Guardian**: with the shield up, a dodge to any side plants a heavy stance: slower steps, but blows cost far less stamina, and the halberd strikes from
   behind the shield. Lowering the guard ends it. The wings of the ultimate protect as long as its gauge lasts.
 - **Raider**: the stela lifts whoever stands where it rises, allies and characters included. It stays for 20 s and can be climbed.
+  Where there is no room for it (low ceiling, narrow corridor), it breaks as it comes out: it still strikes, but lifts nobody.
 - **Revenant**: the skill brings out the lyre, then R1 calls Helen, R2 Frederick and L1 Sebastian; the same button again, or L2, sends the
   spirit away. Spirits heal slowly while away, and fully at a rest. They try to revive her when she is down. An enemy she kills may
   rise and fight for her for a while. The ultimate makes nearby allies immortal and instantly revives those who are down (30 m).

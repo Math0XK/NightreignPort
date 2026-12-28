@@ -170,6 +170,7 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 - **Gardien** : bouclier levé, une esquive dans n'importe quelle direction plante une garde lourde : on avance plus lentement, mais les coups coûtent
   bien moins d'endurance, et la hallebarde frappe derrière le bouclier. Baisser la garde y met fin. Les ailes de l'ultime protègent tant que dure sa jauge.
 - **Forban** : la stèle soulève ceux qui se trouvent là où elle surgit, alliés et personnages compris. Elle reste 20 s, on peut monter dessus.
+  Là où elle n'a pas la place (plafond bas, couloir étroit), elle se brise en sortant : elle frappe quand même, mais ne soulève personne.
 - **Revenante** : la compétence sort la lyre, puis R1 appelle Helen, R2 Frederick et L1 Sebastian ; la même touche, ou L2, renvoie l'esprit. Rangés, ils se soignent lentement, et entièrement à un repos. Ils essaient de la relever quand elle est
   à terre. Un ennemi qu'elle tue peut se relever et se battre pour elle un moment. Son ultime rend ses alliés proches immortels et relève
   d'un coup ceux qui sont à terre (30 m).
