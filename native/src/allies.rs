@@ -133,6 +133,7 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         6 => player().map_or(0, |p| (moves(p)[0].3 * 1000.0) as i32),                                   // for how long (ms)
         7 => session().len() as i32,
         8 => player().map_or(0, |p| moves(p)[0].1),                                                     // its category: the weapon
+        10 => battle() as i32,
         9 => near(30.0).filter(|c| worn(*c, |e| e == _x).is_some() && crossing(*c, _x, if _x == PACT { 1.4 } else { 0.3 }, 3.0, |n, _| if _x == PACT { (650000..660000).contains(&n) } else { n == 581020 }).is_some()).count() as i32,
         #[cfg(feature = "trial")]
         98 => { FAKE.store(player().map_or(0, |p| p as usize), Relaxed); 1 }                             // my own hits, as if they were an ally's
@@ -361,14 +362,18 @@ static STRUCK: Mutex<Vec<(usize, i32)>> = Mutex::new(vec![]);
 pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
     if !part.is_null() && !from.is_null() { powers::met(*(part.add(8) as *const *mut u8), from) }
     if !hit.is_null() && risen::harmless(from) { (hit.add(0x228) as *mut i32).write_unaligned(0); return }        // an ally's risen enemy: it strikes on their computer
-    if part.is_null() || from.is_null() || hit.is_null() || player() != Some(from) && ghost() != Some(from) { return }
+    if part.is_null() || from.is_null() || hit.is_null() { return } let victim = *(part.add(8) as *const *mut u8);
     let lost = (hit.add(0x228) as *const i32).read_unaligned(); if lost <= 0 { return }
+    let mine = player() == Some(from); if (mine && !victim.is_null() && foe(victim) || player() == Some(victim) && foe(from)) && from != victim {
+        if let Ok(mut f) = FOUGHT.lock() { *f = Some(Instant::now()) }
+        if mine { let n = moves(from)[0].0; if n < 600_000 { DEALT.fetch_add((weight(from, n) * 9.0) as i32, Relaxed); } }          // an ultimate art does not fill the next one
+    }
+    if !mine && ghost() != Some(from) { return }
     if let Ok(mut s) = STRUCK.lock() { if s.len() < 64 { s.push((*(part.add(8) as *const usize), lost)) } }
 }
 unsafe fn remember() {
     let Ok(mut all) = LOSSES.lock() else { return }; let mut before = all.take().unwrap_or_default(); let mut now = HashMap::new();
     let struck = STRUCK.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default();
-    let level = player().map_or(1, |p| { let g = *(p.add(0x580) as *const *mut u8); if g.is_null() { 1 } else { (g.add(0x68) as *const i32).read_unaligned() } });
     for c in crowd() {
         let Some(h) = vitality(c) else { continue }; let known = before.remove(&(c as usize));
         if !foe(c) && !(*h <= 0 && known.is_some()) { continue } let (poise, build) = powers::state(c);
@@ -377,18 +382,20 @@ unsafe fn remember() {
         let hurt = powers::Hurt { at: Instant::now(), life: (was - *h).max(0), poise: (past.poise - poise).max(0.0), build: std::array::from_fn(|k| (past.build[k] - build[k]).max(0)) };
         if hurt.life > 0 || hurt.poise > 0.0 || hurt.build.iter().any(|b| *b > 0) { past.hurts.push(hurt); phantom::hurt(c) }
         let mine: i32 = struck.iter().filter(|(who, _)| *who == c as usize).map(|(_, lost)| *lost).sum();
-        if mine > 0 && was > 0 { DEALT.fetch_add((mine.min(was) as f32 * 300.0 / (100 + 4 * level) as f32).min(1500.0) as i32 + if *h <= 0 { 500 } else { 0 }, Relaxed); }
         if mine > 0 && was > 0 { if let Some(me) = player() { powers::struck(me, c) } }
         let mine = mine > 0 || past.mine; if *h <= 0 { if was > 0 { bosses::fell(c); risen::slain(c, mine); } continue }
         now.insert(c as usize, Past { mine, life: *h, poise, build, hurts: past.hurts });
     }
     *all = Some(now)
 }
-/// What the damage of the hero and their spirit adds to the ultimate gauge, in hundredths of a point: three points for an ordinary
-/// hit (one hundred damage at level 1, four more per level), five for a kill. Reset at each request.
+/// What the hero's blows add to the ultimate gauge, in hundredths of a percent, as in Nightreign: its gauge holds 1000 points (HeroParam, position 112) and a
+/// blow brings weapon x attack x 0.9 of them, whatever the damage and the enemy (see weight). A kill brings nothing by itself. Reset at each request.
 static DEALT: AtomicI32 = AtomicI32::new(0);
 pub fn earn(points: i32) { DEALT.fetch_add(points * 100, Relaxed); }
 pub fn earned() -> i32 { DEALT.swap(0, Relaxed) }
+/// Is the hero fighting? The gauge only fills by itself in combat. Nightreign asks its enemies; here, a blow given or taken in the last ten seconds, or a boss.
+static FOUGHT: Mutex<Option<Instant>> = Mutex::new(None);
+unsafe fn battle() -> bool { bosses::fight() == 1 || FOUGHT.lock().is_ok_and(|f| f.is_some_and(|t| t.elapsed().as_secs_f32() < 10.0)) }
 unsafe fn replay(who: *mut u8, floor: i32, share: f32) -> i32 {
     let (Ok(mut all), Some(at)) = (LOSSES.lock(), place(who)) else { return 0 }; let Some(all) = all.as_mut() else { return 0 }; let mut total = 0;
     for c in crowd() {

@@ -211,7 +211,7 @@ local function spend(a)
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
   elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 then cool() end          -- Analyse only starts recharging once it has been fired (see each)
 end
-function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 4.5 end
+function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 3.5 end
 NF.spend = spend
 local summon = N.ExecSummon
 -- IsEnableSummonAct picks the move: 0, the call (or dismissal) succeeds; 1, it fails
@@ -504,7 +504,7 @@ function env(id, a, ...)
 end
 local parry = SetJustGuardSucceedEffect
 function SetJustGuardSucceedEffect(...)
-  if NF.hero == 8 and has(707060) then NF.gauge = NF.gauge + 2 * (NF.rate or 1) end
+  if NF.hero == 8 and has(707060) then NF.gauge = NF.gauge + 5 end                  -- 50 points out of 1000 (effect 708053)
   return parry(...)
 end
 function NF.sword()
@@ -582,12 +582,12 @@ local function trance(dt)
   end
 end
 
--- Confluence: an ally's ultimate art enables the Undertaker's, once, within four seconds
+-- Confluence: an ally's ultimate art enables the Undertaker's, once, within three seconds
 local ready = NF.ult_ready
 function NF.ult_ready() return ready() or NF.free() end
 
 local function landed()                              -- a hit just landed
-  if not NF.mine then NF.gauge = NF.gauge + 3 * (NF.rate or 1) end; table.insert(NF.hits, 1, NF.time); NF.hits[7] = nil; NF.boon("hit")
+  if not NF.mine then NF.gauge = NF.gauge + 1.2 end; table.insert(NF.hits, 1, NF.time); NF.hits[7] = nil; NF.boon("hit")
   if NF.trance then NF.chain = NF.chain + 1; if NF.chain == 4 then give(BASE + 393) end end
 end
 
@@ -1091,7 +1091,7 @@ function Update()
   local lost = 0; NF.clock = (NF.clock or 0) + math.min(GetDeltaTime(), 0.25); NF.mine = dll and env0(9529) == 1
   if NF.mine then
     local floor = env0(9531, 7) > 0 and 1 or 0; NF.floor = floor; NF.allies = env0(9531, 0)
-    env0(9535, floor); NF.gauge = NF.gauge + env0(9546) / 100 * (NF.rate or 1)           -- the gauge charges with damage
+    env0(9535, floor); NF.gauge = NF.gauge + env0(9546) / 100 * (NF.rate or 1)           -- the gauge charges with blows
     if NF.clock > (NF.shared or 0) + 0.1 then NF.shared = NF.clock; lost = env0(9509, floor) end
     env0(9526, floor)
   end
@@ -1107,7 +1107,10 @@ function Update()
     local hit = has(BASE + 301)
     if hit and not NF.hit then landed() end
     NF.hit = hit
-    if not NF.better or not NF.trance then NF.gauge = math.min(100, NF.gauge + dt * 0.4 * (NF.rate or 1)) end
+    -- one point out of 1000 per second, in combat only, as in Nightreign
+    local fighting; if NF.mine then fighting = env0(9531, 10) > 0 else fighting = NF.hits[1] and NF.time - NF.hits[1] < 10 end
+    if fighting and not (NF.better and NF.trance) then NF.gauge = NF.gauge + dt * 0.1 * (NF.rate or 1) end
+    NF.gauge = math.min(100, NF.gauge)
   end
   if ISENABLE_WALLJUMP ~= TRUE and env0(201) == TRUE then ISENABLE_WALLJUMP = TRUE end
   if NF.mine then

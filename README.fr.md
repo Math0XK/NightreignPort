@@ -77,7 +77,8 @@ la bibliothèque Steam ; s'il n'y est pas, le logo d'Elden Ring reste tel quel e
 - **Compétence** : maintenir la touche d'action et presser la gâchette gauche (A + LT), ou **T** au clavier.
 - **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
 - **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
-- Les jauges rondes de Nightreign montrent ce qui est prêt. Celle de l'ultime se remplit en combattant.
+- Les jauges rondes de Nightreign montrent ce qui est prêt. La jauge d'ultime se remplit à chaque coup, quels que soient ses dégâts : environ 85 à l'épée,
+  45 avec une arme colossale. Elle monte aussi lentement toute seule, en combat seulement.
 - **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant. Comme dans Nightreign, la jauge contient
   40 points à la première chute, 90 à la deuxième et 240 à partir de la troisième ; un coup en retire environ 9 (dague, griffes) à 22 (arme colossale),
   davantage avec une attaque lourde ou chargée. Elle remonte si personne ne le frappe pendant 3,5 secondes, et il meurt après 15 secondes sans aide.
