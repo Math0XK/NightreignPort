@@ -1118,11 +1118,11 @@ function Update()
   NF.shown = h > 0 and h or nil
   -- Each computer counts the shared wounds (Communion) and those Ironeye's mark records by itself: the effects set on
   -- an enemy are known to the whole session, not what the DLL deduces from them. Also true for a player of an Elden Ring class.
-  local lost = 0; NF.clock = (NF.clock or 0) + math.min(GetDeltaTime(), 0.25); NF.mine = dll and env0(9529) == 1
+  NF.clock = (NF.clock or 0) + math.min(GetDeltaTime(), 0.25); NF.mine = dll and env0(9529) == 1
   if NF.mine then
     local floor = env0(9531, 7) > 0 and 1 or 0; NF.floor = floor; NF.allies = env0(9531, 0)
     env0(9535, floor); NF.gauge = NF.gauge + env0(9546) / 100 * (NF.rate or 1)           -- the gauge charges with blows
-    if NF.clock > (NF.shared or 0) + 0.1 then NF.shared = NF.clock; lost = env0(9509, floor) end
+    if NF.clock > (NF.shared or 0) + 0.1 then NF.shared = NF.clock; env0(9509, floor) end
     env0(9526, floor)
   end
   if dll then NF.burden(h) end
@@ -1155,7 +1155,6 @@ function Update()
   else pacing() end
   if dll then hoisted() end
   if not on(FALL) then NF.pit = dll and env0(9523) == 2; if not NF.pit then soft() end end
-  if lost > 0 and NF.hits[1] and NF.time - NF.hits[1] < 0.5 then give(BASE + 532) end
   -- icons under the health bars: skill (greyed while recharging) and ultimate art ready
   if not drawn() then
     if NF.skill_ready() then keep(BASE + 110 + h) end
