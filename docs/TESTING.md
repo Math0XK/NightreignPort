@@ -11,7 +11,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 ## A. Installation (each tester, about 15 minutes)
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `NightreignPort.exe` opens its window; "Build the mod" ends on "Ready to play". Change a setting: the game follows it at its next start.
-- [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
+- [ ] A3. Without the window: `python tools/install.py` ends on "Done"; `2-play.bat` shows only `[OK]` lines, then the game starts.
 - [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.3 by Math0XK".
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
@@ -73,7 +73,7 @@ Particular points:
 ## E. Languages
 - [ ] E1. In each language you can read: class names, weapons, relics, Grail. Nothing in another language, no cut text.
   *(the 249 added texts exist in all 15 languages; only French was read in game)*
-- [ ] E2. The installer, the launcher and the settings file are entirely in English. *(checked)*
+- [ ] E2. The launcher and the settings file are entirely in English; the window is entirely in the chosen language, English or French.
 
 ## F. Settings and controller
 - [ ] F1. With a controller: skill (action + LT), ultimate (action + RT), and quick items still work.

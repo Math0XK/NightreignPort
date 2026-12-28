@@ -11,7 +11,7 @@ le ZIP fabriqué par `3-report.bat`.
 ## A. Installation (chaque testeur, 15 minutes environ)
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
 - [ ] A2. `NightreignPort.exe` ouvre sa fenêtre ; « Fabriquer le mod » finit sur « Prêt à jouer ». Changer un réglage : le jeu le suit au lancement suivant.
-- [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
+- [ ] A3. Sans la fenêtre : `python tools/install.py` finit sur « Done » ; `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
 - [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.3 by Math0XK ».
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
 - [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
@@ -74,7 +74,7 @@ Points particuliers :
 ## E. Langues
 - [ ] E1. Dans chaque langue que vous lisez : noms des classes, armes, reliques, Graal. Rien dans une autre langue, aucun texte coupé.
   *(les 249 textes ajoutés existent dans les 15 langues ; seul le français a été relu en jeu)*
-- [ ] E2. L'installateur, le lanceur et le fichier de réglages sont entièrement en anglais. *(vu)*
+- [ ] E2. Le lanceur et le fichier de réglages sont entièrement en anglais ; la fenêtre, entièrement dans la langue choisie, anglais ou français.
 
 ## F. Réglages et manette
 - [ ] F1. À la manette : compétence (action + LT), ultime (action + RT), et les accès rapides marchent toujours.

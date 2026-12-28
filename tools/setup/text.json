@@ -158,7 +158,9 @@
   "set:log": "Log for reports",
   "tip:log": "Keeps a small log of the mod on this computer. It is added to the file made by “Report a problem”, and helps a lot in finding the cause. Nothing is sent.",
   "set:updates": "Look for new versions",
-  "tip:updates": "Each time this window opens or the game starts, asks GitHub for the list of versions. No personal information is sent, nothing is installed."
+  "tip:updates": "Each time this window opens or the game starts, asks GitHub for the list of versions. No personal information is sent, nothing is installed.",
+  "file:read": "Reading: {0}",
+  "file:write": "Writing: {0}"
  },
  "fr": {
   "version": "Version {0}",
@@ -319,6 +321,8 @@
   "set:log": "Journal pour les rapports",
   "tip:log": "Tient un petit journal du mod sur cet ordinateur. Il est joint au fichier créé par « Signaler un problème » et aide beaucoup à trouver la cause. Rien n'est envoyé.",
   "set:updates": "Recherche de nouvelles versions",
-  "tip:updates": "À l'ouverture de cette fenêtre et au lancement du jeu, demande à GitHub la liste des versions. Aucune information personnelle n'est envoyée, rien n'est installé."
+  "tip:updates": "À l'ouverture de cette fenêtre et au lancement du jeu, demande à GitHub la liste des versions. Aucune information personnelle n'est envoyée, rien n'est installé.",
+  "file:read": "Lecture : {0}",
+  "file:write": "Écriture : {0}"
  }
 }
