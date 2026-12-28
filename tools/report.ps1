@@ -53,7 +53,7 @@ if (Test-Path $settings) {
 
 # --- files of the mod: all present, and the ones that matter most in co-op identical to everyone's
 $mod = Join-Path $root 'mod'; $seal = Join-Path $root 'docs\fingerprints.json'
-if (-not (Test-Path (Join-Path $mod 'regulation.bin'))) { Add-Line 'mod folder' 'NOT BUILT: run 1-install.bat' }
+if (-not (Test-Path (Join-Path $mod 'regulation.bin'))) { Add-Line 'mod folder' 'NOT BUILT: open NightreignPort.bat' }
 elseif (Test-Path $seal) {
     $files = ([IO.File]::ReadAllText($seal) | ConvertFrom-Json).files.PSObject.Properties
     $missing = @($files | Where-Object { -not (Test-Path -LiteralPath (Join-Path $mod $_.Name)) } | ForEach-Object Name)

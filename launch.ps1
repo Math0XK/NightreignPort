@@ -52,13 +52,13 @@ else {
 }
 
 # --- game and EAC
-Write-Check (Test-Path (Join-Path $GameDir 'eldenring.exe')) 'eldenring.exe found' 'Run NightreignPort.exe to choose its folder, or give it with -GameDir'
+Write-Check (Test-Path (Join-Path $GameDir 'eldenring.exe')) 'eldenring.exe found' 'Open NightreignPort.bat to choose its folder, or give it with -GameDir'
 $running = Get-Process eldenring, nightreign, start_protected_game, EasyAntiCheat* -ErrorAction SilentlyContinue
 Write-Check (-not $running) 'No game or EAC running' "Close: $(($running.Name | Select-Object -Unique) -join ', ')"
 if (Test-Path (Join-Path $GameDir 'dinput8.dll')) { Write-Warn 'dinput8.dll in the game folder: another mod loader is active' }
 $loose = 'parts', 'chr', 'sfx', 'material' | Where-Object { Test-Path (Join-Path $GameDir $_) }
 if ($loose) { Write-Warn "Unpacked folders in the game folder: $($loose -join ', ')" }
-if (-not (Test-Path (Join-Path $root 'mod\regulation.bin'))) { Write-Host '[INFO]   No regulation.bin in mod: run 1-install.bat first' }
+if (-not (Test-Path (Join-Path $root 'mod\regulation.bin'))) { Write-Host '[INFO]   No regulation.bin in mod: open NightreignPort.bat and build the mod first' }
 
 # --- versions: a game that Steam updated
 $settings = Join-Path $root 'natives\Nightfarer\nightfarer.ini'
@@ -112,9 +112,9 @@ if ((Test-Path $settings) -and (Select-String -Path $settings -Pattern '^\s*nigh
         $profilePath = Join-Path $root '_title.me3'
         [IO.File]::WriteAllText($profilePath, $text.Insert($at, "[[packages]]`nid = `"nightfarer-title`"`npath = 'mod/title_music'`n`n"))
     }
-    else { Write-Warn 'nightreign_title_music: run 1-install.bat again to get the title screen' }
+    else { Write-Warn 'nightreign_title_music: build the mod again to get the title screen' }
 }
-# The mod starts its log afresh each time: keep the one of the session before, for 3-report.bat.
+# The mod starts its log afresh each time: keep the one of the session before, for scripts\3-report.bat.
 $log = Join-Path $root 'natives\Nightfarer\nightfarer.log'
 if (Test-Path $log) { Copy-Item $log ($log -replace '\.log$', '-previous.log') -Force -ErrorAction SilentlyContinue }
 $options = @()

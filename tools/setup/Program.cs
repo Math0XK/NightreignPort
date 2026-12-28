@@ -1,4 +1,4 @@
-// Nightreign Port's window: checks the computer, builds the mod with tools\install.py, changes its settings, and starts it with 2-play.bat.
+// Nightreign Port's window: checks the computer, builds the mod with tools\install.py, changes its settings, and starts it with scripts\2-play.bat.
 // Compiled by tools\setup\build.ps1 with the C# compiler that comes with Windows. It installs nothing and never goes online:
 // the optional search for a new version is in updates.ps1, which the Nexus Mods version leaves out.
 using System;
@@ -67,7 +67,8 @@ class Build {
 class Program {
     const string Releases = "https://github.com/Math0XK/NightreignPort/releases";
     const int Minutes = 14;                     // what the build took on the author's computer
-    static readonly string Root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+    /// The mod's folder: this program is in its tools folder, and NightreignPort.bat opens it.
+    static readonly string Root = Path.GetDirectoryName(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')) ?? AppDomain.CurrentDomain.BaseDirectory;
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
     static string In(string path) { return Path.Combine(Root, path); }
     /// Windows' own programs, by their full path: by name alone, Windows would first run one of the same name left in the mod's folder.
@@ -98,8 +99,8 @@ class Program {
 
     [STAThread]
     static int Main(string[] args) {
-        if (!File.Exists(In(@"tools\install.py")) || !File.Exists(In("2-play.bat"))) {      // opened inside the ZIP, or moved out of its folder
-            Box(null, "Please extract the whole ZIP into a folder first, then start NightreignPort.exe from there.\n\nVeuillez d'abord extraire tout le ZIP dans un dossier, puis lancer NightreignPort.exe depuis celui-ci.", MessageBoxButton.OK, MessageBoxImage.Information);
+        if (!File.Exists(In(@"tools\install.py")) || !File.Exists(In(@"scripts\2-play.bat"))) {      // opened inside the ZIP, or moved out of its folder
+            Box(null, "Please extract the whole ZIP into a folder first, then open NightreignPort.bat from there.\n\nVeuillez d'abord extraire tout le ZIP dans un dossier, puis ouvrir NightreignPort.bat depuis celui-ci.", MessageBoxButton.OK, MessageBoxImage.Information);
             return 1;
         }
         bool first; var me = Process.GetCurrentProcess();
@@ -109,7 +110,7 @@ class Program {
                 return 0;
             }
             try { new Program().Run(args); return 0; }
-            catch (Exception e) { Note(e); Box(null, "This window could not be opened. Run \"python tools\\install.py\" in the mod's folder to build the mod, then 2-play.bat to play.\n\n" + e.Message, MessageBoxButton.OK, MessageBoxImage.Warning); return 1; }
+            catch (Exception e) { Note(e); Box(null, "This window could not be opened. Run \"python tools\\install.py\" in the mod's folder to build the mod, then scripts\\2-play.bat to play.\n\n" + e.Message, MessageBoxButton.OK, MessageBoxImage.Warning); return 1; }
         }
     }
     static string Resource(string name) { using (var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name), Encoding.UTF8)) return r.ReadToEnd(); }
@@ -314,7 +315,7 @@ class Program {
         Say("Mode", !ok ? "" : T(coop ? "modecoop" : here ? "modepass" : "modesolo")); Show("LookNow", File.Exists(updater));
         if (news != null) { Say("NewsText", T(Str(news, "state"), Str(news, "latest"))); Show("News", true); Show("NewsGo", Str(news, "state") == "newer"); }
     }
-    void StartGame(bool solo) { Process.Start(new ProcessStartInfo(Sys("cmd.exe"), "/c \"\"" + In("2-play.bat") + "\"" + (solo ? " -Solo" : "") + "\"") { WorkingDirectory = Root }); w.WindowState = WindowState.Minimized; }
+    void StartGame(bool solo) { Process.Start(new ProcessStartInfo(Sys("cmd.exe"), "/c \"\"" + In(@"scripts\2-play.bat") + "\"" + (solo ? " -Solo" : "") + "\"") { WorkingDirectory = Root }); w.WindowState = WindowState.Minimized; }
     async void Look(bool asked) {
         if (looking || !File.Exists(updater)) return; looking = true; B("LookNow").IsEnabled = false; if (asked) Say("Saved", T("asking"));
         try { var r = await Script(updater); if (asked || Str(r, "state") == "newer") { news = r; SetPlay(); if (asked) Say("Saved", T(Str(r, "state"), Str(r, "latest"))); } }
@@ -397,7 +398,7 @@ class Program {
         On("Again", Check); On("Build", StartBuild); On("Retry", StartBuild); On("Back", () => { build = null; page = 1; SetTexts(); Check(); });
         On("Stop", () => { if (Ask(T("surestop"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes && Building) { StopBuild(); page = 1; SetTexts(); Check(); } });
         On("Play", () => { if (Str(state, "built") == "yes") StartGame(false); else { SetPage(1); Check(); } }); On("Alone", () => StartGame(true));
-        On("Report", () => Open(In("3-report.bat"))); On("LookNow", () => Look(true)); On("NewsGo", () => Open(Str(news, "url")));
+        On("Report", () => Process.Start(new ProcessStartInfo(Sys("cmd.exe"), "/c \"\"" + In(@"scripts\3-report.bat") + "\"\"") { WorkingDirectory = Root })); On("LookNow", () => Look(true)); On("NewsGo", () => Open(Str(news, "url")));
         On("OpenFile", () => Open(Sys("notepad.exe"), "\"" + In(@"natives\Nightfarer\nightfarer.ini") + "\""));
         On("Reset", () => { if (Ask(T("surereset"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; foreach (var o in Options.Values) settings.Set(o.Name, o.Default); SetSettings(); Say("Saved", T("saved")); });
         Action<string> speak = to => { lang = to; choices["language"] = to; SaveChoices(); SetTexts(); }; On("English", () => speak("en")); On("French", () => speak("fr"));

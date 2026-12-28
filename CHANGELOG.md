@@ -6,10 +6,13 @@ In co-op, every player must have the same version.
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
 
 ### Added
-- `NightreignPort.exe`: a window, in English or French, that checks what is missing, builds the mod, file by file under your eyes, and starts it. Games are still found through Steam; one that is
+- `NightreignPort.bat`: opens a window, in English or French, that checks what is missing, builds the mod, file by file under your eyes, and starts it. Games are still found through Steam; one that is
   not in its libraries can be given by hand.
 - Its "Settings" page changes every option of the mod, with an explanation for each. `nightfarer.ini` still works by hand.
 - An option, off by default, to look for new versions of the mod on GitHub. Nothing is downloaded. The Nexus Mods version does not have it.
+
+### Changed
+- `1-install.bat`, `2-play.bat` and `3-report.bat` are now in the `scripts` folder: `NightreignPort.bat` is the only file to open.
 
 ### Fixed
 - The window and the `.bat` files only run Windows' own programs from Windows' folder: a file of the same name left in the mod's folder is never run.

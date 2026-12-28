@@ -174,7 +174,7 @@ def main():
     move(new, mod)
     for keep in old.rglob(".gitkeep") if old.exists() else (): (mod / keep.relative_to(old)).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(keep, mod / keep.relative_to(old))
     shutil.rmtree(old, ignore_errors=True); shutil.rmtree(home, ignore_errors=True)
-    print(f"\nDone in {(time.time() - start) / 60:.0f} minutes. To play: double-click 2-play.bat")
+    print(f"\nDone in {(time.time() - start) / 60:.0f} minutes. To play: open NightreignPort.bat, or scripts/2-play.bat")
 
 if __name__ == "__main__":
     main()

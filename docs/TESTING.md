@@ -4,17 +4,17 @@
 
 To go through before publishing a version. A version is validated when **every line of parts A to F passes**, and part G with at least two players.
 Tick what works; for anything else, note the character, what you did, what you saw, and join the ZIP made by
-`3-report.bat`.
+`scripts/3-report.bat`.
 
 "Checked" means the author's computer already passed the test for 0.2.1, solo and offline. It still has to be confirmed by a player.
 
 ## A. Installation (each tester, about 15 minutes)
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
-- [ ] A2. `NightreignPort.exe` opens its window; "Build the mod" ends on "Ready to play". Change a setting: the game follows it at its next start.
-- [ ] A3. Without the window: `python tools/install.py` ends on "Done"; `2-play.bat` shows only `[OK]` lines, then the game starts.
+- [ ] A2. `NightreignPort.bat` opens its window; "Build the mod" ends on "Ready to play". Change a setting: the game follows it at its next start.
+- [ ] A3. Without the window: `python tools/install.py` ends on "Done"; `scripts/2-play.bat` shows only `[OK]` lines, then the game starts.
 - [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.4 by Math0XK".
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
-- [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
+- [ ] A6. Without the `SeamlessCoop` folder, `scripts/2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
 - [ ] A7. A game missing from the Steam libraries: "Choose the folder" accepts its folder, refuses another one, and the game starts from there.
 - [ ] A8. The search for new versions is off at first. Turned on, it answers; without internet, it says so and the game still starts.

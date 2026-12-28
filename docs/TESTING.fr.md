@@ -4,17 +4,17 @@
 
 À passer avant de publier une version. Elle est validée quand **toutes les lignes des parties A à F passent**, et la partie G avec au moins deux
 joueurs. Cocher ce qui marche ; pour le reste, noter le personnage, ce qui a été fait, ce qui s'est passé, et joindre
-le ZIP fabriqué par `3-report.bat`.
+le ZIP fabriqué par `scripts/3-report.bat`.
 
 « Vu » : l'ordinateur de l'auteur a déjà réussi le test pour la 0.2.1, en solo et hors ligne. Un joueur doit encore le confirmer.
 
 ## A. Installation (chaque testeur, 15 minutes environ)
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
-- [ ] A2. `NightreignPort.exe` ouvre sa fenêtre ; « Fabriquer le mod » finit sur « Prêt à jouer ». Changer un réglage : le jeu le suit au lancement suivant.
-- [ ] A3. Sans la fenêtre : `python tools/install.py` finit sur « Done » ; `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
+- [ ] A2. `NightreignPort.bat` ouvre sa fenêtre ; « Fabriquer le mod » finit sur « Prêt à jouer ». Changer un réglage : le jeu le suit au lancement suivant.
+- [ ] A3. Sans la fenêtre : `python tools/install.py` finit sur « Done » ; `scripts/2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
 - [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.4 by Math0XK ».
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
-- [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
+- [ ] A6. Sans le dossier `SeamlessCoop`, `scripts/2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
   *(vu : chargement, déplacement, une compétence, sauvegarde à part)*
 - [ ] A7. Un jeu absent des bibliothèques Steam : « Choisir le dossier » accepte son dossier, en refuse un autre, et le jeu démarre de là.
 - [ ] A8. La recherche des nouvelles versions est d'abord désactivée. Activée, elle répond ; sans internet, elle le dit et le jeu démarre quand même.
