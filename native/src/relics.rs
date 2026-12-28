@@ -34,6 +34,26 @@ pub unsafe fn bag() -> Option<Vec<i32>> {
     let d = sheet()?; let (list, room) = (*(d.add(0x418) as *const *mut u8), (d.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return None }
     Some((0..room as usize).map(|k| list.add(0x18 * k)).filter(|e| (*e as *const u32).read_unaligned() != 0).map(|e| (e.add(4) as *const i32).read_unaligned()).collect())
 }
+/// The storage chest: same layout as the inventory, behind a pointer of its own.
+unsafe fn chest() -> Vec<i32> {
+    let Some(c) = sheet().map(|d| *(d.add(0x8D0) as *const *mut u8)).filter(|c| !c.is_null()) else { return vec![] };
+    let (list, room) = (*(c.add(0x10) as *const *mut u8), (c.add(0xC) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return vec![] }
+    (0..room as usize).map(|k| list.add(0x18 * k)).filter(|e| (*e as *const u32).read_unaligned() != 0).map(|e| (e.add(4) as *const i32).read_unaligned()).collect()
+}
+/// One grail and one of each relic per player: what the hero owns, on them or in the chest, leaves the merchants' stalls. The game's own limited stocks
+/// are flags of the world, which co-op shares: a player's purchase would empty the stall of the others. So the row asks for a flag that is never raised,
+/// in this player's memory only (ShopLineupParam: item, price, _, _, flag; kind at +23).
+const NEVER: i32 = 6000;
+static LOOKED: Mutex<Option<Instant>> = Mutex::new(None);
+pub unsafe fn stalls() {
+    let Ok(mut last) = LOOKED.lock() else { return }; if last.is_some_and(|t| t.elapsed().as_secs_f32() < 0.2) { return } *last = Some(Instant::now());
+    let (Some(t), Some(mut own)) = (bosses::table(6), bag()) else { return }; own.extend(chest());
+    for (_, r) in (0..bosses::size(t)).map(|k| bosses::entry(t, k)) {
+        let (item, kind) = ((r as *const i32).read_unaligned(), *r.add(23));
+        let id = match kind { 2 if relic(item) => item | 0x2000_0000, 3 if item == VESSEL as i32 => item | 0x4000_0000, _ => continue };
+        (r.add(16) as *mut i32).write_unaligned(if own.contains(&id) { NEVER } else { 0 });
+    }
+}
 /// Effects of a talisman, read from the game table.
 unsafe fn charm(id: i32) -> Option<[i32; 5]> {
     let t = rows(2)?; let count = (t.add(10) as *const u16).read_unaligned() as usize;
