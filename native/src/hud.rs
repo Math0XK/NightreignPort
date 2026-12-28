@@ -194,14 +194,15 @@ impl Pen<'_> {
             match seen.get(k) { Some((x, y)) => { self.place(&own, (x - 24.0, y - 24.0)); self.visible(&own, true) } None => { self.memory.values.remove(&format!("v{own}")); self.visible(&own, false) } }
         }
     }
-    /// Gauge of a downed hero: one sector per fall, three hits to empty it, and a ring that shrinks with the time left (`left`, thousandths).
+    /// Gauge of a downed hero: one sector per fall, larger each time, and a ring that shrinks with the time left (`left`,
+    /// thousandths; above 1000 there is no limit, during a boss fight, and no ring).
     /// Its parts are told their state every time: shown again, their content is created anew, and left alone it plays all its frames in a loop.
     unsafe fn rescue(&mut self, own: &str, falls: i32, need: i32, left: i32) {
         let inside = format!("{own}/"); self.memory.values.retain(|k, _| !k.contains(&inside));
-        self.visible(&format!("{own}/_/State_1"), false); self.frame(&format!("{own}/_/State_0/CircleGauge"), 1 + 1999 * left.clamp(0, 1000) / 1000);
+        self.visible(&format!("{own}/_/State_1"), false); let ring = format!("{own}/_/State_0/CircleGauge"); self.visible(&ring, left <= 1000); if left <= 1000 { self.frame(&ring, 1 + 1999 * left.max(0) / 1000) }
         for k in 0..3 {
-            let own = format!("{own}/RescuePointGauge"); let hits = (need - 3 * k).clamp(0, 3);
-            self.visible(&format!("{own}/Base_{k}"), falls > k); self.visible(&format!("{own}/Item_{k}"), hits > 0); self.frame(&format!("{own}/Item_{k}/Current"), 1 + 33 * hits);
+            let own = format!("{own}/RescuePointGauge"); let (from, to) = (rescue::TOTAL[k as usize], rescue::TOTAL[k as usize + 1]); let part = ((need as f32 - from) / (to - from)).clamp(0.0, 1.0);
+            self.visible(&format!("{own}/Base_{k}"), falls > k); self.visible(&format!("{own}/Item_{k}"), part > 0.0); self.frame(&format!("{own}/Item_{k}/Current"), 1 + (99.0 * part) as i32);
         }
     }
     /// The same above each downed ally, kept within the screen: everyone knows whom to help, and how much is left.

@@ -665,6 +665,9 @@ local function fated()
   if NF.lost then NF.want = nil; dismiss() end
   return true
 end
+-- Nightreign's near-death gauge (the same values in native/src/rescue.rs): points to strike off at each fall, points that come back per second once
+-- nobody has struck for 3.5 s, seconds to be revived (none during a boss fight, and they stop while someone strikes). Three minutes standing: one fall less.
+local TOTAL, REFILL, HOLD = {40, 90, 240}, {2, 9, 36}, 15
 local function rescue(dt, blessed)
   -- Really dead: nothing brings the hero back but the game itself (site of grace, Seamless Co-op). Without this, a body without health passed
   -- for a hero who had just been downed: the whole thing started over, and those who emptied the gauge only healed a dead hero.
@@ -679,24 +682,26 @@ local function rescue(dt, blessed)
     return
   end
   if NF.down then
-    undying(); if env0(9554) ~= 1 then NF.left = NF.left - dt end              -- no time limit while a boss is being fought
+    local most, calm = TOTAL[NF.falls or 1], NF.time - NF.struck > 3.5
+    undying(); NF.endless = env0(9554) == 1; if not NF.endless and (calm or NF.need >= most) then NF.left = NF.left - dt end
     if NF.allies > 0 or kin() then NF.alone = 0 else NF.alone = (NF.alone or 0) + dt end        -- an ally may be missing for an instant (loading, spirit moved)
     if NF.alone > 1.5 then NF.left = 0 end
     local blows = env0(9531, 1)
     if blows > 0 then NF.struck = NF.time
-    elseif NF.need > 0 and NF.time - NF.struck > 3 then NF.struck = NF.time - 1.5; NF.need = math.min(3 * (NF.falls or 1), NF.need + 1) end      -- without help, the gauge rises again
-    NF.need = NF.need - blows
+    elseif NF.need > 0 and calm then NF.need = math.min(most, NF.need + REFILL[NF.falls or 1] * dt) end                 -- without help, the gauge rises again
+    NF.need = math.max(0, NF.need - blows)
     if blessed or env0(9553) == 1 then NF.need = 0 end                         -- Immortal March: the Revenant revives her allies at once; so does a boss's defeat
-    if dll and NF.need > 0 then keep(BASE + 700 + 10 * NF.falls + math.min(9, NF.need)) end                  -- the others see the same gauge (native/src/rescue.rs)
+    if dll and NF.need > 0 then keep(BASE + 700 + 10 * NF.falls + math.max(1, math.min(9, math.ceil(9 * NF.need / most)))) end                  -- the others see the same gauge (native/src/rescue.rs)
     if IsNodeActive("NearDeathEnd_CMSG") == TRUE then NF.down = nil; NF.dying = NF.time
-    elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; give(BASE + 331) end
+    elseif IsNodeActive("NearDeathRevival_CMSG") == TRUE then NF.down = nil; NF.stood = NF.time; give(BASE + 331) end
     return
   end
+  if (NF.falls or 0) > 0 and NF.time - (NF.stood or NF.time) > 180 then NF.falls = NF.falls - 1; NF.stood = NF.time end
   local immortal = has(705000) or has(705010)
   if immortal and env0(1000) <= 1 then env0(9527, 2) end                         -- safe: the next hit, once the effect is over, will down them
   if NF.allies > 0 or kin() then                                                -- her spirit is enough to revive the Revenant
     if env0(1000) <= 1 and not immortal and not NF.beast then
-      NF.falls = math.min(3, (NF.falls or 0) + 1); NF.down, NF.need, NF.left, NF.struck = true, 3 * NF.falls, 45, NF.time; NF.alone = 0; env0(9531, 1)
+      NF.falls = math.min(3, (NF.falls or 0) + 1); NF.down, NF.need, NF.left, NF.struck = true, TOTAL[NF.falls], HOLD, NF.time; NF.alone = 0; env0(9531, 1)
       collapse(); return
     end
     undying()
@@ -1060,7 +1065,7 @@ function NF.hud(h)
     local ready = 0; for k = 0, 2 do put(9 + k, NF.life[k]); if not NF.fell[k] then ready = ready + 2 ^ k end end
     put(16, ready); put(8, NF.spirit and 1 or 0); put(12, NF.time - (NF.lyre or -9) < 0.15 and 1 or 0)
   end
-  put(13, NF.down and NF.need or 0); put(17, NF.falls or 0); put(14, 1000 * (NF.left or 0) / 45)
+  put(13, NF.down and math.ceil(NF.need) or 0); put(17, NF.falls or 0); put(14, NF.endless and 2000 or 1000 * (NF.left or 0) / 15)
   put(0, h)                     -- last: the rest is up to date
 end
 local update = Update

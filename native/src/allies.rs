@@ -63,13 +63,29 @@ unsafe fn landing(c: *mut u8, key: i32, shoots: bool, usual: f32, wanted: impl F
     let Ok(mut seen) = LANDED.lock() else { return None };
     (seen.get_or_insert_with(HashMap::new).insert((c as usize, key), (n, from)) != Some((n, from))).then_some(n)
 }
-/// Arrows and spells on their way to a body: (its key, when they arrive).
-static FLIGHTS: Mutex<Vec<(i32, Instant)>> = Mutex::new(vec![]);
+/// Arrows and spells on their way to a body: (its key, when they arrive, what they are worth).
+static FLIGHTS: Mutex<Vec<(i32, Instant, i32)>> = Mutex::new(vec![]);
 
 const BOWS: [i32; 6] = [44, 45, 46, 50, 51, 272];         // categories of bows and crossbows: they hit from afar
-/// A strong hit (heavy, charged, or jumping heavy attack) revives twice as fast, as in Nightreign.
-fn weight(n: i32) -> i32 { if (30000..45000).contains(&n) && (n % 1000 / 100 == 5 || n / 1000 % 2 == 1 && n % 1000 / 100 == 2) { 2 } else { 1 } }
-/// Hits the heroes of `from` just landed on the body of `target`: an attack aimed at it, within reach. An ultimate art revives at once: the
+/// What a hit takes off a downed hero's gauge, in Nightreign's points (rescue::TOTAL): so much for the kind of weapon, whatever its strength, times so much
+/// for the attack, times 0.9. The first and the last come from Nightreign's tables (EquipParamWeapon, position 192; GameSystemCommonParam, position 796), the
+/// attacks from its players' measures (spreadsheet "NR Revive Damage", linked from the wiki's page on the near-death gauge).
+unsafe fn worth(c: *mut u8, n: i32) -> i32 { if (541000..541030).contains(&n) { 25 } else { (weight(c, n) * 0.9) as i32 } }       // the Raider's counter, the rest
+unsafe fn weight(c: *mut u8, n: i32) -> f32 {
+    let arm = spells::held(c, 1); if !(30000..45000).contains(&n) { return 13.0 }                                          // skills
+    let kind = arm.and_then(|w| bosses::table(4).and_then(|t| bosses::row(t, w - w % 100))).map_or(3, |r| (r.add(422) as *const u16).read_unaligned());
+    let base = if arm.is_some_and(|w| w / 10_000 == 2175) { 20.0 } else { match kind {                         // the Revenant's claws weigh as much as a greatsword
+        1 | 35 | 37 | 87 | 88 => 10.0, 50 | 51 | 55 => 12.0, 5 | 7 | 11 | 16 | 19 | 23 | 28 | 29 | 31 | 53 | 69 => 20.0, 41 | 56 => 25.0, _ => 13.0 } };
+    let (set, way) = (n / 1000, n % 1000);
+    let times = match (set, way / 100) {
+        (31 | 33, 2) => 1.27, (31 | 33, _) => 1.07,                    // jumping: heavy, light
+        (34 | 35, _) => 1.9,                                          // a weapon in each hand: both strike
+        (_, 5) => if way % 10 == 5 { 1.6 } else { 1.25 },             // heavy, charged or not
+        (_, 3 | 4) => 0.9, (_, 6) => 1.2, _ => 1.0,                   // after a dodge; running heavy; the rest
+    };
+    base * times
+}
+/// Hits the heroes of `from` just landed on the body of `target`: an attack aimed at it, within reach. Ultimate arts have points of their own: the
 /// Guardian's where he lands, Ironeye's all along the arrow. `key` tells the bodies apart (a multiple of 100).
 pub unsafe fn blows(target: *mut u8, from: &[*mut u8], key: i32) -> i32 {
     let Some(at) = place(target) else { return 0 }; let mut n = 0; let crossing = |c, k: i32, at, rest, wanted: &dyn Fn(i32, i32) -> bool| crossing(c, key + k, at, rest, wanted);
@@ -80,23 +96,27 @@ pub unsafe fn blows(target: *mut u8, from: &[*mut u8], key: i32) -> i32 {
         // an arrow: from as far as a downed ally can be aimed at (rescue::extend), straight at them and with nothing in the way
         let aimed = if flat < 25.0 { y.abs() < 6.0 && front > 0.97 } else { flat < 56.0 && y.abs() < 25.0 && front > 0.995 && !hit([p[0], p[1] + 1.5, p[2]], [x, y - 0.7, z]) };
         let swing = |n: i32, _: i32| (30000..45000).contains(&n) || (510000..526000).contains(&n) || (540000..550000).contains(&n) || (570000..580000).contains(&n);
-        if let Some(k) = near.then(|| landing(c, key + 1, false, 0.3, swing)).flatten() { n += weight(k) }
+        if let Some(k) = near.then(|| landing(c, key + 1, false, 0.3, swing)).flatten() { n += worth(c, k) }
         if let Some(k) = aimed.then(|| landing(c, key + 4, true, 0.6, |n, cat| (45000..46000).contains(&n) || (30000..45000).contains(&n) && BOWS.contains(&cat))).flatten() {
             let speed = if (45000..46000).contains(&k) { 30.0 } else { 60.0 };             // m/s, a spell or an arrow
-            if let Ok(mut f) = FLIGHTS.lock() { f.push((key, Instant::now() + std::time::Duration::from_secs_f32(flat / speed))) }
+            let points = if (45000..46000).contains(&k) { 17 } else { worth(c, k) };         // a common spell
+            if let Ok(mut f) = FLIGHTS.lock() { f.push((key, Instant::now() + std::time::Duration::from_secs_f32(flat / speed), points)) }
         }
-        if y.abs() < 6.0 && flat < 25.0 && front > 0.95 && crossing(c, 12, 0.3, 1.0, &|n, _| n == 500005 || n == 505005).is_some() { n += 1 }        // Wylder's claw shot
-        if flat < 12.0 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 610012).is_some() { n += 9 }                                   // the Guardian lands
-        if flat < 80.0 && front > 0.97 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 620005).is_some() { n += 9 }
-        if flat < 9.0 && landing(c, key + 2, true, 0.6, |n, _| (600000..700000).contains(&n) && !(610000..640000).contains(&n)).is_some() { n += 9 }        // the Duchess's does not strike
+        if y.abs() < 6.0 && flat < 25.0 && front > 0.95 && crossing(c, 12, 0.3, 1.0, &|n, _| n == 500005 || n == 505005).is_some() { n += 14 }       // Wylder's claw shot
+        if flat < 12.0 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 610012).is_some() { n += 1399 }                                // the Guardian lands: always enough
+        if flat < 80.0 && front > 0.97 && crossing(c, 2, 0.06, 2.0, &|n, _| n == 620005).is_some() { n += 90 }                 // Single Shot
+        // the Duchess's does not strike, nor does Communion; Immortal March has its own rule (ask, 3)
+        if let Some(k) = (flat < 9.0).then(|| landing(c, key + 2, true, 0.6, |n, _| [60, 64, 66, 67, 69].contains(&(n / 10_000)))).flatten() {
+            n += match k / 10_000 { 60 => 90, 66 => 40, 67 => 32, _ => 60 }                  // Wylder, Recluse, Executor; the Raider's stela, the Undertaker (estimated)
+        }
     }
     if let Ok(mut f) = FLIGHTS.lock() {
-        let now = Instant::now(); f.retain(|(k, due)| { if *k == key && *due <= now { if (now - *due).as_secs_f32() < 1.0 { n += 1 } false } else { true } });
+        let now = Instant::now(); f.retain(|(k, due, points)| { if *k == key && *due <= now { if (now - *due).as_secs_f32() < 1.0 { n += points } false } else { true } });
     }
     // the Revenant's spirits revive too: her, and her allies
     for c in crowd() {
         if !kin(c) { continue } let Some(p) = place(c) else { continue };
-        if apart(p, at) < girth(c).1 + 4.0 && crossing(c, 1, 0.5, 0.25, &|n, _| (3000..4000).contains(&n)).is_some() { n += 1 }
+        if apart(p, at) < girth(c).1 + 4.0 && crossing(c, 1, 0.5, 0.25, &|n, _| (3000..4000).contains(&n)).is_some() { n += 14 }
     }
     n
 }

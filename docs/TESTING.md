@@ -73,7 +73,8 @@ Particular points:
 
 ## G. Co-op (two players at least, three if possible)
 - [ ] G1. Everyone sees the others with the right outfit, weapon, moves and voice.
-- [ ] G2. A downed hero is revived by an ally's blows; heavy attacks go twice as fast; an ultimate is enough.
+- [ ] G2. A downed hero is revived by an ally's blows: 4 with a sword on a first fall, 9 on a second, 22 on a third; fewer with heavy attacks or a heavier weapon.
+- [ ] G2k. The Guardian's ultimate always revives; Ironeye's is not enough on a third fall. Without help, the hero dies after 15 seconds.
 - [ ] G2b. A downed ally can be locked onto; an ally on their feet never can, and the lock ends when they get up.
 - [ ] G2c. Everyone sees the gauge above a downed ally, with the same number of steps; the downed player's controller shakes at each blow.
 - [ ] G2d. A boss is defeated while a hero is down: they get up, with as many runes as the others.
@@ -82,7 +83,7 @@ Particular points:
 - [ ] G2g. A downed ally can be locked onto from far away with a bow (about 50 m), and arrows revive them from there.
 - [ ] G2h. The gauge goes down when the blow lands: try a dagger, a colossal weapon and a bow.
 - [ ] G2i. Let the time run out: the hero dies once and is not downed again before coming back to life.
-- [ ] G2j. During a boss fight, the time to be revived does not run out. *(checked with one player)*
+- [ ] G2j. During a boss fight, there is no time limit and no ring around the gauge, for the downed hero and for allies.
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.

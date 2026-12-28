@@ -47,7 +47,7 @@ static PULSE: Mutex<Option<(Instant, u16)>> = Mutex::new(None);
 /// Shakes the controller for an instant, harder for a strong hit, as strongly as the game's own setting allows.
 pub unsafe fn pulse(blows: i32) {
     let force = crate::vibration().clamp(0, 10); if force == 0 { return }
-    let power = (if blows > 1 { 65535 } else { 42000 }) * force / 10; let long = if blows > 1 { 320 } else { 200 };
+    let power = (if blows > 20 { 65535 } else { 42000 }) * force / 10; let long = if blows > 20 { 320 } else { 200 };
     if let Ok(mut p) = PULSE.lock() { *p = Some((Instant::now() + Duration::from_millis(long), power as u16)) }
 }
 /// At every frame: the game also sets the motors, so ours is repeated as long as it lasts, then stopped once.
