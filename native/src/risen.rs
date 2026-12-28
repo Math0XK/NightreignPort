@@ -24,6 +24,11 @@ const BOSS: u8 = 7;
 const FAR: f32 = 25.0;
 const MOST: usize = 3;
 const TOLD: i32 = 9_700_800;                                  // to 9700847, one second each (skilldata.py)
+/// Who drives a character in co-op: each computer announces a number, made of its distance and of this one, and the highest wins; the others only show
+/// what it does. A character born on two computers at the same rank is a single one to the game. An ally closer to the risen one than the
+/// Revenant used to take it over, with a copy whose hits do nothing: it struck nobody and was put back in place now and then.
+const OWNER: usize = 0x1E4;
+const HERS: i32 = 4095;                                       // what the game's own events use to impose a computer
 const LOST: f32 = 3.0;                                        // the effect is given again every second: past this, it is over
 /// Enemies that just died here, to find the one an ally raises.
 struct Body { chr: usize, name: u64, npc: i32, mind: i32, model: i32, at: Instant }
@@ -101,6 +106,7 @@ pub unsafe fn tick() {
             }
             Step::Up => {
                 if team(c) != ALLY { *c.add(0x6C) = ALLY }
+                (c.add(OWNER) as *mut i32).write_unaligned(if r.of.is_none() { HERS } else { 0 });
                 if r.of.is_some() { *(c.add(phantom::SWITCHES) as *mut u32) |= 0x8 }                             // no hit reaches it
                 let master = r.of.map_or(player(), |o| Some(o.0 as *mut u8)).filter(|m| player() == Some(*m) || all.contains(m) || session().contains(m));
                 if let (Some(at), Some(here)) = (master.and_then(|p| place(p)), place(c)) { if allies::apart(at, here) > FAR { if let Some(b) = physics(c) { (b.add(0x70) as *mut [f32; 3]).write_unaligned([at[0], at[1] + 0.05, at[2]]); *(b.add(0x154) as *mut f32) = at[1] } } }      // it follows the Revenant
