@@ -27,10 +27,10 @@ pub unsafe fn tilt(angle: i32) {
     let Some(r) = table(2).and_then(|t| row(t, 97_000_051)) else { return }; let r = r as *mut u8;
     (r.add(128) as *mut u16).write_unaligned(1 + (angle != 0) as u16); (r.add(136) as *mut i16).write_unaligned(angle as i16);
 }
-/// The Executor's cursed sword, when both hands hold the weapon: in them during its stance, else at the hip (point of the outfit).
+/// The Executor's cursed sword, when both hands hold the weapon: in the right one during its stance and its strike, as in Nightreign, else at the hip (point of the outfit).
 /// Row and points: see HELD in tools/classes.py.
 pub unsafe fn cursed(hip: bool) {
-    if let Some(r) = table(5).and_then(|t| row(t, 8)) { (r.add(32) as *mut i16).write_unaligned(if hip { 2454 } else { 454 }) }
+    if let Some(r) = table(5).and_then(|t| row(t, 8)) { (r.add(32) as *mut i16).write_unaligned(if hip { 2454 } else { 20 }) }
 }
 /// The Raider's stela: do its two projectiles (the second one with a relic) leave their stone standing? See THINGS in tools/skilldata.py.
 pub unsafe fn stone(stands: bool) {
