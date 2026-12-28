@@ -90,7 +90,7 @@ Particular points:
 - [ ] G2e. Quick rest: the host discovers a site of grace, a player joins, and that site still heals the host.
 - [ ] G2f. `nightreign_boss_scaling`: with two or three players, a boss's stance takes longer to break than with `no`.
 - [ ] G2g. A downed ally can be locked onto from far away with a bow (about 50 m), and arrows revive them from there.
-- [ ] G2h. The gauge goes down when the blow lands: try a dagger, a colossal weapon and a bow.
+- [ ] G2h. The gauge goes down when the blow lands: try a dagger, a colossal weapon, a bow and each of the Revenant's spirits. *(Helen checked)*
 - [ ] G2i. Let the time run out: the hero dies once and is not downed again before coming back to life.
 - [ ] G2j. During a boss fight, there is no time limit and the ring around the gauge is empty, for the downed hero and for allies.
 - [ ] G2l. The gauge has three parts from the first fall: one filled, two dark. *(checked alone)*

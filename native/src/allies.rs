@@ -47,6 +47,16 @@ pub fn learn(raw: &[u8]) -> usize {
     let list: Vec<_> = raw.chunks_exact(12).map(|r| (u32::from_le_bytes(word(r)), f32::from_le_bytes(word(&r[4..])), f32::from_le_bytes(word(&r[8..])))).collect();
     let n = list.len(); if let Ok(mut h) = HITS.lock() { *h = list } n
 }
+/// The same for a spirit of the Revenant, 0 to 2 in FAMILY's order; an attack that is not listed never lands.
+unsafe fn spirit_lands(c: *mut u8, k: usize, key: i32) -> bool {
+    let Some((n, cat, from, _)) = moves(c).into_iter().find(|(n, cat, from, to)| {
+        if !(to > from && to - from < 0.5 && (3000..4000).contains(n)) { return false }
+        let at = HITS.lock().ok().and_then(|all| all.binary_search_by_key(&((k as u32 + 1) * 1_000_000_000 + (cat * 1_000_000 + n) as u32), |h| h.0).ok().map(|i| all[i].1)).unwrap_or(-1.0);
+        at >= 0.0 && *from <= at && *to > at
+    }) else { return false };
+    let Ok(mut seen) = LANDED.lock() else { return false }; let what = (cat * 1_000_000 + n, from);
+    seen.get_or_insert_with(HashMap::new).insert((c as usize, key), what) != Some(what)
+}
 /// The second an attack strikes (or shoots); without the list, or for a move it does not hold, `usual`.
 fn instant(cat: i32, n: i32, shoots: bool, usual: f32) -> f32 {
     let Ok(all) = HITS.lock() else { return usual };
@@ -115,8 +125,8 @@ pub unsafe fn blows(target: *mut u8, from: &[*mut u8], key: i32) -> i32 {
     }
     // the Revenant's spirits revive too: her, and her allies
     for c in crowd() {
-        if !kin(c) { continue } let Some(p) = place(c) else { continue };
-        if apart(p, at) < girth(c).1 + 4.0 && crossing(c, 1, 0.5, 0.25, &|n, _| (3000..4000).contains(&n)).is_some() { n += 14 }
+        if !kin(c) { continue } let (Some(p), Some(k)) = (place(c), FAMILY.iter().position(|f| *f == (c.add(0x60) as *const i32).read_unaligned())) else { continue };
+        if apart(p, at) < girth(c).1 + 4.0 && spirit_lands(c, k, key + 1) { n += 14 }
     }
     n
 }

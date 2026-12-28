@@ -91,7 +91,7 @@ Points particuliers :
 - [ ] G2e. Repos rapide : l'hôte découvre un site de grâce, un joueur rejoint, et ce site soigne toujours l'hôte.
 - [ ] G2f. `nightreign_boss_scaling` : à deux ou trois, la posture d'un boss est plus longue à briser qu'avec `no`.
 - [ ] G2g. Un allié à terre se verrouille de loin à l'arc (environ 50 m), et les flèches le relèvent de là.
-- [ ] G2h. La jauge baisse quand le coup touche : essayer une dague, une arme colossale et un arc.
+- [ ] G2h. La jauge baisse quand le coup touche : essayer une dague, une arme colossale, un arc et chacun des esprits de la Revenante. *(Helen vérifiée)*
 - [ ] G2i. Laisser le temps s'écouler : le héros meurt une seule fois, sans être remis à terre avant de réapparaître.
 - [ ] G2j. Pendant un combat de boss, il n'y a pas de limite de temps et l'anneau autour de la jauge reste vide, pour le héros à terre comme pour ses alliés.
 - [ ] G2l. La jauge a trois parts dès la première chute : une remplie, deux sombres. *(vérifié seul)*
