@@ -1,6 +1,12 @@
 @echo off
-rem Builds the mod from your own copies of the games. Nothing is downloaded and the game folders are never changed.
+rem Opens the window that prepares, builds and starts the mod from your own copies of the games. The game folders are never changed.
+rem With options (1-install.bat --er "..."), or if Windows cannot show the window, the same work is done here, as text.
 cd /d "%~dp0"
+if not "%~1"=="" goto text
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\setup\window.ps1 -Probe >nul 2>&1 || goto text
+start "" powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File tools\setup\window.ps1
+exit /b
+:text
 set "PY="
 py -3 -c "import sys" >nul 2>&1 && set "PY=py -3"
 if not defined PY python -c "import sys" >nul 2>&1 && set "PY=python"
