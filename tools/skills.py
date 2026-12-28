@@ -217,7 +217,9 @@ def script(root):
     text += Path(__file__).with_name("nightfarer.lua").read_text("utf-8") + "\nend)\n"
     dest = root / "mod/action/script/c0000.hks"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(text.encode("latin1"))
 
-CLAW_TIPS = {1: (335, 0.9), 2: (336, 0.9)}       # point of the hand: (added point, meters); see classes.TIPS
+# Point of the hand: (added point, meters); see classes.TIPS. In Nightreign it is the middle one of the five points at the tips of the spectral claws the
+# Revenant holds in two extra slots (models wp_a_5050 and 5053, point 303), 1.49 m from the hand.
+CLAW_TIPS = {1: (335, 1.49), 2: (336, 1.49)}
 
 def body(load, dcx, src, mod):
     """Player body: adds the attachment points of Nightreign's skill objects."""

@@ -336,12 +336,12 @@ pub unsafe fn join() -> i32 {
     goal.is_some_and(|g| beside(s, g, at)) as i32
 }
 /// The spirit helping a downed hero: the Revenant (`down`), otherwise an ally near her. Returns 1 when joining them, 2 when close enough to revive;
-/// `blow`: it then turns to them and strikes (see family.py).
+/// `blow`: it then turns to them and strikes (see family.py). Sebastian never leaves the place he was called to, as in Nightreign: he only helps those he can reach.
 const STRIKE: i32 = 9_700_680;
 pub unsafe fn duty(down: bool, blow: bool) -> i32 {
     let Some(s) = ghost().filter(|c| kin(*c)) else { return 0 }; let Some(at) = place(s) else { return 0 };
     let Some(goal) = (if down { player() } else { fallen(at, 25.0) }) else { return 0 }; let Some(p) = place(goal) else { return 0 };
-    if apart(p, at) > girth(s).1 + 3.5 { return beside(s, goal, at) as i32 }
+    if apart(p, at) > girth(s).1 + 3.5 { return ((s.add(0x60) as *const i32).read_unaligned() != FAMILY[2] && beside(s, goal, at)) as i32 }
     if blow { if let Some(b) = physics(s) {
         let half = (at[0] - p[0]).atan2(at[2] - p[2]) / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]); powers::affect(s, STRIKE)
     } }

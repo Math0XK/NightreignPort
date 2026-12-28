@@ -14,6 +14,8 @@ In co-op, every player must have the same version.
 - No ring around the near-death gauge during a boss fight, since there is no time limit then.
 
 ### Fixed
+- Revenant: her claws reach as far as in Nightreign (1.5 m from the hand instead of 0.9 m, to which the thickness of the blow adds 0.4 m).
+- Revenant: Sebastian no longer jumps to a downed hero. He stays where he was called, and only revives those within his reach.
 - Wylder, Slate Whetstone: a light attack right after Claw Shot is now Nightreign's special attack, on the ground and in the air, and that attack sets the greatsword
   on fire for 20 seconds. The attack never came out, and the claw lit the sword by itself. **Not tried in game yet.**
 - Raider: where there is no room for it (low ceiling, narrow corridor), the Totem Stela breaks as it comes out instead of standing. It still strikes, but lifts
