@@ -181,10 +181,10 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 - **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture. La forme de bête vide
   la jauge d'ultime en 15 s ; un nouvel ultime, ou L2, y met fin et garde ce qu'il en reste.
 - **Érudit** : Analyse ouvre une lentille : la gâchette gauche (L2) affaiblit les ennemis observés, la droite (R2) renforce soi et ses alliés, la
-  compétence la referme sans rien dépenser. Cadran plein, R2 donne un bref bouclier qui renvoie le prochain coup en onde de choc. Pendant la Communion, chaque coup sur un ennemi lié soigne aussi. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
+  compétence la referme sans rien dépenser. Cadran plein, R2 donne un bref bouclier qui renvoie le prochain coup en onde de choc. Pendant la Communion, les héros liés récupèrent 30 % des dégâts que subissent les ennemis liés. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
   zéro à chaque lancement du jeu.
 - **Fossoyeuse** : transe de 8 s ; avec la jauge pleine, tenir la compétence puis presser la gâchette droite donne une transe améliorée de
-  15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 4 s (45 m), sans vider sa jauge.
+  15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 3 s (45 m), sans vider sa jauge.
 
 ## Jouer en coop (Seamless Co-op)
 - Tous les joueurs doivent avoir la même version du mod, le même dossier `natives/Nightfarer` (réglages compris) et la même version de
@@ -201,8 +201,8 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 - Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont.
 - En coop, Répétition n'a pas de fantôme (ses dégâts sont les mêmes). Même seul, les humains (les ennemis qui portent des tenues) n'en ont pas, et
   il y en a au plus trois pour une même sorte d'ennemi.
-- La Nécromancie ne relève ni les boss ni les humains, et trois ennemis au plus à la fois. En coop, chaque ordinateur déplace lui-même l'ennemi relevé :
-  les joueurs peuvent ne pas le voir tout à fait au même endroit, et seul celui de l'ordinateur de la Revenante inflige des dégâts.
+- La Nécromancie ne relève ni les boss ni les humains, et trois ennemis au plus à la fois. En coop, l'ordinateur de la Revenante
+  dirige l'ennemi relevé, et lui seul inflige des dégâts.
 - La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,
   celles de Nightreign n'ont pas été trouvées dans ses données.
 - Quelques effets visuels demandent des shaders absents d'Elden Ring (s82040, s82045, s83220, s83250, s84150) et peuvent manquer.
