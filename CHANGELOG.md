@@ -2,8 +2,8 @@
 
 In co-op, every player must have the same version.
 
-## Not released yet
-Every player needs this version, and the installer must be run again.
+## 0.3.4 (pre-release, 2026-12-28)
+**Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
 
 ### Added
 - `NightreignPort.exe`: a window, in English or French, that checks what is missing, builds the mod, file by file under your eyes, and starts it. Games are still found through Steam; one that is
