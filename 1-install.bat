@@ -2,6 +2,8 @@
 rem Opens NightreignPort.exe, the window that prepares, builds and starts the mod from your own copies of the games. The game folders are never changed.
 rem With options (1-install.bat --er "..."), or without that program, the same work is done here, as text.
 cd /d "%~dp0"
+rem Programs are never looked for in this folder, only where Windows and their installers put them.
+set "NoDefaultCurrentDirectoryInExePath=1"
 if not "%~1"=="" goto text
 if not exist NightreignPort.exe goto text
 start "" ".\NightreignPort.exe"

@@ -12,6 +12,7 @@ In co-op, every player must have the same version.
 - An option, off by default, to look for new versions of the mod on GitHub. Nothing is downloaded. The Nexus Mods version does not have it.
 
 ### Fixed
+- The window and the `.bat` files only run Windows' own programs from Windows' folder: a file of the same name left in the mod's folder is never run.
 - Executor: during the cursed sword's stance and strike, the sword is in his right hand with the blade up, as in Nightreign. It hung from his left hand,
   blade down ([#18](https://github.com/Math0XK/NightreignPort/issues/18)).
 
