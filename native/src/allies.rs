@@ -418,31 +418,35 @@ pub static HIDE: AtomicUsize = AtomicUsize::new(0);
 pub static HUSH: AtomicUsize = AtomicUsize::new(0);
 const FINALE: f32 = 15.0;
 const FORGET: [usize; 6] = [0x14, 0x18, 0x1C, 0x20, 0x48, 0x74];      // forgetting time of NpcThinkParam, in seconds
-static VANISHED: Mutex<Option<(Instant, usize, Vec<(usize, f32)>)>> = Mutex::new(None);
+static VANISHED: Mutex<Option<Instant>> = Mutex::new(None);
+static SHORT: Mutex<Option<(Instant, usize, Vec<(usize, f32)>)>> = Mutex::new(None);      // until when, the table, what it said
 unsafe fn minds() -> Option<*mut u8> {
     let ptr = |a: *const u8, o: usize| { let p = *(a.add(o) as *const *const u8); (!p.is_null()).then_some(p) };
     let all = *(TABLES.load(Relaxed) as *const *const u8).as_ref()?; if all.is_null() { return None }
     ptr(ptr(ptr(all, 0x88 + 9 * 0x48)?, 0x80)?, 0x80).map(|p| p as *mut u8)
 }
+/// For this many seconds, enemies forget at once whoever they no longer see nor hear.
+pub unsafe fn oblivion(seconds: f32) {
+    let (Ok(mut short), Some(t)) = (SHORT.lock(), minds()) else { return }; let until = Instant::now() + std::time::Duration::from_secs_f32(seconds);
+    if let Some(s) = short.as_mut().filter(|s| s.1 == t as usize) { s.0 = s.0.max(until); return }
+    let mut list = vec![];
+    for k in 0..(t.add(10) as *const u16).read_unaligned() as usize {
+        let row = t as usize + (t.add(0x48 + 24 * k) as *const usize).read_unaligned();
+        for o in FORGET { let v = ((row + o) as *const f32).read_unaligned(); if v > 0.1 && v < 1e6 { list.push((row + o, v)); ((row + o) as *mut f32).write_unaligned(0.1) } }
+    }
+    *short = Some((until, t as usize, list));
+}
+/// Enemies have their memory back once the time is over.
+unsafe fn recall(now: bool) {
+    let Ok(mut short) = SHORT.lock() else { return }; if !short.as_ref().is_some_and(|s| now || Instant::now() > s.0) { return }
+    if let Some((_, t, list)) = short.take() { if minds().is_some_and(|m| m as usize == t) { for (a, v) in list { (a as *mut f32).write_unaligned(v) } } }
+}
 unsafe fn vanish() {
-    let (Ok(mut gone), Some(me)) = (VANISHED.lock(), player()) else { return }; let (flag, silence) = (HIDE.load(Relaxed), HUSH.load(Relaxed)); if flag == 0 { return }
+    let (Ok(mut gone), Some(me)) = (VANISHED.lock(), player()) else { return }; let (flag, silence) = (HIDE.load(Relaxed), HUSH.load(Relaxed)); recall(false); if flag == 0 { return }
     let Some(at) = place(me) else { return };
     let start = session().into_iter().chain([me]).any(|c| place(c).is_some_and(|p| apart(p, at) < 40.0) && crossing(c, 6, 1.6, 3.0, |n, _| (630000..640000).contains(&n)).is_some());
-    if start {
-        let kept = gone.take(); let mut list = kept.map_or(vec![], |g| g.2);
-        if list.is_empty() && TABLES.load(Relaxed) != 0 { if let Some(t) = minds() {
-            for k in 0..(t.add(10) as *const u16).read_unaligned() as usize {
-                let row = t as usize + (t.add(0x48 + 24 * k) as *const usize).read_unaligned();
-                for o in FORGET { let v = ((row + o) as *const f32).read_unaligned(); if v > 0.1 && v < 1e6 { list.push((row + o, v)); ((row + o) as *mut f32).write_unaligned(0.1) } }
-            }
-            *gone = Some((Instant::now(), t as usize, list));
-        } } else { let t = minds().map_or(0, |t| t as usize); *gone = Some((Instant::now(), t, list)) }
-        *(flag as *mut u8) = 1; if silence != 0 { *(silence as *mut u8) = 1 }
-    }
-    let over = gone.as_ref().is_some_and(|g| g.0.elapsed().as_secs_f32() > FINALE || vitality(me).is_some_and(|h| *h <= 0));
-    if over { if let Some((_, t, list)) = gone.take() {
-        *(flag as *mut u8) = 0; if silence != 0 { *(silence as *mut u8) = 0 } if minds().is_some_and(|now| now as usize == t) { for (a, v) in list { (a as *mut f32).write_unaligned(v) } }
-    } }
+    if start { *gone = Some(Instant::now()); oblivion(FINALE); *(flag as *mut u8) = 1; if silence != 0 { *(silence as *mut u8) = 1 } }
+    if gone.is_some_and(|g| g.elapsed().as_secs_f32() > FINALE || vitality(me).is_some_and(|h| *h <= 0)) { *gone = None; *(flag as *mut u8) = 0; if silence != 0 { *(silence as *mut u8) = 0 } recall(true) }
 }
 
 /// Size of each hero, from Wylder to the Undertaker. All the outfits are cut for the same body; Nightreign makes that body bigger or smaller (its
