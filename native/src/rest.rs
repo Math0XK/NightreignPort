@@ -54,11 +54,15 @@ pub fn seated(n: i32) -> bool { matches!(n, 67000 | 67010 | 67011 | 68010 | 6801
 static WHY: Mutex<String> = Mutex::new(String::new());
 fn note(why: String) {
     if VALUES[7].load(Relaxed) == 0 { return } let Ok(mut last) = WHY.lock() else { return }; if *last == why { return }
+    write(&format!("quick rest: {why}")); *last = why;
+}
+/// A line in the log, if it is on.
+pub fn write(line: &str) {
+    if VALUES[7].load(Relaxed) == 0 { return }
     if let Ok(d) = DIR.try_lock() { if let Some(d) = d.as_ref() {
         use std::io::Write;
-        if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(d.join("nightfarer.log")) { let _ = writeln!(f, "quick rest: {why}"); }
+        if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(d.join("nightfarer.log")) { let _ = writeln!(f, "{line}"); }
     } }
-    *last = why;
 }
 
 /// Site where the hero last rested without leaving it since, and when.

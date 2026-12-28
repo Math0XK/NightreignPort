@@ -24,11 +24,6 @@ const BOSS: u8 = 7;
 const FAR: f32 = 25.0;
 const MOST: usize = 3;
 const TOLD: i32 = 9_700_800;                                  // to 9700847, one second each (skilldata.py)
-/// Who drives a character in co-op: each computer announces a number, made of its distance and of this one, and the highest wins; the others only show
-/// what it does. A character born on two computers at the same rank is a single one to the game. An ally closer to the risen one than the
-/// Revenant used to take it over, with a copy whose hits do nothing: it struck nobody and was put back in place now and then.
-const OWNER: usize = 0x1E4;
-const HERS: i32 = 4095;                                       // what the game's own events use to impose a computer
 const LOST: f32 = 3.0;                                        // the effect is given again every second: past this, it is over
 /// Enemies that just died here, to find the one an ally raises.
 struct Body { chr: usize, name: u64, npc: i32, mind: i32, model: i32, at: Instant }
@@ -36,6 +31,12 @@ static BODIES: Mutex<Vec<Body>> = Mutex::new(vec![]);
 /// Risen ones raised by allies: their hits do nothing here.
 static SHOWN: [AtomicUsize; 16] = [const { AtomicUsize::new(0) }; 16];
 pub fn harmless(c: *mut u8) -> bool { !c.is_null() && SHOWN.iter().any(|s| s.load(Relaxed) == c as usize) }
+/// Blows of the risen ones on this computer, for the log: number, then life they were to remove.
+static BLOWS: [AtomicI32; 2] = [const { AtomicI32::new(0) }; 2];
+/// `from` strikes `victim`: counted if it is a risen one of this computer.
+pub unsafe fn strikes(from: *mut u8, lost: i32) {
+    if lost > 0 && !harmless(from) && team(from) == ALLY && is(from) { BLOWS[0].fetch_add(1, Relaxed); BLOWS[1].fetch_add(lost, Relaxed); }
+}
 /// The kind of an enemy, from 0 to 15.
 fn sort(npc: i32) -> i32 { ((npc as u32).wrapping_mul(2_654_435_761) >> 28) as i32 }
 
@@ -94,6 +95,7 @@ pub unsafe fn tick() {
         if let Step::Asked(old) = r.step {                                                              // it is born
             let Some(new) = born(old) else { return age < 3.0 }; let n = new as *mut u8; if !all.contains(&n) { return age < 3.0 }
             *n.add(0x6C) = ALLY; *n.add(0x1C6) |= 3;                                                       // its loot and runes were already given
+            rest::write(&format!("necromancy: {} rises, raised by {}, {} other players", r.npc, if r.of.is_some() { "an ally" } else { "this player" }, session().len()));
             r.chr = new; r.name = mark(n); r.since = Instant::now(); r.step = Step::Up; return true;
         }
         if !all.contains(&c) || mark(c) != r.name { return false } let Some(life) = vitality(c) else { return false };
@@ -106,11 +108,10 @@ pub unsafe fn tick() {
             }
             Step::Up => {
                 if team(c) != ALLY { *c.add(0x6C) = ALLY }
-                (c.add(OWNER) as *mut i32).write_unaligned(if r.of.is_none() { HERS } else { 0 });
                 if r.of.is_some() { *(c.add(phantom::SWITCHES) as *mut u32) |= 0x8 }                             // no hit reaches it
                 let master = r.of.map_or(player(), |o| Some(o.0 as *mut u8)).filter(|m| player() == Some(*m) || all.contains(m) || session().contains(m));
                 if let (Some(at), Some(here)) = (master.and_then(|p| place(p)), place(c)) { if allies::apart(at, here) > FAR { if let Some(b) = physics(c) { (b.add(0x70) as *mut [f32; 3]).write_unaligned([at[0], at[1] + 0.05, at[2]]); *(b.add(0x154) as *mut f32) = at[1] } } }      // it follows the Revenant
-                if *life > 0 && (!wanted || r.of.is_none() && age > STAY) { *life = 0 } if *life <= 0 { r.step = Step::Gone; r.since = Instant::now() }
+                if *life > 0 && (!wanted || r.of.is_none() && age > STAY) { *life = 0 } if *life <= 0 { rest::write(&format!("necromancy: {} leaves after {age:.0} s, blows struck on this computer so far: {} for {} life", r.npc, BLOWS[0].load(Relaxed), BLOWS[1].load(Relaxed))); r.step = Step::Gone; r.since = Instant::now() }
             }
             _ => if age > FADE { phantom::dismiss(c); return false },
         }

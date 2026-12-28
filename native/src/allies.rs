@@ -363,7 +363,7 @@ pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
     if !part.is_null() && !from.is_null() { powers::met(*(part.add(8) as *const *mut u8), from) }
     if !hit.is_null() && risen::harmless(from) { (hit.add(0x228) as *mut i32).write_unaligned(0); return }        // an ally's risen enemy: it strikes on their computer
     if part.is_null() || from.is_null() || hit.is_null() { return } let victim = *(part.add(8) as *const *mut u8);
-    let lost = (hit.add(0x228) as *const i32).read_unaligned(); if lost <= 0 { return }
+    let lost = (hit.add(0x228) as *const i32).read_unaligned(); if lost <= 0 { return } risen::strikes(from, lost);
     let mine = player() == Some(from); if (mine && !victim.is_null() && foe(victim) || player() == Some(victim) && foe(from)) && from != victim {
         if let Ok(mut f) = FOUGHT.lock() { *f = Some(Instant::now()) }
         if mine { let n = moves(from)[0].0; if n < 600_000 { DEALT.fetch_add((weight(from, n) * 9.0) as i32, Relaxed); } }          // an ultimate art does not fill the next one
