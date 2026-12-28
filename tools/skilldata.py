@@ -85,7 +85,7 @@ GROUPS = (180, 166, 167, 168, 172, 173)    # spCategory where one effect replace
 # Nightreign effects the script applies itself
 SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003, 706010, 706011, 603060, 603061, 707051, 707060, 709000, 709001, 709002,
                   709010, 709011, 709020, 709021, 709055, 709071, 709100, 709300, 705000, 705010, 705050, 708110,
-                  706110, 706120, 708010)                                           # given by the DLL (native/src/powers.rs)
+                  708200, 706110, 706120, 708010)                                           # given by the DLL (native/src/powers.rs)
 
 # States Nightreign gives to the bearer of a relic: its animations already have the attack or projectile that depends on it. Effect BASE + 650 + rank
 RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)

@@ -960,6 +960,19 @@ function NF.beast_watch()
     elseif NF.time - NF.beast_seen > 0.3 and (IsNodeActive("Idle_CMSG") == TRUE or GetVariable("LocomotionState") == 1) then play(0) end
   elseif has(BEAST) then give(BASE + 204) end
 end
+-- Scholar: a thrust with his rapier (animations a279) turns into a step back when dodging is pressed, as long as the thrust allows it (effect 708200)
+for side, list in pairs({Right = {"Light1", "Light2", "Light3", "Light4", "Light5", "Backstep"}, Both = {"Light1", "Light2", "Light3", "Light4", "Light5", "Backstep"},
+                         Left = {"Heavy1", "Heavy2", "Heavy3", "Heavy4", "Heavy5"}}) do
+  for _, n in ipairs(list) do
+    local k = "Attack" .. side .. n .. "_onUpdate"; local attack = ER[k]
+    ER[k] = function(...)
+      if NF.hero == 9 and NF.mine and env0(1108, ACTION_ARM_SP_MOVE) > 0 and has(708200) and env0(9531, 8) == 279 then
+        ExecEventAllBody("W_Attack" .. side .. "BackStepCancel"); return
+      end
+      return attack(...)
+    end
+  end
+end
 -- his Single Shot does not empty the quiver
 for _, k in ipairs({"LongBowSnipeStart_onUpdate", "LongBowSnipeCancelEarly_onUpdate"}) do
   local old = ER[k]

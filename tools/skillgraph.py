@@ -33,6 +33,7 @@ STATES = {
     "Lower_SM": ["AttackArrowBoth_Lower", "FookShotFire_Walk", "Necromance", "ElementalAbsorption_Lower", "DemonSwordStance", "PhotoShoot"],
     "Upper_SM": ["AttackArrowBoth_Upper", "FookShotFire_Walk_Upper", "Necromance_Upper", "ElementalAbsorption_Upper", "DemonSwordStance_Upper", "PhotoShoot_Upper"],
     "Attack_SM": ["AttackArrowBoth"],
+    "AttackRight_SM": ["AttackRightBackStepCancel"], "AttackBoth_SM": ["AttackBothBackStepCancel"], "AttackLeft_SM": ["AttackLeftBackStepCancel"],
     "BackStep StateMachine": ["LadyBackStep", "LadyBackStep2"],
     "NewJump StateMachine": ["Jump_FookShot", "WallJumpReady", "WallJumpStart", "WallJumpCancelEarly", "WallJumpCancelLate", "Climb_High_Start", "Climb_High_End",
                              "Climb_Middle_Start", "Climb_Middle_End", "Climb_Low_Start", "Jump_Land_To_Sprint"],

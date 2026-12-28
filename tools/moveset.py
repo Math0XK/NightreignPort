@@ -117,6 +117,7 @@ BOW, ARROW = 58, 600       # bow shot; Nightreign's shots 0..199 take numbers 60
 SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 102300: 9700544}
 
 GLOW = 8883011, 8883012, 8883013          # shine of a fully drawn bow; brought by skilldata.Port.arrows
+FEINT = 708200                             # the Scholar's thrusts may be cut short by a step back (nightfarer.lua); brought by skilldata.Port.markers
 SAFE = 2400          # state (stateInfo) the script gives the hero if the ultimate_invincibility option is on; free in both games
 
 STEPS = {100001000: 1001, 100002000: 2001, 100003000: 3001, 100003100: 3101}        # walk, run, landing and dodge
@@ -224,7 +225,7 @@ def main():
 
     params = reg.read(game / "regulation.bin", "er")[2]
     rows = lambda k: reg.Param(next(f[2] for f in params if leaf(f[1]) == k + ".param")).rows
-    effects = set(rows("SpEffectParam")) | set(GLOW)
+    effects = set(rows("SpEffectParam")) | set(GLOW) | {FEINT}
 
     # events
     head, files = er["c0000.anibnd"]
