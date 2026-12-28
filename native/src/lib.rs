@@ -267,17 +267,23 @@ unsafe fn residue(take: bool) -> i32 {
     element
 }
 
-/// Communion: what one linked enemy loses, the others lose too. Returns the total lost. `floor`: health they are left with at least (in
+/// Communion: the other linked enemies lose a fifth of what one of them loses, as in Nightreign. Returns the total lost. `floor`: health they are left with at least (in
 /// co-op, only the host's game decides on a death).
 const LINKED: i32 = 708160;
+const SHARE: f32 = 0.2;
 static BOUND: Mutex<Option<HashMap<usize, i32>>> = Mutex::new(None);
 unsafe fn share(floor: i32) -> i32 {
     let Ok(mut bound) = BOUND.lock() else { return 0 }; let before = bound.take().unwrap_or_default(); let mut now = HashMap::new();
     let mut linked = vec![];
     for c in crowd() { if worn(c, |id| id == LINKED).is_some() { if let Some(h) = vitality(c) { let was = *before.get(&(c as usize)).unwrap_or(&*h); linked.push((c, h, (was - *h).max(0))) } } }
     let total: i32 = linked.iter().map(|l| l.2).sum();
-    for (c, h, own) in linked { let hp = *h; if hp > floor && total > own { *h = (hp - (total - own)).max(floor) } now.insert(c as usize, *h); }
+    for (c, h, own) in linked { let hp = *h; if hp > floor && total > own { *h = (hp - ((total - own) as f32 * SHARE).round().max(1.0) as i32).max(floor) } now.insert(c as usize, *h); }
     *bound = Some(now); total
+}
+
+/// Linked enemies, for the screen: (who, middle of the torso).
+unsafe fn bonds() -> Vec<(usize, [f32; 3])> {
+    crowd().into_iter().filter(|c| allies::foe(*c) && vitality(*c).is_some_and(|h| *h > 0) && worn(*c, |id| id == LINKED).is_some()).filter_map(|c| Some((c as usize, chest(c)?))).collect()
 }
 
 /// Marking: a mark records what its bearer loses, wherever the hits come from. At a tenth of its health it breaks: damage, and

@@ -26,6 +26,8 @@ const BRANDS: usize = 4;
 const DIALS: usize = 8;
 /// Gauges of downed allies ("Ally_0" and following).
 const ALLIES: usize = 4;
+/// Communion's symbols on the linked enemies ("Bond_0" and following).
+const BONDS: usize = 8;
 /// One dial: whose, since when, since when it is leaving, filled since, captured since, size (0 near to 2 far), last thing known.
 #[derive(Clone, Copy)]
 struct Dial { who: usize, born: Instant, left: Option<Instant>, full: Option<Instant>, caught: Option<Instant>, size: usize, last: powers::Seen }
@@ -182,6 +184,16 @@ impl Pen<'_> {
             let charge = format!("{item}/Charge"); self.visible(&charge, d.full.is_some()); if let Some(t) = d.full { self.frame(&charge, (2 + step(t)).min(20)) }
         }
     }
+    /// Communion: Nightreign shows this icon under the health bar of a linked enemy, which Elden Ring never does. Here it stands at the enemy's chest, where
+    /// the lock-on looks: Nightreign's orb hides in the body of a large one, or floats out of sight at its head.
+    unsafe fn bonds(&mut self, shown: bool) {
+        let mut seen: Vec<_> = if shown { bonds().into_iter().filter_map(|b| project(b.1)).collect() } else { vec![] };
+        seen.sort_by(|a, b| (a.0 - 960.0).abs().total_cmp(&(b.0 - 960.0).abs())); seen.truncate(BONDS);
+        for k in 0..BONDS {
+            let own = format!("NF/Bond_{k}");
+            match seen.get(k) { Some((x, y)) => { self.place(&own, (x - 24.0, y - 24.0)); self.visible(&own, true) } None => { self.memory.values.remove(&format!("v{own}")); self.visible(&own, false) } }
+        }
+    }
     /// Gauge of a downed hero: one sector per fall, three hits to empty it, and a ring that shrinks with the time left (`left`, thousandths).
     /// Its parts are told their state every time: shown again, their content is created anew, and left alone it plays all its frames in a loop.
     unsafe fn rescue(&mut self, own: &str, falls: i32, need: i32, left: i32) {
@@ -234,7 +246,7 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
     let ready = get(1) >= 1000; let flash = hero != 0 && ready && !m.ready && !m.values.is_empty(); m.ready = ready;
     if flash { m.flash = Some(Instant::now()) }
     let mut p = Pen { screen, memory: m };
-    p.brands(hero != 0); p.dials(hero == 9); p.allies(hero != 0);
+    p.brands(hero != 0); p.dials(hero == 9); p.allies(hero != 0); p.bonds(hero != 0);
     // ultimate art
     p.visible("NF/Ult", hero != 0); p.visible("NF/Skill", hero != 0 && hero != 7); p.visible("NF/Mix", hero == 7);
     p.visible("PlayerHUD/ItemPanel", hero != 6 || get(12) == 0);                            // lyre in hand: the spirits' names take the place of the items
