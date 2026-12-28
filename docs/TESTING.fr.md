@@ -10,7 +10,7 @@ le ZIP fabriqué par `3-report.bat`.
 
 ## A. Installation (chaque testeur, 15 minutes environ)
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
-- [ ] A2. `1-install.bat` ouvre sa fenêtre ; « Fabriquer le mod » finit sur « Prêt à jouer ». *(vu)*
+- [ ] A2. `NightreignPort.exe` ouvre sa fenêtre ; « Fabriquer le mod » finit sur « Prêt à jouer ». Changer un réglage : le jeu le suit au lancement suivant.
 - [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
 - [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.3 by Math0XK ».
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.

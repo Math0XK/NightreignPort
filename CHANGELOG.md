@@ -6,8 +6,9 @@ In co-op, every player must have the same version.
 Every player needs this version, and the installer must be run again.
 
 ### Added
-- `1-install.bat` opens a window, in English or French, that checks what is missing, builds the mod and starts it. Games are still found through Steam; one that is
+- `NightreignPort.exe`: a window, in English or French, that checks what is missing, builds the mod and starts it. Games are still found through Steam; one that is
   not in its libraries can be given by hand.
+- Its "Settings" page changes every option of the mod, with an explanation for each. `nightfarer.ini` still works by hand.
 - An option, off by default, to look for new versions of the mod on GitHub. Nothing is downloaded. The Nexus Mods version does not have it.
 
 ### Fixed

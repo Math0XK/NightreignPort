@@ -6,7 +6,7 @@ param([switch]$CheckOnly, [switch]$Solo, [string]$Save, [string]$GameDir)
 . (Join-Path $PSScriptRoot 'tools\common.ps1')
 $choices = Get-Choices
 $byHand = [bool]$GameDir      # a game Steam's libraries do not list: me3 must be told where it is
-if (-not $GameDir) {          # Steam's libraries first, else the folder chosen in 1-install.bat
+if (-not $GameDir) {          # Steam's libraries first, else the folder chosen in the window
     $found = Find-Game 'er' $choices.er
     if ($found) { $GameDir = $found.path; $byHand = -not $found.steam } else { $GameDir = 'game-not-found' }
 }
@@ -52,7 +52,7 @@ else {
 }
 
 # --- game and EAC
-Write-Check (Test-Path (Join-Path $GameDir 'eldenring.exe')) 'eldenring.exe found' 'Run 1-install.bat to choose its folder, or give it with -GameDir'
+Write-Check (Test-Path (Join-Path $GameDir 'eldenring.exe')) 'eldenring.exe found' 'Run NightreignPort.exe to choose its folder, or give it with -GameDir'
 $running = Get-Process eldenring, nightreign, start_protected_game, EasyAntiCheat* -ErrorAction SilentlyContinue
 Write-Check (-not $running) 'No game or EAC running' "Close: $(($running.Name | Select-Object -Unique) -join ', ')"
 if (Test-Path (Join-Path $GameDir 'dinput8.dll')) { Write-Warn 'dinput8.dll in the game folder: another mod loader is active' }
@@ -77,7 +77,7 @@ if ((Test-Path $seal) -and (Test-Path $exe)) {
     elseif ($changed) { Write-Warn "Elden Ring is at version $game, but this mod is made for ${made}: update the game in Steam" }
 }
 
-# --- a newer version of the mod: only if the player turned this on in 1-install.bat
+# --- a newer version of the mod: only if the player turned this on in the window
 $search = Join-Path $root 'tools\setup\updates.ps1'
 if ($choices.updates -and (Test-Path $search)) {
     $new = & $search -Seconds 4 | ConvertFrom-Json

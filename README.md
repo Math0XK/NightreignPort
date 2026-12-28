@@ -53,12 +53,15 @@ What you need, on Windows:
 | Free space | 20 GB on the drive that holds the mod |
 
 1. Extract the mod in a folder of its own, **outside the game folders**.
-2. Double-click `1-install.bat`. A window opens, in English or French like your Windows (you can change it at the top right), and guides you to the end:
+2. Double-click `NightreignPort.exe`. A window opens, in English or French like your Windows (you can change it at the top right), and guides you to the end:
    - **Get ready**: it finds both games through Steam and shows what is missing, with a button for each thing: the program's website, the Python add-ons,
      Seamless Co-op and its password. It installs none of these programs by itself.
    - **Build the mod**: it took 14 minutes on the author's computer. The game folders are only read. At the end, the result is compared with the one
      other players get: in co-op, everyone must have exactly the same files.
+   - **Settings**: all the mod's options, each explained when you point at it.
    - **Play**: in co-op or solo.
+   Windows may show "Windows protected your PC" the first time, because the program carries no paid signature: *More info*, then *Run anyway*. Its whole source is
+   in [`tools/setup/Program.cs`](tools/setup/Program.cs). If you would rather not run it, `python tools/install.py` and `2-play.bat` do the same work.
 3. The next times, use the same window, or double-click `2-play.bat` to start the game directly.
 
 **A game that is not in your Steam libraries** (moved, or on another drive): the window asks for its folder and remembers it. You still need your own copy of both games.
@@ -105,7 +108,7 @@ comes from your Steam library; if it is not there, the Elden Ring logo is left a
   `fall_damage = yes`, falls hurt and kill as in Elden Ring.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
 
-Each of these can be changed in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
+Each of these can be changed in the "Settings" page of `NightreignPort.exe`, or by hand in `natives/Nightfarer/nightfarer.ini`: `fall_damage`, `climbing`, `sprint`, `revive`, `unlimited_spirits`,
 `infinite_arrows`, `gauges`, `ultimate_invincibility`, `relics`, `grail_relic_slots`, `armor_scaling`, `carried_spells`,
 `quick_rest`, `nightreign_boss_scaling`, `skill_key`, `ultimate_key` and `log`. In co-op, every player must have the same file.
 Two more are up to each player: `nightreign_title_music = no` brings back Elden Ring's title screen, without Nightreign's music and blue smoke,
@@ -214,7 +217,7 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 |---|---|
 | "Python was not found", or `python` opens the Microsoft Store | Install Python from python.org with "Add Python to PATH" ticked, then open a new window |
 | "A Python module is missing" | Run the command shown on screen, or use the "Install…" button of the window |
-| The window of `1-install.bat` does not open | Run `python tools/install.py` in the mod's folder: it does the same work, as text |
+| `NightreignPort.exe` does not open, or your antivirus removed it | Run `python tools/install.py` in the mod's folder: it does the same work, as text |
 | "is at version ...; this mod is made for ..." | Update the game in Steam. If it is up to date, wait for a new version of the mod: it is tied to the game's version |
 | "file(s) differ from those of the other players" | Check that both games are unmodified (Steam: *Verify integrity of game files*), then install again |
 | The game closes at startup | Start it with `2-play.bat`, not from Steam nor with the `.me3` file |
@@ -233,10 +236,10 @@ Never share `ersc_settings.ini`: it contains your co-op password.
 ## Updating and uninstalling
 - **New versions**: they come out on [GitHub](https://github.com/Math0XK/NightreignPort/releases). `2-play.bat` warns you when Steam updated Elden Ring and the mod
   is not made for that version yet.
-- **Looking for new versions** (off by default): turn it on in the "Play" page of the window. The window and `2-play.bat` then ask GitHub for the list of versions, and
+- **Looking for new versions** (off by default): turn it on in the "Settings" page of the window. The window and `2-play.bat` then ask GitHub for the list of versions, and
   tell you if yours is old. Nothing about you is sent, and nothing is downloaded or installed. With the option off, the mod never goes online.
   The Nexus Mods version does not have this option at all.
-- **Update**: close the game, extract the new version over the old one, then run `1-install.bat` again. In co-op, everyone updates together.
+- **Update**: close the game, extract the new version over the old one, then open `NightreignPort.exe` and build the mod again. In co-op, everyone updates together.
   `nightfarer.ini` goes back to its default settings; `natives/SeamlessCoop` is kept.
 - **Uninstall**: delete the mod's folder. The game folders were never changed. Your saves stay in `%APPDATA%\EldenRing`; do not load a
   character made with this mod without it.
