@@ -89,7 +89,7 @@ SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003
 
 # States Nightreign gives to the bearer of a relic: its animations already have the attack or projectile that depends on it. Effect BASE + 650 + rank
 RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)
-RELIC_EFFECTS = (7034702, 7032704, 7031302, 7090306, 7032903, 7034102, 7500601, 7500602, 7500603, 7500604, 7034502, 7011701, 7500702, 7034402, 7034403,
+RELIC_EFFECTS = (7020000, 7034702, 7032704, 7031302, 7090306, 7032903, 7034102, 7500601, 7500602, 7500603, 7500604, 7034502, 7011701, 7500702, 7034402, 7034403,
                  7500801, 7036901, 7036801, 7220001, 7220002, 6840100, 8760200, 8761100, 6851200)
 GHOST, AGAIN = 1000, 1001                                                     # row of PhantomParam, after all the others (unsorted table)
 # NpcParam: health, move series, and what describes the body (size, visible pieces, toughness, item carried)
@@ -492,7 +492,10 @@ class Port:
         for i in RELIC_EFFECTS:
             assert self.effect(i), i; r = rows[i]; r[696:700] = bytes(4); r[364] |= 4              # Nightreign reserves them for those carrying a state; here the script chooses
             if struct.unpack_from("<H", r, 342)[0] > 2000: r[342:344] = bytes(2)
-        self.mark(670, 20.0, source=rows[3161])                                                    # fire weapon: Elden Ring's grease
+        # Slate Whetstone: the attack that follows the claw shot sets the weapon on fire, for 20 s. Nightreign adds 20 points, where its fire grease gives 35;
+        # Elden Ring's grease gives 110, hence 63 here.
+        for i in (7020001, 7020003): assert self.effect(i), i
+        for i in (7020002, 7020004): assert struct.unpack_from("<i", rows[i], 96)[0] == 20, i; struct.pack_into("<i", rows[i], 96, 63)
         self.mark(671, source=rows[350300], i0=-1, i780=BASE + 361)                                # an enemy killed
         self.mark(672, 0.0, i236=500)                                                              # Scholar: runes per specimen
         self.mark(673, f16=0.94); self.mark(674, **{f"f{o}": 1.05 for o in bodies})                # Nightreign penalties whose number Elden Ring uses
