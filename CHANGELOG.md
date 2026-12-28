@@ -17,6 +17,7 @@ In co-op, every player must have the same version.
 - Every character: the ultimate gauge fills as in Nightreign, by blow and no longer by damage: 1000 points, and 9 to 22 per blow depending on the weapon, more with
   heavy attacks. It fills by itself in combat only, by a point a second, and a kill gives nothing. It takes about three times longer than before.
 - Executor: each parry with the cursed sword fills the ultimate gauge by 5 %, instead of 2 %.
+- Scholar: allies in Analyse's lens no longer slow the dials down, and a dial fills twice as fast while its bearer is attacking, as in Nightreign.
 - Undertaker: the ultimate art offered by an ally's lasts 3 seconds, instead of 4.
 - No ring around the near-death gauge during a boss fight, since there is no time limit then.
 

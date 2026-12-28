@@ -99,11 +99,13 @@ struct Dial { full: f32, lit: Instant, far: f32 }
 /// `kinds`: the kinds of enemies already analyzed. Each makes every dial start one hundredth higher, up to half.
 struct Study { seen: Instant, at: (i32, f32), dials: HashMap<usize, Dial>, kinds: Vec<i32>, fired: Option<Instant> }
 static STUDY: Mutex<Option<HashMap<usize, Study>>> = Mutex::new(None);
-/// Part of a dial filled per second at this distance, among `seen` characters: twice as fast for one or two.
-fn pace(far: f32, seen: usize) -> f32 {
+/// Part of a dial filled per second at this distance: twice as fast with one or two enemies in the lens (allies do not count), and twice again while
+/// its bearer is open to a counter-hit, in the middle of an attack.
+fn pace(far: f32, enemies: usize, open: bool) -> f32 {
     let near = if far < 12.0 { 4.0 - far / 4.0 } else if far < 20.0 { 1.0 } else { (1.0 - (far - 20.0) * 0.04).max(0.2) };
-    near * if seen < 3 { 0.2 } else { 0.1 }
+    near * if (1..3).contains(&enemies) { 0.2 } else { 0.1 } * if open { 2.0 } else { 1.0 }
 }
+const COUNTER: [i32; 2] = [31, 45];                           // effects of state 110, given by the attacks themselves
 const FADING: f32 = 0.08;                                     // part of a dial lost per second out of the lens, view open or not
 const BLINK: f32 = 0.25;                                      // a target hidden for less than this has not left the lens
 const HOLD: f32 = 0.6;                                        // a dial stays on screen, and counts, this long after its bearer left the lens
@@ -143,9 +145,9 @@ unsafe fn study(me: *mut u8, dt: f32) {
             if open { for &c in crowd.iter().filter(|c| **c != hero && (foe(**c) || heroes.contains(c))) {
                 if let Some(far) = sees(hero, c, hero == me) { let d = s.dials.entry(c as usize).or_insert(Dial { full: floor, lit: now, far }); (d.lit, d.far) = (now, far) }
             } }
-            let seen = s.dials.values().filter(|d| since(d.lit) < BLINK).count();
-            for d in s.dials.values_mut() {
-                let lit = open && since(d.lit) < BLINK; d.full = (d.full + dt * if lit { pace(d.far, seen) } else { -FADING }).clamp(floor, 1.0);
+            let enemies = s.dials.iter().filter(|(c, d)| since(d.lit) < BLINK && foe(**c as *mut u8)).count();
+            for (c, d) in s.dials.iter_mut() {
+                let lit = open && since(d.lit) < BLINK; d.full = (d.full + dt * if lit { pace(d.far, enemies, worn(*c as *mut u8, |e| COUNTER.contains(&e)).is_some()) } else { -FADING }).clamp(floor, 1.0);
             }
             s.dials.retain(|_, d| d.full > floor || since(d.lit) < HOLD);
         }
