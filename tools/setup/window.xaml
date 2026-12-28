@@ -146,12 +146,12 @@
         </StackPanel>
         <TextBlock x:Name="Foot" DockPanel.Dock="Bottom" Style="{StaticResource Sub}" FontSize="13" LineHeight="19"/>
         <TextBlock x:Name="Version" DockPanel.Dock="Bottom" Style="{StaticResource Sub}" FontSize="13" Margin="0,0,0,2"/>
-        <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,18">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,-14,14" Padding="0,0,14,0"><StackPanel VerticalAlignment="Bottom">
           <Border x:Name="UpdatesRow" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12">
             <CheckBox x:Name="Updates" Style="{StaticResource Switch}"><StackPanel><TextBlock x:Name="UpdatesName" FontWeight="SemiBold"/><TextBlock x:Name="UpdatesNote" Foreground="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap"/></StackPanel></CheckBox></Border>
           <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1" Padding="0,12"><WrapPanel>
             <Button x:Name="LookNow" Margin="0,0,10,0"/><Button x:Name="Settings" Margin="0,0,10,0"/><Button x:Name="Report"/></WrapPanel></Border>
-        </StackPanel>
+        </StackPanel></ScrollViewer>
       </DockPanel>
     </Grid>
   </Grid></Border>
