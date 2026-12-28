@@ -53,17 +53,21 @@ What you need, on Windows:
 | Free space | 20 GB on the drive that holds the mod |
 
 1. Extract the mod in a folder of its own, **outside the game folders**.
-2. To play in co-op, copy the `SeamlessCoop` folder into `natives/` and set `cooppassword` in its `ersc_settings.ini`.
-3. Run `python -m pip install cryptography pillow numpy` in a terminal, once.
-4. Double-click `1-install.bat`. It finds both games through Steam and never changes them. It took 14 minutes on the author's computer. At the
-   end, the result is compared with the one other players get: in co-op, everyone must have exactly the same files.
-5. Play: double-click `2-play.bat`.
+2. Double-click `1-install.bat`. A window opens, in English or French like your Windows (you can change it at the top right), and guides you to the end:
+   - **Get ready**: it finds both games through Steam and shows what is missing, with a button for each thing: the program's website, the Python add-ons,
+     Seamless Co-op and its password. It installs none of these programs by itself.
+   - **Build the mod**: it took 14 minutes on the author's computer. The game folders are only read. At the end, the result is compared with the one
+     other players get: in co-op, everyone must have exactly the same files.
+   - **Play**: in co-op or solo.
+3. The next times, use the same window, or double-click `2-play.bat` to start the game directly.
+
+**A game that is not in your Steam libraries** (moved, or on another drive): the window asks for its folder and remembers it. You still need your own copy of both games.
 
 **Without Seamless Co-op**, `2-play.bat` starts the mod solo by itself. If it is installed, `.\launch.ps1 -Solo` does the same. Solo characters are kept in
 `NightreignPort.sl2`, and co-op ones in Seamless Co-op's own save (`.co2`): neither sees the other's, and the save of the
 unmodified game (`ER0000.sl2`) is never used.
 
-If a game is not found, give its folder: `python tools/install.py --er "<Game folder>" --nr "<Game folder>"`.
+Without the window: `python -m pip install cryptography pillow numpy` once, then `python tools/install.py`, with `--er "<Game folder>" --nr "<Game folder>"` if a game is not found.
 `.\launch.ps1 -CheckOnly` checks everything without starting the game.
 
 Always start the game with `2-play.bat` or `launch.ps1`, not by double-clicking the `.me3` file: the script adds `--no-boot-boost`, without
@@ -209,7 +213,8 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 | What you see | What to do |
 |---|---|
 | "Python was not found", or `python` opens the Microsoft Store | Install Python from python.org with "Add Python to PATH" ticked, then open a new window |
-| "A Python module is missing" | Run the command shown on screen |
+| "A Python module is missing" | Run the command shown on screen, or use the "Install…" button of the window |
+| The window of `1-install.bat` does not open | Run `python tools/install.py` in the mod's folder: it does the same work, as text |
 | "is at version ...; this mod is made for ..." | Update the game in Steam. If it is up to date, wait for a new version of the mod: it is tied to the game's version |
 | "file(s) differ from those of the other players" | Check that both games are unmodified (Steam: *Verify integrity of game files*), then install again |
 | The game closes at startup | Start it with `2-play.bat`, not from Steam nor with the `.me3` file |
@@ -227,7 +232,10 @@ Never share `ersc_settings.ini`: it contains your co-op password.
 
 ## Updating and uninstalling
 - **New versions**: they come out on [GitHub](https://github.com/Math0XK/NightreignPort/releases). `2-play.bat` warns you when Steam updated Elden Ring and the mod
-  is not made for that version yet. It never goes online.
+  is not made for that version yet.
+- **Looking for new versions** (off by default): turn it on in the "Play" page of the window. The window and `2-play.bat` then ask GitHub for the list of versions, and
+  tell you if yours is old. Nothing about you is sent, and nothing is downloaded or installed. With the option off, the mod never goes online.
+  The Nexus Mods version does not have this option at all.
 - **Update**: close the game, extract the new version over the old one, then run `1-install.bat` again. In co-op, everyone updates together.
   `nightfarer.ini` goes back to its default settings; `natives/SeamlessCoop` is kept.
 - **Uninstall**: delete the mod's folder. The game folders were never changed. Your saves stay in `%APPDATA%\EldenRing`; do not load a

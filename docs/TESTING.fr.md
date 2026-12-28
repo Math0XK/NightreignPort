@@ -10,12 +10,15 @@ le ZIP fabriqué par `3-report.bat`.
 
 ## A. Installation (chaque testeur, 15 minutes environ)
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
-- [ ] A2. `1-install.bat` finit par « All 136 files are identical to those of the other players ». *(vu)*
+- [ ] A2. `1-install.bat` ouvre sa fenêtre ; « Fabriquer le mod » finit sur « Prêt à jouer ». *(vu)*
 - [ ] A3. `2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
 - [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.3.3 by Math0XK ».
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
 - [ ] A6. Sans le dossier `SeamlessCoop`, `2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
   *(vu : chargement, déplacement, une compétence, sauvegarde à part)*
+- [ ] A7. Un jeu absent des bibliothèques Steam : « Choisir le dossier » accepte son dossier, en refuse un autre, et le jeu démarre de là.
+- [ ] A8. La recherche des nouvelles versions est d'abord désactivée. Activée, elle répond ; sans internet, elle le dit et le jeu démarre quand même.
+  Le ZIP de Nexus Mods ne la montre pas. *(vu)*
 
 ## B. Chaque personnage, en solo (5 minutes chacun)
 Refaire ces sept contrôles pour Rôdeur, Gardien, Œil perçant, Duchesse, Forban, Revenante, Anachorète, Exécuteur, Érudit et Fossoyeuse.

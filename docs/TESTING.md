@@ -10,12 +10,15 @@ Tick what works; for anything else, note the character, what you did, what you s
 
 ## A. Installation (each tester, about 15 minutes)
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
-- [ ] A2. `1-install.bat` ends with "All 136 files are identical to those of the other players". *(checked)*
+- [ ] A2. `1-install.bat` opens its window; "Build the mod" ends on "Ready to play". *(checked)*
 - [ ] A3. `2-play.bat` shows only `[OK]` lines, then the game starts.
 - [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.3 by Math0XK".
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
+- [ ] A7. A game missing from the Steam libraries: "Choose the folder" accepts its folder, refuses another one, and the game starts from there.
+- [ ] A8. The search for new versions is off at first. Turned on, it answers; without internet, it says so and the game still starts.
+  The Nexus Mods ZIP does not show it. *(checked)*
 
 ## B. Each character, solo (5 minutes each)
 Do these seven checks for Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, Recluse, Executor, Scholar and Undertaker.
