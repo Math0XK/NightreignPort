@@ -23,6 +23,8 @@ In co-op, every player must have the same version.
 - Enemies turn away from a downed hero, towards those still standing: they no longer see nor hear them, and forget them within seconds.
 
 ### Fixed
+- Revenant: when one of her spirits revives someone, the near-death gauge goes down when its weapon lands, 0.5 to 4.7 seconds into the attack
+  depending on the spirit, and no longer always after half a second.
 - Falling into a deadly pit that has a floor kills the hero, instead of leaving them stuck there with a frozen camera. A few catacombs, whose maps
   are made differently, are not covered.
 - Merchants sell one Grail of the Nightfarers and one of each relic per player. What the hero owns, carried or in the chest, leaves the stalls
