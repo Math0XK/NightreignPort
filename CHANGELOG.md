@@ -28,8 +28,6 @@ In co-op, every player must have the same version.
 - Scholar: Communion has Nightreign's own shares. Linked enemies lose 20 % of the damage dealt to the others, and no longer all of it, and half of the stance
   damage. Each linked hero recovers 30 % of the damage, whoever hits, instead of a fixed amount for the one who does.
 - Scholar: the symbol of Communion shows on large enemies too.
-- Revenant: in co-op, the enemies raised by Necromancy no longer stand idle nor jump from place to place. The computer of an ally closer to them
-  could take them over, with its harmless copy; the Revenant's now always drives them. **Still to be confirmed in a real co-op session.**
 - Revenant: her claws reach as far as in Nightreign (1.5 m from the hand instead of 0.9 m, to which the thickness of the blow adds 0.4 m).
 - Revenant: Sebastian no longer jumps to a downed hero. He stays where he was called, and only revives those within his reach.
 - Wylder, Slate Whetstone: a light attack right after Claw Shot is now Nightreign's special attack, on the ground and in the air, and that attack sets the greatsword

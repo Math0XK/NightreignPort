@@ -201,8 +201,8 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 - Un ennemi est trop gros pour le grappin au-delà de 2,65 m de haut ou 1,5 m de large, et tous les boss le sont.
 - En coop, Répétition n'a pas de fantôme (ses dégâts sont les mêmes). Même seul, les humains (les ennemis qui portent des tenues) n'en ont pas, et
   il y en a au plus trois pour une même sorte d'ennemi.
-- La Nécromancie ne relève ni les boss ni les humains, et trois ennemis au plus à la fois. En coop, l'ordinateur de la Revenante
-  dirige l'ennemi relevé, et lui seul inflige des dégâts.
+- La Nécromancie ne relève ni les boss ni les humains, et trois ennemis au plus à la fois. En coop, chaque ordinateur déplace lui-même l'ennemi relevé :
+  les joueurs peuvent ne pas le voir tout à fait au même endroit, et seul celui de l'ordinateur de la Revenante inflige des dégâts.
 - La marque d'Œil perçant se brise quand l'ennemi a perdu un dixième de sa vie, et lui en retire 6 % de plus : ces valeurs sont choisies,
   celles de Nightreign n'ont pas été trouvées dans ses données.
 - Quelques effets visuels demandent des shaders absents d'Elden Ring (s82040, s82045, s83220, s83250, s84150) et peuvent manquer.
