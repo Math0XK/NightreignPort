@@ -18,7 +18,7 @@ foreach ($g in 'er', 'nr') {
     $out[$g] = $r
 }
 
-# Python: the same search as 1-install.bat
+# Python: the same search as scripts\1-install.bat
 $py = [ordered]@{ state = 'missing'; exe = ''; version = ''; modules = @() }
 $ask = "import sys,importlib.util as u;print(sys.executable);print('.'.join(map(str,sys.version_info[:3])));print(' '.join(p for m,p in (('cryptography','cryptography'),('PIL','pillow'),('numpy','numpy')) if not u.find_spec(m)))"
 foreach ($try in @('py', '-3'), @('python')) {

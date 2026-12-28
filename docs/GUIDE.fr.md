@@ -289,7 +289,7 @@ cocktail. L'ordre ne compte pas, et « magie + feu » vaut aussi bien pour deux 
 - Les autres armes, les boss, les cartes et les expéditions de Nightreign.
 
 ## Options à connaître
-Elles se règlent dans la page « Réglages » de `NightreignPort.exe`, ou à la main dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le jeu. En coop, tout le monde doit avoir les mêmes réglages.
+Elles se règlent dans la page « Réglages » de `NightreignPort.bat`, ou à la main dans `natives/Nightfarer/nightfarer.ini`, avant de lancer le jeu. En coop, tout le monde doit avoir les mêmes réglages.
 
 | Réglage | Effet |
 |---|---|

@@ -285,7 +285,7 @@ matter, and "magic + fire" covers two magic and one fire as well as the reverse.
 - Nightreign's other weapons, bosses, maps and expeditions.
 
 ## Settings worth knowing
-Change them in the "Settings" page of `NightreignPort.exe`, or by hand in `natives/Nightfarer/nightfarer.ini`, before starting the game. In co-op, everyone needs the same settings.
+Change them in the "Settings" page of `NightreignPort.bat`, or by hand in `natives/Nightfarer/nightfarer.ini`, before starting the game. In co-op, everyone needs the same settings.
 
 | Setting | Effect |
 |---|---|
