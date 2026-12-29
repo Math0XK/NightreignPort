@@ -11,7 +11,7 @@ import fxr
 import outfits
 import regulation as reg
 from convert import SFX_MODELS, read_bnd, write_bnd
-from moveset import GLOW, SAFE, SHARED
+from moveset import BLADE, GLOW, SAFE, SHARED
 
 leaf = lambda p: p.replace("\\", "/").rsplit("/", 1)[-1]
 judge = lambda j: j + 2000 if 6000 <= j < 8000 else j           # number seen by the animations
@@ -42,6 +42,9 @@ FORCE = {1: (80, 65, 410), 2: (78, 150, 110), 3: (45, 70, 280), 4: (55, 70, 70),
          6: (66, 40, 70), 7: (25, 25, 15), 8: (62, 61, 61), 9: (66, 65, 65), 10: (68, 65, 315)}
 # Nightreign's arrows add nothing to the bow's strength. Elden Ring's do: BOW is the average strength of a bow over the game.
 BOW = 130
+
+# Cursed sword revealed: its flames follow the blade. {visual: fields that hold a point of the hero's weapon}
+BLADE_VFX = {503700: (38,), 503705: range(60, 124, 8)}
 
 def limb(hero, code):
     """Elden Ring attachment point for a skill object's Nightreign one."""
@@ -137,6 +140,7 @@ class Port:
         if i <= 0 or i not in self.nr["SpEffectVfxParam"].rows or not self._new("SpEffectVfxParam", i, i): return
         rows = self.er["SpEffectVfxParam"].rows; r = rows[i] = bytearray(self.nr["SpEffectVfxParam"].rows[i]); r[150:156] = rows[0][150:156]
         for o in range(0, 24, 4): self.effect_file(get(r, o))
+        for o in BLADE_VFX.get(i, ()): struct.pack_into("<h", r, o, limb(8, struct.unpack_from("<h", r, o)[0]))
 
     def bullet(self, i):
         if i <= 0 or not self._new("Bullet", i, i): return
@@ -157,7 +161,7 @@ class Port:
         r[8:12], r[14] = like[8:12], like[14]                                        # sound bank and kind specific to Nightreign
         return True
 
-    def attack(self, i):
+    def attack(self, i, hero=None):
         new = atk_id(i)
         if i not in self.nr["AtkParam_Pc"].rows: self.lost.add(("AtkParam_Pc", i)); return 0
         if self._new("AtkParam_Pc", i, new):
@@ -166,7 +170,7 @@ class Port:
             r[79] = model[79]; r[129] &= 0x7F; r[394] &= 0xEF; r[438:446] = model[438:446]; r[454:456] = model[454:456]
             if 600000000 <= i < 800000000 and r[78] in (122, 123) and get(r, 62) | get(r, 66):
                 own, *arms = FORCE[owner(i)]; scale(r, arms[r[78] - 122] / own)
-            struct.pack_into("<8h", r, 44, *(limb(owner(i), v) for v in struct.unpack_from("<8h", r, 44)))
+            struct.pack_into("<8h", r, 44, *(limb(hero or owner(i), v) for v in struct.unpack_from("<8h", r, 44)))
             for o in ATK_TO_EFFECT:
                 if get(r, o) > 0 and not self.effect(get(r, o)): struct.pack_into("<i", r, o, -1)
             for o in ATK_TO_BULLET: self.bullet(get(r, o))
@@ -182,6 +186,16 @@ class Port:
             elif r[9] == 1: self.bullet(ref)
             else: self.effect(ref)
         return judge(j)
+
+    def blade(self):
+        """Strikes of the Executor with his cursed sword drawn. Nightreign takes them from a hidden weapon (hits of family 960); here the animations
+        ask for the same ones under other numbers (moveset.convert_tae), and they follow the blade, piece of the held weapon."""
+        rows, n = self.er["BehaviorParam_PC"].rows, 0
+        for r in self.nr["BehaviorParam_PC"].rows.values():
+            if get(r, 0) != 960 or not 200 <= get(r, 4) < 400: continue
+            j = BLADE + get(r, 4); assert r[9] == 0 and row_of(j) not in rows; n += 1
+            new = rows[row_of(j)] = bytearray(r); struct.pack_into("<2i", new, 0, 0, j % 1000); struct.pack_into("<i", new, 12, self.attack(get(r, 12), 8))
+        self.added["BehaviorParam_PC"] += n; assert n == 21, n
 
     def assault(self, variant, j):
         """Attack of a creature only Nightreign knows: Sebastian's laser. False if it does not exist there either."""

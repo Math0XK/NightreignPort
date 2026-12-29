@@ -134,6 +134,7 @@ SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 10
 
 GLOW = 8883011, 8883012, 8883013          # shine of a fully drawn bow; brought by skilldata.Port.arrows
 FEINT = 708200                             # the Scholar's thrusts may be cut short by a step back (nightfarer.lua); brought by skilldata.Port.markers
+DRAWN, BLADE = 609, 8200    # state of the Executor whose cursed sword is out of its sheath; its strikes: number of the katana's + 8200
 SAFE = 2400          # state (stateInfo) the script gives the hero if the ultimate_invincibility option is on; free in both games
 
 STEPS = {100001000: 1001, 100002000: 2001, 100003000: 3001, 100003100: 3101}        # walk, run, landing and dodge
@@ -161,7 +162,10 @@ def convert_tae(raw, version, kinds, effects, port=None):
         for at, kind, p in t.events(anim):
             if kind not in kinds: gone.add(at)
             # weapon the attack comes from: 3 and 4 ("hero's weapon") only exist in Nightreign, the hit would be bare-handed
-            elif kind in SOURCE and t.d[p + SOURCE[kind]] in (3, 4): t.d[p + SOURCE[kind]] = 0
+            elif kind in SOURCE and t.d[p + SOURCE[kind]] in (3, 4):
+                t.d[p + SOURCE[kind]] = 0
+                # the Executor's strikes with his cursed sword drawn: their own numbers, that of the blade (skilldata.Port.blade), not of the katana left at the hip
+                if kind == 1 and struct.unpack_from("<h", t.d, p + 14)[0] == DRAWN: struct.pack_into("<i", t.d, p + 8, BLADE + struct.unpack_from("<i", t.d, p + 8)[0])
             if kind not in kinds: continue
             # footsteps: same moments, other numbers (measured on the moves both games share)
             if kind == 129 and struct.unpack_from("<i", t.d, p)[0] == 15 and struct.unpack_from("<i", t.d, p + 4)[0] in STEPS:

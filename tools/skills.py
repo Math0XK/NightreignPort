@@ -198,7 +198,7 @@ def main():
         packed = dcx(like.read_bytes(), plain); assert a.undcx(undo, packed) == plain; dest.write_bytes(packed)
     family.build(load, store, port, src, root / "mod")
     body(load, dcx, src, mod)
-    port.markers(); port.relics(); port.arrows(); port.shots(); port.family(); port.voices(); port.bagcraft(); port.traces()          # everything that needs a visual comes before the archive
+    port.markers(); port.relics(); port.arrows(); port.shots(); port.blade(); port.family(); port.voices(); port.bagcraft(); port.traces()          # everything that needs a visual comes before the archive
     effects = sd.effect_archive(port, [fs for _, fs in sfx["er"]], {leaf(f[1]).lower(): f for _, fs in sfx["nr"] for f in fs}, root / "_work/sfx")
     empty = src / "er/sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx"          # empty in Elden Ring: nothing to replace there
     plain = write_bnd(load(empty)[0], effects); dest = root / "mod/sfx" / empty.name; dest.parent.mkdir(exist_ok=True)
