@@ -2,11 +2,18 @@
 
 In co-op, every player must have the same version.
 
-## 0.3.5 (not released yet)
+## 0.3.5 (pre-release, 2026-12-29)
+**Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
+
 ### Changed
 - The mod has no `.exe` any more: `NightreignPort.bat` opens the same window from its source code, with Windows' own PowerShell. No text window stays open beside it.
 
 ### Fixed
+- Every hero walked, ran and sprinted (Elden Ring's own sprint) at half speed since 0.3.3, with feet that hardly moved: the standing postures counted as a movement of their own.
+  They are back to the speed of an ordinary character ([#21](https://github.com/Math0XK/NightreignPort/issues/21)).
+- The build could stop with "1 file(s) differ from those of the other players" on `chr/c0000_a9x.anibnd.dcx`: the last digits of a calculation, which can differ from one computer to another, were
+  written into the beast's animations. They no longer are ([#20](https://github.com/Math0XK/NightreignPort/issues/20)).
+- Executor: the beast form and the standing postures no longer share a variable, which could raise errors during the transformation.
 - Microsoft Defender blocked the download of version 0.3.4 as `Trojan:Script/Wacatac.B!ml`, very probably by mistake. See
   [If your antivirus raises an alert](README.md#if-your-antivirus-raises-an-alert).
 

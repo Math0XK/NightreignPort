@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `NightreignPort.bat` opens its window; "Build the mod" ends on "Ready to play". Change a setting: the game follows it at its next start.
 - [ ] A3. Without the window: `python tools/install.py` ends on "Done"; `scripts/2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.4 by Math0XK".
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.5 by Math0XK".
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `scripts/2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
