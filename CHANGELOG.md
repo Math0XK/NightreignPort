@@ -14,6 +14,15 @@ In co-op, every player must have the same version.
 - The build could stop with "1 file(s) differ from those of the other players" on `chr/c0000_a9x.anibnd.dcx`: the last digits of a calculation, which can differ from one computer to another, were
   written into the beast's animations. They no longer are ([#20](https://github.com/Math0XK/NightreignPort/issues/20)).
 - Executor: the beast form and the standing postures no longer share a variable, which could raise errors during the transformation.
+- Walking while using an item, or while drawing or putting away a weapon, no longer makes the legs slide: this affected every hero.
+- Executor, cursed sword: light and heavy strikes deal their damage again, parries fill the blade, and the blade revealed at 50 points burns from hilt to tip. While it is drawn,
+  neither the grip nor the weapon can be changed, and only the flasks can be used, as in Nightreign.
+- Every hero has Nightreign's own build (shoulders, arms, legs), and their clothes are cut to their size: those of the Revenant and of the Guardian flickered, floated or sank into the body.
+- The heroes' five other outfits give them their size and their voice, which only the first one did.
+- Every hero has their own legs in their standing posture, not only their own torso.
+- Wall jump: Nightreign's own height and speed, instead of a leap nearly twice too fast.
+- Wylder: the claw pulls him to large enemies too, such as the Grafted Scion, instead of only hurting them.
+- Necromancy: the risen ally follows the hero and fights, instead of standing still.
 - Microsoft Defender blocked the download of version 0.3.4 as `Trojan:Script/Wacatac.B!ml`, very probably by mistake. See
   [If your antivirus raises an alert](README.md#if-your-antivirus-raises-an-alert).
 
