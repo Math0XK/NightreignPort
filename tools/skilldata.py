@@ -91,6 +91,7 @@ SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003
 RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)
 RELIC_EFFECTS = (7020000, 7034702, 7032704, 7031302, 7090306, 7032903, 7034102, 7500601, 7500602, 7500603, 7500604, 7034502, 7011701, 7500702, 7034402, 7034403,
                  7500801, 7036901, 7036801, 7220001, 7220002, 6840100, 8760200, 8761100, 6851200)
+RISEN = 1_000_000_000                                                         # added to the number of a mind (NpcThinkParam): the one it has once risen
 GHOST, AGAIN = 1000, 1001                                                     # row of PhantomParam, after all the others (unsorted table)
 # NpcParam: health, move series, and what describes the body (size, visible pieces, toughness, item carried)
 NPC_HP, NPC_EFFECT0, SPIRIT_BODY = 36, 76, ((20, 8), (236, 4), (330, 2), (334, 2), (340, 8), (610, 2), (632, 4), (680, 4))
@@ -342,6 +343,12 @@ class Port:
                 for level in range(11):
                     if 220000 + level in t: assert n + level not in t; t[n + level] = bytearray(t[220000 + level])
             struct.pack_into("<i", goods.rows[n], 4, n)
+        # Necromancy: the mind of an enemy that rises (native/src/risen.rs). An ordinary one guards the place it was born at and only sees in
+        # front of it: its twin goes anywhere and sees all around. The rest, its way of fighting first, does not change
+        for i in [i for i in think.rows if i > 1 and not 100000000 <= i < 200000000]:
+            r = think.rows[RISEN + i] = bytearray(think.rows[i]); struct.pack_into("<2H", r, 60, 9999, 9979)        # distances from home: those of the spirit ashes
+            for o in (52, 76): struct.pack_into("<H", r, o, max(20, struct.unpack_from("<H", r, o)[0]))           # sees, then attacks, this far (m)
+            r[85:87] = bytes((180, 180))                                                                         # angles of its sight
         # summoning stakes reach further and no longer require being near a precise place
         for i, r in stone.rows.items():
             if i: struct.pack_into("<i", r, 0, 1); struct.pack_into("<i", r, 8, 0); struct.pack_into("<h", r, 28, 999); struct.pack_into("<i", r, 32, 0)

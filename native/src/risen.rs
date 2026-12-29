@@ -24,6 +24,9 @@ const BOSS: u8 = 7;
 const FAR: f32 = 25.0;
 const MOST: usize = 3;
 const TOLD: i32 = 9_700_800;                                  // to 9700847, one second each (skilldata.py)
+const TWIN: i32 = 1_000_000_000;                              // from the mind of an enemy to the one it has once risen (skilldata.RISEN)
+/// Elden Ring's own mark of a summoned spirit: the common script of all minds then follows the player, instead of guarding a place.
+const SPIRIT: i32 = 297_000;
 const LOST: f32 = 3.0;                                        // the effect is given again every second: past this, it is over
 /// Enemies that just died here, to find the one an ally raises.
 struct Body { chr: usize, name: u64, npc: i32, mind: i32, model: i32, at: Instant }
@@ -103,11 +106,11 @@ pub unsafe fn tick() {
             Step::Lying => {
                 if !wanted || *life > 0 { return false } if age < LYING || busy { return true }
                 let Some(at) = place(c) else { return false }; if room() < 8 { return false }
-                let Some(old) = create(&format!("c{:04}", r.model), at, [r.npc, r.mind], -1, 0) else { return false };
+                let Some(old) = create(&format!("c{:04}", r.model), at, [r.npc, r.mind + TWIN], -1, 0) else { return false };
                 *c.add(0x1C5) &= !0x08; r.step = Step::Asked(old); r.since = Instant::now(); busy = true;
             }
             Step::Up => {
-                if team(c) != ALLY { *c.add(0x6C) = ALLY }
+                if team(c) != ALLY { *c.add(0x6C) = ALLY } powers::affect(c, SPIRIT);
                 if r.of.is_some() { *(c.add(phantom::SWITCHES) as *mut u32) |= 0x8 }                             // no hit reaches it
                 let master = r.of.map_or(player(), |o| Some(o.0 as *mut u8)).filter(|m| player() == Some(*m) || all.contains(m) || session().contains(m));
                 if let (Some(at), Some(here)) = (master.and_then(|p| place(p)), place(c)) { if allies::apart(at, here) > FAR { if let Some(b) = physics(c) { (b.add(0x70) as *mut [f32; 3]).write_unaligned([at[0], at[1] + 0.05, at[2]]); *(b.add(0x154) as *mut f32) = at[1] } } }      // it follows the Revenant
