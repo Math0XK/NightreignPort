@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 import analyze as a
-import flver, hkx
+import cloth, flver, hkx
 
 MATDIR = "N:\\GR\\data\\INTERROOT_win64\\material\\matbin\\Parts\\matxml\\"
 
@@ -515,7 +515,7 @@ def main():
                     leaf = name.rsplit("\\", 1)[1]
                     if o.no_cloth and leaf.lower().endswith(("_c.clm2", "_c.hkx")): continue
                     if leaf.lower().endswith(".flver"): data = model(data)
-                    if leaf.lower().endswith("_c.hkx"): data = data.replace(CLOTH_NR, CLOTH_ER)  # absent if only bones are simulated
+                    if leaf.lower().endswith("_c.hkx"): data = cloth.fitted(data.replace(CLOTH_NR, CLOTH_ER), nr)  # absent if only bones are simulated
                     if leaf.lower().endswith(".tpf"): data = complete(data, suffix, used)
                     leaf = leaf.upper().replace(f"BD_M_{nr:04}", stem, 1).rsplit(".", 1)[0] + "." + leaf.rsplit(".", 1)[1]
                     if "_C." in leaf: leaf = leaf.replace("_C.", "_c.")

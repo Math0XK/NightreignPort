@@ -287,12 +287,21 @@ function ExecAttack(r1, r2, l1, l2, b1, b2, is_guard, blend, ...)
   return attack(r1, r2, l1, l2, b1, b2, is_guard, blend, ...)
 end
 -- action + trigger also changes the weapon grip in Elden Ring, before any attack: only action + RB / LB still does
+-- while the cursed sword is drawn, as in Nightreign: neither the grip nor the weapon changes, and only the flasks can be used
 for _, k in ipairs({"ExecHandChange", "ExecWeaponChange"}) do
   local change = ER[k]
   ER[k] = function(...)
-    if NF.hero > 0 and (0 < held(SKILL) or 0 < held(ULTRA)) then return FALSE end
+    if NF.hero > 0 and (0 < held(SKILL) or 0 < held(ULTRA) or has(707060)) then return FALSE end
     return change(...)
   end
+end
+local item = ExecItem
+function ExecItem(...)
+  if NF.hero == 8 and c_HasActionRequest ~= FALSE and env0(1106, ACTION_ARM_USE_ITEM) == TRUE and has(707060) then
+    act0(2024); local kind = env0(231)               -- the kind of item is only known once the request has been taken
+    if kind ~= ITEM_DRINK and kind ~= ITEM_DRINK_MP then return FALSE end
+  end
+  return item(...)
 end
 -- the weapon art ("Unsheathe" of the katana, for instance) listens to the same key, and comes first: the skill has priority
 local stance = ExecArtsStance
@@ -810,7 +819,7 @@ local each = {
     local since = fire and NF.time - NF.thrown or 0  -- the chain unfolds from 0.17 to 0.47 s
     if since > 0.17 and since < 0.65 and NF.hook == 0 then
       -- the targeted enemy comes before the scenery behind it; 20 and 21 come from the DLL, according to its size
-      local prey = NF.mine and env0(9534, math.floor(since * 1000)) or 0
+      local prey = NF.mine and env0(9534, math.floor(since * 1000), NF.hit and 1 or 0) or 0
       NF.hook = prey > 0 and prey or NF.hit and 21 or has(BASE + 310) and 1 or 0
     end
     -- only once per throw
@@ -979,17 +988,24 @@ end
 -- Standing posture of each hero: the animations say how much of it shows (TimeActEditor_13 to 15: body, left leg, right leg; moveset.py). The
 -- moves of Elden Ring's other weapons say nothing: the posture then fades instead of vanishing in one image
 local LIMBS = {PoseAnime_Addtive_UpperBody = "TimeActEditor_13", PoseAnime_Addtive_LeftLeg = "TimeActEditor_14", PoseAnime_Addtive_RightLeg = "TimeActEditor_15"}
-NF.pose = {}
+NF.limbs = {}
+-- An item, a weapon put away or taken out: only the upper body plays that move, but it asks for the whole standing posture. The legs that walk
+-- under it keep the tenth of it that walking has
+local WALK, walking = 0.1, Move_onUpdate
+function Move_onUpdate(...) NF.legs = 2; return walking(...) end
 function NF.posture(h, dt)
+  local walks = (NF.legs or 0) > 0; if walks then NF.legs = NF.legs - 1 end
   for k, source in pairs(LIMBS) do
-    local goal, now = h > 0 and GetVariable(source) or 0, NF.pose[k] or 0
+    local goal, now = h > 0 and GetVariable(source) or 0, NF.limbs[k] or 0
+    if walks and k ~= "PoseAnime_Addtive_UpperBody" then goal = math.min(goal, WALK) end
     now = now < goal and math.min(goal, now + dt * 6) or math.max(goal, now - dt * 6)
-    NF.pose[k] = now; SetVariable(k, now)
+    NF.limbs[k] = now; SetVariable(k, now)
   end
 end
 local feet = Master_Layer_onGenerate
 function Master_Layer_onGenerate(...)
-  if NF.hero > 0 and (NF.pose.PoseAnime_Addtive_LeftLeg or 0) + (NF.pose.PoseAnime_Addtive_RightLeg or 0) > 0 then return stance(...) end
+  -- standing only: walking and running keep a tenth of the posture, and Elden Ring's own feet, which hardly moved otherwise
+  if NF.hero > 0 and (NF.limbs.PoseAnime_Addtive_LeftLeg or 0) + (NF.limbs.PoseAnime_Addtive_RightLeg or 0) > 1 then return stance(...) end
   return feet(...)
 end
 -- his Single Shot does not empty the quiver

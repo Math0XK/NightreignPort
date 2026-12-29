@@ -11,7 +11,7 @@ import fxr
 import outfits
 import regulation as reg
 from convert import SFX_MODELS, read_bnd, write_bnd
-from moveset import GLOW, SAFE, SHARED
+from moveset import BLADE, GLOW, SAFE, SHARED
 
 leaf = lambda p: p.replace("\\", "/").rsplit("/", 1)[-1]
 judge = lambda j: j + 2000 if 6000 <= j < 8000 else j           # number seen by the animations
@@ -91,6 +91,7 @@ SCRIPT_EFFECTS = (701530, 701535, 704011, 704300, 706000, 706001, 706002, 706003
 RELIC_STATES = (SAFE, 2016, 2046, 2037, 2392, 2036, 2258, 2394, 2395, 2113, 2032, 2023, 2061, 2066)
 RELIC_EFFECTS = (7020000, 7034702, 7032704, 7031302, 7090306, 7032903, 7034102, 7500601, 7500602, 7500603, 7500604, 7034502, 7011701, 7500702, 7034402, 7034403,
                  7500801, 7036901, 7036801, 7220001, 7220002, 6840100, 8760200, 8761100, 6851200)
+RISEN = 1_000_000_000                                                         # added to the number of a mind (NpcThinkParam): the one it has once risen
 GHOST, AGAIN = 1000, 1001                                                     # row of PhantomParam, after all the others (unsorted table)
 # NpcParam: health, move series, and what describes the body (size, visible pieces, toughness, item carried)
 NPC_HP, NPC_EFFECT0, SPIRIT_BODY = 36, 76, ((20, 8), (236, 4), (330, 2), (334, 2), (340, 8), (610, 2), (632, 4), (680, 4))
@@ -157,7 +158,7 @@ class Port:
         r[8:12], r[14] = like[8:12], like[14]                                        # sound bank and kind specific to Nightreign
         return True
 
-    def attack(self, i):
+    def attack(self, i, hero=None):
         new = atk_id(i)
         if i not in self.nr["AtkParam_Pc"].rows: self.lost.add(("AtkParam_Pc", i)); return 0
         if self._new("AtkParam_Pc", i, new):
@@ -166,7 +167,7 @@ class Port:
             r[79] = model[79]; r[129] &= 0x7F; r[394] &= 0xEF; r[438:446] = model[438:446]; r[454:456] = model[454:456]
             if 600000000 <= i < 800000000 and r[78] in (122, 123) and get(r, 62) | get(r, 66):
                 own, *arms = FORCE[owner(i)]; scale(r, arms[r[78] - 122] / own)
-            struct.pack_into("<8h", r, 44, *(limb(owner(i), v) for v in struct.unpack_from("<8h", r, 44)))
+            struct.pack_into("<8h", r, 44, *(limb(hero or owner(i), v) for v in struct.unpack_from("<8h", r, 44)))
             for o in ATK_TO_EFFECT:
                 if get(r, o) > 0 and not self.effect(get(r, o)): struct.pack_into("<i", r, o, -1)
             for o in ATK_TO_BULLET: self.bullet(get(r, o))
@@ -182,6 +183,16 @@ class Port:
             elif r[9] == 1: self.bullet(ref)
             else: self.effect(ref)
         return judge(j)
+
+    def blade(self):
+        """Strikes of the Executor with his cursed sword drawn. Nightreign takes them from a hidden weapon (hits of family 960); here the animations
+        ask for the same ones under other numbers (moveset.convert_tae), and they follow the blade, piece of the held weapon."""
+        rows, n = self.er["BehaviorParam_PC"].rows, 0
+        for r in self.nr["BehaviorParam_PC"].rows.values():
+            if get(r, 0) != 960 or not 200 <= get(r, 4) < 400: continue
+            j = BLADE + get(r, 4); assert r[9] == 0 and row_of(j) not in rows; n += 1
+            new = rows[row_of(j)] = bytearray(r); struct.pack_into("<2i", new, 0, 0, j % 1000); struct.pack_into("<i", new, 12, self.attack(get(r, 12), 8))
+        self.added["BehaviorParam_PC"] += n; assert n == 21, n
 
     def assault(self, variant, j):
         """Attack of a creature only Nightreign knows: Sebastian's laser. False if it does not exist there either."""
@@ -332,6 +343,12 @@ class Port:
                 for level in range(11):
                     if 220000 + level in t: assert n + level not in t; t[n + level] = bytearray(t[220000 + level])
             struct.pack_into("<i", goods.rows[n], 4, n)
+        # Necromancy: the mind of an enemy that rises (native/src/risen.rs). An ordinary one guards the place it was born at and only sees in
+        # front of it: its twin goes anywhere and sees all around. The rest, its way of fighting first, does not change
+        for i in [i for i in think.rows if i > 1 and not 100000000 <= i < 200000000]:
+            r = think.rows[RISEN + i] = bytearray(think.rows[i]); struct.pack_into("<2H", r, 60, 9999, 9979)        # distances from home: those of the spirit ashes
+            for o in (52, 76): struct.pack_into("<H", r, o, max(20, struct.unpack_from("<H", r, o)[0]))           # sees, then attacks, this far (m)
+            r[85:87] = bytes((180, 180))                                                                         # angles of its sight
         # summoning stakes reach further and no longer require being near a precise place
         for i, r in stone.rows.items():
             if i: struct.pack_into("<i", r, 0, 1); struct.pack_into("<i", r, 8, 0); struct.pack_into("<h", r, 28, 999); struct.pack_into("<i", r, 32, 0)
@@ -468,6 +485,13 @@ class Port:
         for k in (707053, 707055, 707056): r = rows[k]; r[696:700] = bytes(4); struct.pack_into("<2f", r, 8, 0.15, 0.0); struct.pack_into("<i", r, 372, -1)
         struct.pack_into("<i", rows[707052], 292, -1); struct.pack_into("<i", rows[707051], 372, -1)
         for k in (707051, 707052): group(rows[k], 5); rows[k][320:324] = rows[BASE + 1][320:324]
+        # the revealed blade burns. Nightreign coats it like a grease (visual 503705), which Elden Ring only does for the first two pieces of a weapon:
+        # the same flames hang from its five points instead. The burst that comes with them (503700) leaves its middle
+        looks = self.er["SpEffectVfxParam"].rows; struct.pack_into("<h", looks[503700], 38, limb(8, 5302)); flame = looks[503705]; assert get(rows[707051], 396) == 503705
+        flame[42] = 0; struct.pack_into("<16i", flame, 60, *[-1] * 16)
+        for k, o in enumerate((396, 400, 404, 408, 412)):
+            if k: assert get(rows[707051], o) == -1 and BASE + 710 + k not in looks; looks[BASE + 710 + k] = bytearray(flame); struct.pack_into("<i", rows[707051], o, BASE + 710 + k)
+            struct.pack_into("<h", looks[BASE + 710 + k if k else 503705], 36, limb(8, 5300 + k))
         # passives: effect carried by the armor, or applied by the script
         for k in (330, 333): add(k, 1.5, source=rows[705050], i368=-1, i396=-1)          # not dying: two effects taking turns
         add(331, 0.0, f156=-50.0);                                                                 # Sixth Sense: healing

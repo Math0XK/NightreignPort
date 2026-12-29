@@ -43,6 +43,7 @@
 - `tools/convert.py`: converts outfits (`mod/parts`, `mod/material`), replaces the shaders missing from Elden Ring and adds the shared
   textures; `convert.py ... sfx`: effect models; `convert.py ... aeg302_000`: the stela.
 - `tools/flver.py`: rewrites meshes the way Elden Ring lays them out (used by `convert.py`).
+- `tools/cloth.py`: cuts the simulated fabric of an outfit to the size of the hero who wears it (used by `convert.py`).
 - `tools/portraits.py`: adds the character illustrations to the class selection screen (`mod/menu`). Run it before `classes.py`.
 - `tools/classes.py`: adds the characters to the starting classes (stats, outfit, weapons, texts in 15 languages); writes
   `mod/regulation.bin` and `mod/msg`. The 12 original classes are unchanged.

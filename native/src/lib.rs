@@ -13,6 +13,7 @@
 mod allies;
 mod bosses;
 mod creation;
+mod figure;
 mod grail;
 #[cfg(feature = "trial")]
 mod trial;
@@ -736,7 +737,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9503..=9599 if !mine(state) => if matches!(id, 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550..=9556) { 0 } else { 999 },
         9531 => { let what = arg(2); allies::ask(what, if what == 9 || what >= 90 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
-        9534 => allies::hook(arg(2)),
+        9534 => allies::hook(arg(2), arg(3) != 0),
         9535 => allies::tick(arg(2)),
         9536 => allies::anchor(arg(2)),
         9537 => allies::restage(arg(2), arg(3)),
@@ -935,6 +936,7 @@ unsafe fn install(dir: PathBuf) {
     if let Some(p) = seek("stalls", "48 8D 4C 24 40 E8 ?? ?? ?? ?? 48 8D 4C 24 40 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8D 54 24 40 48 8D 8D 88 00 00 00") {
         relics::ON_SALE.store(target(p.add(16)), Relaxed); divert(p.add(15), &leap(relics::on_sale as *const () as usize));
     }
+    let cloth = (seek("fabric, bones given", figure::GIVEN), seek("fabric, bones taken back", figure::TAKEN)); let volumes = seek("fabric, volumes", figure::VOLUMES);
     let own = seek("look", "48 83 EC 40 8B 81 40 05 00 00 45 33 F6 41 8B DE 48 8B F9");
     // the function that tells whether a spirit can be called: it asks if there is already one, then looks at the player's state
     if let Some(p) = seek("player", "E8 ?? ?? ?? ?? 84 C0 75 0B 83 7B 20 00 7D 05 40 32 FF EB 03 40 B7 01 48 8B 05 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B 80") {
@@ -950,6 +952,8 @@ unsafe fn install(dir: PathBuf) {
     if VALUES[5].load(Relaxed) != 0 && VALUES[9].load(Relaxed) != 0 { report += &grail::install(&code) }
     if let Some(p) = critical { report += &format!("shared criticals: {}\n", soften(p)) }
     if let Some(p) = group { report += &format!("victims within reach: {}\n", expose(p)) }
+    if let (Some(given), Some(taken)) = cloth { report += &format!("fabric at the hero's size: {}\n", figure::fabric(given, taken)) }
+    if let Some(p) = volumes { report += &format!("fabric around a body at rest: {}\n", figure::volumes(p)) }
     if let Some(p) = blows { report += &format!("hits followed: {}\n", witness(p.add(23))) }
     if let Some(p) = request {
         let turn = target(p.add(15)) as *mut u8; let call = |o: usize| (*turn.add(o) == 0xE8).then(|| target(turn.add(o + 1)));

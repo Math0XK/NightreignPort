@@ -2,16 +2,9 @@
 
 In co-op, every player must have the same version.
 
-## 0.3.5 (not released yet)
-### Changed
-- The mod has no `.exe` any more: `NightreignPort.bat` opens the same window from its source code, with Windows' own PowerShell. No text window stays open beside it.
-
-### Fixed
-- Microsoft Defender blocked the download of version 0.3.4 as `Trojan:Script/Wacatac.B!ml`, very probably by mistake. See
-  [If your antivirus raises an alert](README.md#if-your-antivirus-raises-an-alert).
-
-## 0.3.4 (pre-release, 2026-12-28, withdrawn)
+## 0.3.5 (pre-release, 2026-12-29)
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
+Version 0.3.4 was withdrawn: everything it brought is here.
 
 ### Added
 - `NightreignPort.bat`: opens a window, in English or French, that checks what is missing, builds the mod, file by file under your eyes, and starts it. Games are still found through Steam; one that is
@@ -21,11 +14,33 @@ In co-op, every player must have the same version.
 
 ### Changed
 - `1-install.bat`, `2-play.bat` and `3-report.bat` are now in the `scripts` folder: `NightreignPort.bat` is the only file to open.
+- No `.exe` any more: 0.3.4 had one for its window. `NightreignPort.bat` opens the same window from its source code, with Windows' own PowerShell, and no text window stays open beside it.
+- The saves are only copied to `_backup` when they have changed, and only the last copies are kept: five, and the last one of each of the last five days of play. There was one more at every start, up to 250 MB
+  each. **Older copies are removed the first time the mod starts**: to keep one for good, give its folder another name first.
 
 ### Fixed
-- The window and the `.bat` files only run Windows' own programs from Windows' folder: a file of the same name left in the mod's folder is never run.
+- Every hero walked, ran and sprinted (Elden Ring's own sprint) at half speed since 0.3.3, with feet that hardly moved: the standing postures counted as a movement of their own.
+  They are back to the speed of an ordinary character ([#21](https://github.com/Math0XK/NightreignPort/issues/21)).
+- The build could stop with "1 file(s) differ from those of the other players" on `chr/c0000_a9x.anibnd.dcx`: the last digits of a calculation, which can differ from one computer to another, were
+  written into the beast's animations. They no longer are ([#20](https://github.com/Math0XK/NightreignPort/issues/20)).
+- Executor: the beast form and the standing postures no longer share a variable, which could raise errors during the transformation.
+- Walking while using an item, or while drawing or putting away a weapon, no longer makes the legs slide: this affected every hero.
+- Executor, cursed sword: light and heavy strikes deal their damage again, parries fill the blade, and the blade revealed at 50 points burns from hilt to tip. While it is drawn,
+  neither the grip nor the weapon can be changed, and only the flasks can be used, as in Nightreign.
 - Executor: during the cursed sword's stance and strike, the sword is in his right hand with the blade up, as in Nightreign. It hung from his left hand,
   blade down ([#18](https://github.com/Math0XK/NightreignPort/issues/18)).
+- Every hero has Nightreign's own build (shoulders, arms, legs), and their clothes are cut to their size: those of the Revenant and of the Guardian flickered, floated or sank into the body.
+- The heroes' five other outfits give them their size and their voice, which only the first one did.
+- Every hero has their own legs in their standing posture, not only their own torso.
+- Wall jump: Nightreign's own height and speed, instead of a leap nearly twice too fast.
+- Wylder: the claw pulls him to large enemies too, such as the Grafted Scion, instead of only hurting them.
+- Necromancy: the risen ally follows the hero and fights, instead of standing still.
+- The window and the `.bat` files only run Windows' own programs from Windows' folder: a file of the same name left in the mod's folder is never run.
+- Microsoft Defender blocked the download of version 0.3.4 as `Trojan:Script/Wacatac.B!ml`, very probably by mistake. See
+  [If your antivirus raises an alert](README.md#if-your-antivirus-raises-an-alert).
+
+## 0.3.4 (pre-release, 2026-12-28, withdrawn)
+Withdrawn on 2026-12-29, because Microsoft Defender blocked its download. Everything it brought is in 0.3.5.
 
 ## 0.3.3 (pre-release, 2026-12-28)
 **Pre-release: played solo; what concerns allies is still to be confirmed in co-op.** Every player needs this version, and the installer must be run again.

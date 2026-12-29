@@ -101,6 +101,8 @@ def quat40(q):
 def bake(model, seconds, T, R, motion, tracks=None):
     """Full animation, one track per bone, built on animation `model`: positions [frames, bones, 3], rotations [frames, bones, 4] (numpy),
     and character movement (one hkVector4 per frame) or None. `tracks`: rank of the bone of each track, when only some of them move."""
+    # the last digits depend on the version of numpy: without this, an axis that only moves by them is written differently on each computer
+    T, R = T.round(6) + 0.0, R.round(8) + 0.0
     f = Packed(model); c = f.container(); motion_, link = (f.at(f.pointer(f.at(f.pointer(c + o)))) for o in (0x28, 0x38)); frames, n = T.shape[:2]
     assert struct.unpack_from("<I", f.data, motion_ + 0x18)[0] == 3 and 1 < frames <= 256 and bool(f.pointer(motion_ + 0x28)) == bool(motion)
     even = lambda raw: raw + bytes(-len(raw) % 4); knots = struct.pack("<HB", frames - 1, 1) + bytes([0, *range(frames), frames - 1]); masks, body = b"", b""
