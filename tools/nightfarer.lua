@@ -980,9 +980,15 @@ end
 -- moves of Elden Ring's other weapons say nothing: the posture then fades instead of vanishing in one image
 local LIMBS = {PoseAnime_Addtive_UpperBody = "TimeActEditor_13", PoseAnime_Addtive_LeftLeg = "TimeActEditor_14", PoseAnime_Addtive_RightLeg = "TimeActEditor_15"}
 NF.limbs = {}
+-- An item, a weapon put away or taken out: only the upper body plays that move, but it asks for the whole standing posture. The legs that walk
+-- under it keep the tenth of it that walking has
+local WALK, walking = 0.1, Move_onUpdate
+function Move_onUpdate(...) NF.legs = 2; return walking(...) end
 function NF.posture(h, dt)
+  local walks = (NF.legs or 0) > 0; if walks then NF.legs = NF.legs - 1 end
   for k, source in pairs(LIMBS) do
     local goal, now = h > 0 and GetVariable(source) or 0, NF.limbs[k] or 0
+    if walks and k ~= "PoseAnime_Addtive_UpperBody" then goal = math.min(goal, WALK) end
     now = now < goal and math.min(goal, now + dt * 6) or math.max(goal, now - dt * 6)
     NF.limbs[k] = now; SetVariable(k, now)
   end
