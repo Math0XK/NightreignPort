@@ -17,7 +17,7 @@ COMMON = {27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(2
 NATIVE = {20300, 20301, 20302, 20310, 20320, 20330, 22300, 26260, 202155, 202165, 202175, 202156, 202166, 202176, 202185, *range(202400, 202404), 202410, 202411, 202420,
           202450, 202460, 202470, 202471, 202480, 202481, 202490, 17302, 17022, 17032, 17342, 17013, 17023, 17033, 17043, *range(17350, 17354), 17360, 17370, 17430, 17440,
           17460, 17470, 17600, 17650, 17651, 18300, 20500, 70020, 70021,
-          5, *range(99200, 99300, 10), 99350}        # standing posture of each hero, laid over the ordinary one
+          5, *(n + k for n in range(99200, 99300, 10) for k in (0, 5, 6)), 99350, 99355, 99356}        # standing posture of each hero, laid over the ordinary one: body, left leg, right leg
 # the Recluse's cocktails: casts a525-a538 -> 382-395, in the order of COCKTAILS (skilldata.py)
 CASTS = {525 + k: 382 + k for k in range(14)}
 CAST, STEPS = 45010, (40080, 40081, 40082, 40083)        # and the lightning steps of cocktail 8002
