@@ -5,7 +5,7 @@
 Nothing is written to the game folders, and nothing is sent anywhere. You need to own both games: their files are not
 distributed with this project. The work happens in _work/new; the mod/ folder is only replaced at the end, if everything succeeded.
 --seal (for the author) saves the fingerprints of the result in docs/fingerprints.json, which the other players must match.
---progress (for NightreignPort.exe) prints a line "@ <share done> <share at the end of the step> <seconds> <step>" before each step, and the file being read or written (see follow.py).
+--progress (for the window) prints a line "@ <share done> <share at the end of the step> <seconds> <step>" before each step, and the file being read or written (see follow.py).
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor

@@ -63,8 +63,8 @@ Ce qu'il faut, sous Windows :
    - **Jouer** : en coop ou en solo.
    Windows peut d'abord demander s'il faut exécuter ce fichier, car il vient d'Internet et le mod n'a pas de signature payante : cliquer sur *Exécuter*. Pour éviter la question,
    faire un clic droit sur le ZIP avant de l'extraire, puis *Propriétés*, *Débloquer*, *OK*.
-   Ne pas ouvrir directement `tools/NightreignPort.exe` : c'est la même fenêtre, mais Windows afficherait « Windows a protégé votre ordinateur » à la place. Tout son code est dans
-   [`tools/setup/Program.cs`](tools/setup/Program.cs). Pour s'en passer, utiliser [les scripts](#sans-la-fenêtre--les-scripts).
+   Une fenêtre de texte s'affiche moins d'une seconde, puis celle du mod. Windows lit cette dernière dans [`tools/setup/Program.cs`](tools/setup/Program.cs) à chaque ouverture : le mod n'a pas de `.exe`.
+   Pour s'en passer, utiliser [les scripts](#sans-la-fenêtre--les-scripts).
 3. Les fois suivantes, rouvrir `NightreignPort.bat` : il s'ouvre directement sur **Jouer**.
 
 **Un jeu absent des bibliothèques Steam** (déplacé, ou sur un autre disque) : la fenêtre demande son dossier et le retient. Il faut toujours posséder sa propre copie des deux jeux.
@@ -229,13 +229,30 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 - Les niveaux restent ceux d'Elden Ring : les runes montent les attributs un à un, et non tout le personnage d'un coup.
 - Les armes communes aux deux jeux gardent les temps d'enchaînement d'Elden Ring ; les armes de départ ont ceux de Nightreign.
 
+## Si l'antivirus donne l'alerte
+Le 29 décembre 2026, Microsoft Defender s'est mis à bloquer le téléchargement de la version 0.3.4 sous le nom `Trojan:Script/Wacatac.B!ml`. Cette version a été retirée.
+
+**C'est très probablement une fausse alerte.** `!ml` signifie que l'alerte vient d'une supposition automatique (apprentissage automatique), pas d'un virus connu. Le ZIP bloqué était, à l'octet près,
+celui que donne le code publié ici. Les mêmes fichiers, extraits ou remis dans un nouveau ZIP, ne déclenchaient aucune alerte, pas plus que la version 0.3.3. Les mods sont souvent pris pour autre chose :
+celui-ci est sans signature, peu connu, et contient des scripts et une DLL qui modifie le jeu pendant qu'il tourne.
+
+Depuis la version 0.3.5, le mod n'a plus de `.exe` : sa fenêtre est ouverte par Windows lui-même, à partir d'un code que chacun peut lire. Une nouvelle alerte est donc moins probable, mais pas impossible.
+
+Si cela arrive :
+1. **Ne pas désactiver l'antivirus**, et ne pas forcer le passage d'un fichier en cas de doute.
+2. Vérifier que le ZIP vient de [la page des versions de ce projet](https://github.com/Math0XK/NightreignPort/releases) ou de sa page Nexus Mods, pas d'une copie trouvée ailleurs. GitHub affiche le SHA-256 de chaque fichier ; il doit être identique :
+   `Get-FileHash .\NightreignPort-X.Y.Z-pre-release.zip` dans PowerShell.
+3. Mettre l'antivirus à jour, puis télécharger à nouveau : ces alertes sont souvent corrigées en quelques jours.
+4. [Ouvrir une issue](https://github.com/Math0XK/NightreignPort/issues) avec le nom exact de l'alerte, le fichier qu'elle désigne et la version du mod. Il est aussi possible de [signaler l'erreur à Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission).
+
 ## En cas de problème
 | Ce qui s'affiche | Que faire |
 |---|---|
 | « Python was not found », ou `python` ouvre le Microsoft Store | Installer Python depuis python.org en cochant « Add Python to PATH », puis ouvrir une nouvelle fenêtre |
 | « A Python module is missing » | Lancer la commande affichée à l'écran, ou utiliser le bouton « Installer… » de la fenêtre |
 | Le « Contrôle intelligent des applications » de Windows 11 bloque le mod | Il refuse les programmes sans signature payante, comme ceux de ce mod, et n'a pas de bouton pour continuer. Le mod ne peut pas fonctionner tant qu'il est actif |
-| La fenêtre ne s'ouvre pas, ou l'antivirus a supprimé `tools/NightreignPort.exe` | Utiliser [les scripts](#sans-la-fenêtre--les-scripts) : ils font le même travail, en texte |
+| La fenêtre ne s'ouvre pas | Utiliser [les scripts](#sans-la-fenêtre--les-scripts) : ils font le même travail, en texte |
+| « Virus détecté », `Trojan:Script/Wacatac.B!ml`, ou un fichier supprimé par l'antivirus | Voir [Si l'antivirus donne l'alerte](#si-lantivirus-donne-lalerte) |
 | « is at version ... ; this mod is made for ... » | Mettre le jeu à jour dans Steam. S'il l'est déjà, attendre une nouvelle version du mod : il est lié à celle du jeu |
 | « file(s) differ from those of the other players » | Vérifier que les deux jeux sont intacts (Steam : *Vérifier l'intégrité des fichiers du jeu*), puis réinstaller |
 | Le jeu se ferme au démarrage | Le lancer par `NightreignPort.bat` ou `scripts/2-play.bat`, ni depuis Steam ni par le fichier `.me3` |
