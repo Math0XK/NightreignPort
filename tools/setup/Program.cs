@@ -1,5 +1,5 @@
 // Nightreign Port's window: checks the computer, builds the mod with tools\install.py, changes its settings, and starts it with scripts\2-play.bat.
-// Compiled by tools\setup\build.ps1 with the C# compiler that comes with Windows. It installs nothing and never goes online:
+// Read by tools\setup\window.ps1 each time the window opens: the mod holds no program of its own for it. It installs nothing and never goes online:
 // the optional search for a new version is in updates.ps1, which the Nexus Mods version leaves out.
 using System;
 using System.Collections.Generic;
@@ -7,7 +7,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -64,11 +63,10 @@ class Build {
     public Process Process; public double From, To, Took = 1, Share; public DateTime Since = DateTime.Now, Start = DateTime.Now; public string Step = "", File = ""; public bool Waiting, Failed;
 }
 
-class Program {
+public class Program {
     const string Releases = "https://github.com/Math0XK/NightreignPort/releases";
     const int Minutes = 14;                     // what the build took on the author's computer
-    /// The mod's folder: this program is in its tools folder, and NightreignPort.bat opens it.
-    static readonly string Root = Path.GetDirectoryName(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')) ?? AppDomain.CurrentDomain.BaseDirectory;
+    static string Root;                         // the mod's folder, given by window.ps1
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
     static string In(string path) { return Path.Combine(Root, path); }
     /// Windows' own programs, by their full path: by name alone, Windows would first run one of the same name left in the mod's folder.
@@ -94,45 +92,43 @@ class Program {
         new Option("welcome_message", 's', "yes", "yes", false), new Option("log", 's', "yes", "no", false) }.ToDictionary(o => o.Name);
 
     // ---------------------------------------------------------------- start
-    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
-    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int how);
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int process);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string name);
 
-    [STAThread]
-    static int Main(string[] args) {
+    public static int Start(string root, string[] args) {
+        Root = root;
         if (!File.Exists(In(@"tools\install.py")) || !File.Exists(In(@"scripts\2-play.bat"))) {      // opened inside the ZIP, or moved out of its folder
             Box(null, "Please extract the whole ZIP into a folder first, then open NightreignPort.bat from there.\n\nVeuillez d'abord extraire tout le ZIP dans un dossier, puis ouvrir NightreignPort.bat depuis celui-ci.", MessageBoxButton.OK, MessageBoxImage.Information);
             return 1;
         }
-        bool first; var me = Process.GetCurrentProcess();
-        using (new Mutex(true, "NightreignPort-" + Root.ToLowerInvariant().Replace('\\', '/'), out first)) {      // one window per folder: two builds would spoil each other
-            if (!first) {
-                foreach (var p in Process.GetProcessesByName(me.ProcessName)) if (p.Id != me.Id && p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 9); SetForegroundWindow(p.MainWindowHandle); }
-                return 0;
-            }
-            try { new Program().Run(args); return 0; }
+        bool first; var name = "NightreignPort-" + Root.ToLowerInvariant().Replace('\\', '/');
+        using (new Mutex(true, name, out first)) using (var call = new EventWaitHandle(false, EventResetMode.AutoReset, name + "/call")) {      // one window per folder: two builds would spoil each other
+            if (!first) { AllowSetForegroundWindow(-1); call.Set(); return 0; }      // the window already open comes forward
+            try { new Program().Run(args, call); return 0; }
             catch (Exception e) { Note(e); Box(null, "This window could not be opened. Run \"python tools\\install.py\" in the mod's folder to build the mod, then scripts\\2-play.bat to play.\n\n" + e.Message, MessageBoxButton.OK, MessageBoxImage.Warning); return 1; }
         }
     }
-    static string Resource(string name) { using (var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name), Encoding.UTF8)) return r.ReadToEnd(); }
+    static string Beside(string name) { return In(@"tools\setup\" + name); }
     static void Note(Exception e) { try { Directory.CreateDirectory(In("_work")); File.WriteAllText(In(@"_work\window-error.txt"), e.ToString()); } catch { } }
 
     Program() {
-        texts = Json.Deserialize<Table>(Resource("text.json")); w = (Window)XamlReader.Parse(Resource("window.xaml"));
+        texts = Json.Deserialize<Table>(File.ReadAllText(Beside("text.json"))); w = (Window)XamlReader.Parse(File.ReadAllText(Beside("window.xaml")));
         choices = new Table { { "er", "" }, { "nr", "" }, { "updates", false }, { "language", "" } };
         try { foreach (var c in Json.Deserialize<Table>(File.ReadAllText(choicesFile))) if (choices.ContainsKey(c.Key) && c.Value != null && c.Value.GetType() == choices[c.Key].GetType()) choices[c.Key] = c.Value; } catch { }
         lang = (string)choices["language"];      // Windows' language, until the player chooses
         if (!texts.ContainsKey(lang)) lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? "fr" : "en";
-        try { w.Icon = BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad); } catch { }
+        try { w.Icon = BitmapFrame.Create(new Uri(Beside("icon.ico")), BitmapCreateOptions.None, BitmapCacheOption.OnLoad); } catch { }
         w.Height = Math.Min(w.Height, SystemParameters.WorkArea.Height);      // small screens, or large letters
         Pictures(); MakeSettings(); Hands();
     }
-    void Run(string[] args) {
+    void Run(string[] args, WaitHandle call) {
+        SetCurrentProcessExplicitAppUserModelID("Math0XK.NightreignPort");      // its own icon in the taskbar, not PowerShell's
         var app = new Application(); app.DispatcherUnhandledException += (s, e) => { e.Handled = true; Broken(e.Exception); };
         SetTexts();
 #if TRIAL
         if (args.Length > 0) { Trial(args); if (args[0] == "shot") return; }
 #endif
-        clock.Tick += (s, e) => { if (build != null && !build.Failed) Progress(); };
+        clock.Tick += (s, e) => { if (build != null && !build.Failed) Progress(); if (call.WaitOne(0)) { if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; w.Activate(); } };
         w.Loaded += (s, e) => { clock.Start(); Check(); if ((bool)choices["updates"]) Look(false); };      // not before: the answers must come back to the window's thread
         app.Run(w);
     }

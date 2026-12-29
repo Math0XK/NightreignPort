@@ -2,7 +2,15 @@
 
 In co-op, every player must have the same version.
 
-## 0.3.4 (pre-release, 2026-12-28)
+## 0.3.5 (not released yet)
+### Changed
+- The mod has no `.exe` any more: `NightreignPort.bat` opens the same window from its source code, with Windows' own PowerShell. No text window stays open beside it.
+
+### Fixed
+- Microsoft Defender blocked the download of version 0.3.4 as `Trojan:Script/Wacatac.B!ml`, very probably by mistake. See
+  [If your antivirus raises an alert](README.md#if-your-antivirus-raises-an-alert).
+
+## 0.3.4 (pre-release, 2026-12-28, withdrawn)
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
 
 ### Added
