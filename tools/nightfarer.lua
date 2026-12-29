@@ -287,12 +287,21 @@ function ExecAttack(r1, r2, l1, l2, b1, b2, is_guard, blend, ...)
   return attack(r1, r2, l1, l2, b1, b2, is_guard, blend, ...)
 end
 -- action + trigger also changes the weapon grip in Elden Ring, before any attack: only action + RB / LB still does
+-- while the cursed sword is drawn, as in Nightreign: neither the grip nor the weapon changes, and only the flasks can be used
 for _, k in ipairs({"ExecHandChange", "ExecWeaponChange"}) do
   local change = ER[k]
   ER[k] = function(...)
-    if NF.hero > 0 and (0 < held(SKILL) or 0 < held(ULTRA)) then return FALSE end
+    if NF.hero > 0 and (0 < held(SKILL) or 0 < held(ULTRA) or has(707060)) then return FALSE end
     return change(...)
   end
+end
+local item = ExecItem
+function ExecItem(...)
+  if NF.hero == 8 and c_HasActionRequest ~= FALSE and env0(1106, ACTION_ARM_USE_ITEM) == TRUE and has(707060) then
+    act0(2024); local kind = env0(231)               -- the kind of item is only known once the request has been taken
+    if kind ~= ITEM_DRINK and kind ~= ITEM_DRINK_MP then return FALSE end
+  end
+  return item(...)
 end
 -- the weapon art ("Unsheathe" of the katana, for instance) listens to the same key, and comes first: the skill has priority
 local stance = ExecArtsStance
