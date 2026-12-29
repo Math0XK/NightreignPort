@@ -8,6 +8,7 @@ Run it after moveset.py and classes.py, whose files it completes. Also writes th
 import re, struct, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import numpy as np
 import analyze as a
 import family
 from family import quoted
@@ -37,6 +38,14 @@ def pull(d, high):
     for k in range(len(T)):
         t = k * seconds / (len(T) - 1); T[k, 0, 1] += high * (1 - ease(t / 0.23)); T[k, 0, 2] -= 0.5 * (1 - ease((t - 0.07) / 0.2))
     return hkx.bake(d, seconds, T, R, motion, tracks)
+
+def leap(d, on, up):
+    """Kick off a wall. Nightreign ignores the height drawn in the animation (3.6 m, nearly twice too fast): its event 530 throws the body at `on` m/s
+    forward and `up` m/s upward (ChrPhysicsVelocityChangeParam, rows 500 to 510), which then falls back (FallControlParam, row 100). Same curve here."""
+    seconds, tracks, T, R, motion = decode(d); m = np.frombuffer(motion, "<f4").reshape(-1, 4).copy(); assert len(m) > 1
+    t = np.maximum(0, np.arange(len(m)) * seconds / (len(m) - 1) - 0.067); m[:, 1] = up * t - 16.5 / 2 * t * t; m[:, 2] = -on * t
+    return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
+LEAPS = {"a000_202410": (4.8, 9.0), "a000_202411": (4.8, 9.0), "a000_202420": (-1.3, 10.0)}
 
 def move(n):
     """Full number of an animation in Elden Ring."""
@@ -163,7 +172,7 @@ def main():
             old = int(m[1]) * 1000000 + int(m[2]); new = move(old); name = f"a{new // 1000000:03}_{new % 1000000:06}"
             if new == old and int(m[2]) not in sg.NATIVE and not (int(m[1]) == 38 and int(m[2]) in sg.BEHIND) or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
-            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else f[2]]); motions.add(name); added += 1
+            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else f[2]]); motions.add(name); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # made by beast.py on models of this archive
     for n in sg.BEAST_MOVES:
         name = f"a{sg.BEAST}_{n:06}"; files.append([1000000000 + sg.BEAST * 1000000 + n, f"{folder}\\{name}.hkx", (src / f"nr/beast/{name}.hkx").read_bytes()]); motions.add(name); added += 1
