@@ -1,6 +1,6 @@
 //! The figure of each hero: their size, the build of their limbs, and the fabric that follows both.
-use crate::{allies::session, divert, player, relics, FlushInstructionCache, VirtualProtect};
-use std::ffi::c_void;
+use crate::{allies::session, divert, leap, player, relics, target, FlushInstructionCache, VirtualProtect};
+use std::{ffi::c_void, sync::atomic::{AtomicUsize, Ordering::Relaxed}};
 
 /// Size of each hero, from Wylder to the Undertaker. All the outfits are cut for the same body; Nightreign makes that body bigger or smaller (its
 /// CharaInitParam, rows 30000 to 30900). Elden Ring kept the size of a character, on three axes, but nothing sets it for a player.
@@ -45,6 +45,28 @@ pub unsafe fn fabric(given: *mut u8, taken: *mut u8) -> bool {
     // the fabric gives bones of size 1 back: they keep it, and take the character's like all the others. mulps xmm6,[rsp+D0h] becomes movaps
     let mut old = 0; if VirtualProtect(girth as *mut c_void, 8, 0x40, &mut old) == 0 { return false }
     *girth.add(1) = 0x28; let was = old; VirtualProtect(girth as *mut c_void, 8, was, &mut old); FlushInstructionCache(-1, girth as *const c_void, 8); true
+}
+/// Where the fabric places the volumes that stand for the body (thighs, chest). It works out how each one turned from the place it had and the one it
+/// takes, which carries the size of the character: at any other size than 1, a volume at rest was seen turning, one way then the other, one frame in
+/// two. It pushed the fabric away each time, and the clothes flickered. We hand it the same place, at size 1.
+pub const VOLUMES: &str = "0F 29 A4 24 B0 00 00 00 0F 58 D1 0F 29 94 24 80 00 00 00 E8 ?? ?? ?? ?? FF C7 49 83 C7 08";
+static PLACE: AtomicUsize = AtomicUsize::new(0);
+pub unsafe fn volumes(p: *mut u8) -> bool { let call = p.add(19); PLACE.store(target(call.add(1)), Relaxed); divert(call, &leap(place as *const () as usize)) }
+type Place = [[f32; 4]; 4];                                                                 // three axes, then the position
+unsafe extern "system" fn place(volume: *mut u8, to: *mut Place, from: *const Place, time: f32, exact: u8) {
+    to.write_unaligned(squared(to.read_unaligned()));
+    std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, *mut Place, *const Place, f32, u8)>(PLACE.load(Relaxed))(volume, to, from, time, exact)
+}
+/// The same place with axes of length 1, at right angles; as it was when they already are, or make no sense.
+fn squared(mut m: Place) -> Place {
+    let dot = |a: [f32; 4], b: [f32; 4]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let long = [0, 1, 2].map(|k| dot(m[k], m[k]));
+    if long.iter().all(|l| (l - 1.0).abs() < 1e-3) || !long.iter().all(|l| (1e-4..1e4).contains(l)) { return m }
+    let unit = |a: [f32; 4]| { let l = dot(a, a).sqrt(); [a[0] / l, a[1] / l, a[2] / l, a[3]] };
+    let x = unit(m[0]); let lean = dot(m[1], x); let y = unit([m[1][0] - lean * x[0], m[1][1] - lean * x[1], m[1][2] - lean * x[2], m[1][3]]);
+    let z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0], m[2][3]];
+    if dot(z, m[2]) <= 0.0 || !dot(y, y).is_finite() { return m }                                             // a mirrored place
+    m[0] = x; m[1] = y; m[2] = z; m
 }
 /// The `size` bytes at `p` become a detour through `c`, which does their work and more.
 unsafe fn bend(p: *mut u8, size: usize, c: &[u8]) -> bool {
