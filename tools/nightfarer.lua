@@ -979,17 +979,18 @@ end
 -- Standing posture of each hero: the animations say how much of it shows (TimeActEditor_13 to 15: body, left leg, right leg; moveset.py). The
 -- moves of Elden Ring's other weapons say nothing: the posture then fades instead of vanishing in one image
 local LIMBS = {PoseAnime_Addtive_UpperBody = "TimeActEditor_13", PoseAnime_Addtive_LeftLeg = "TimeActEditor_14", PoseAnime_Addtive_RightLeg = "TimeActEditor_15"}
-NF.pose = {}
+NF.limbs = {}
 function NF.posture(h, dt)
   for k, source in pairs(LIMBS) do
-    local goal, now = h > 0 and GetVariable(source) or 0, NF.pose[k] or 0
+    local goal, now = h > 0 and GetVariable(source) or 0, NF.limbs[k] or 0
     now = now < goal and math.min(goal, now + dt * 6) or math.max(goal, now - dt * 6)
-    NF.pose[k] = now; SetVariable(k, now)
+    NF.limbs[k] = now; SetVariable(k, now)
   end
 end
 local feet = Master_Layer_onGenerate
 function Master_Layer_onGenerate(...)
-  if NF.hero > 0 and (NF.pose.PoseAnime_Addtive_LeftLeg or 0) + (NF.pose.PoseAnime_Addtive_RightLeg or 0) > 0 then return stance(...) end
+  -- standing only: walking and running keep a tenth of the posture, and Elden Ring's own feet, which hardly moved otherwise
+  if NF.hero > 0 and (NF.limbs.PoseAnime_Addtive_LeftLeg or 0) + (NF.limbs.PoseAnime_Addtive_RightLeg or 0) > 1 then return stance(...) end
   return feet(...)
 end
 -- his Single Shot does not empty the quiver

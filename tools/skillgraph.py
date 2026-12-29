@@ -280,7 +280,11 @@ def graft(er_tag, nr_tag, known):
     blend = lambda g: next(i for i in g.t.objects("hkbBlenderGenerator") if g.name(i) == "Master Blend")
     children = [c for c in nr.t.pointers(nr.ptr(blend(nr), "children")) if any(v in BLENDS and f == "weight" for f, v in nr.bindings(c)) or nr.name(nr.ptr(c, "generator")) == "UniqueIdleBlend"]
     assert len(children) == len(BLENDS) + 1
-    t.extend(t.at(blend(er), er.offsets("hkbBlenderGenerator")["children"]), t.graft(nr.t, children, fix))
+    layers = t.graft(nr.t, children, fix); t.extend(t.at(blend(er), er.offsets("hkbBlenderGenerator")["children"]), layers)
+    # the standing postures do not move: Elden Ring counts them in the hero's movement, which halved the speed of walking, running and sprinting
+    weight = er.offsets("hkbBlenderGeneratorChild")["worldFromModelWeight"]
+    still = [c for c in layers if er.name(er.ptr(c, "generator")) == "UniqueIdleBlend"]; assert len(still) == 1
+    struct.pack_into("<f", t.data, t.at(still[0], weight), 0.0)
     dodges(t, er, nr, fix); sprint(t, er, nr, fix); parries(t, er, nr, fix); done = heavy(t, er, nr, fix); casts(t, er, fix)
     report += ["dodges, 14 cocktails, the beast", "heavy guard: " + ", ".join(done)]
     # selectors: remove the missing animations
