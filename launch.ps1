@@ -92,13 +92,36 @@ if ($changed) {
     if ($LASTEXITCODE -ne 1) { Write-Host 'Launch cancelled.'; exit 1 }
 }
 
-# --- back up the saves, then launch
+# --- back up the saves, if they have changed since the last copy, then launch
 $saves = Join-Path $env:APPDATA 'EldenRing'
-if (Test-Path $saves) {
-    $dest = Join-Path $root ('_backup\' + (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))
-    try { Copy-Item $saves $dest -Recurse -ErrorAction Stop }
+$backup = Join-Path $root '_backup'
+function Get-Copies { @(Get-ChildItem -LiteralPath $backup -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d{4}(-\d\d){2}_\d\d(-\d\d){2}$' } | Sort-Object Name -Descending) }
+function Get-State($folder) {      # name, size and date of each file, except the graphics settings: the game writes them again every time
+    $at = (Get-Item -LiteralPath $folder).FullName.Length
+    (Get-ChildItem -LiteralPath $folder -Recurse -File -ErrorAction Stop | Where-Object { $_.Extension -ne '.xml' } |
+        ForEach-Object { '{0}|{1}|{2}' -f $_.FullName.Substring($at), $_.Length, $_.LastWriteTimeUtc.Ticks } | Sort-Object) -join "`n"
+}
+if (Test-Path -LiteralPath $saves) {
+    try {
+        $last = Get-Copies | Select-Object -First 1
+        if ($last -and (Get-State $last.FullName) -ceq (Get-State $saves)) { Write-Host "Saves unchanged since the copy of $($last.Name)" }
+        else {
+            # under another name until it is whole: a copy cut short is never taken for a good one
+            $dest = Join-Path $backup (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'); $part = Join-Path $backup 'unfinished'
+            if (Test-Path -LiteralPath $part) { Remove-Item -LiteralPath $part -Recurse -Force -ErrorAction Stop }
+            New-Item -ItemType Directory -Path $backup -Force -ErrorAction Stop | Out-Null
+            Copy-Item -LiteralPath $saves -Destination $part -Recurse -ErrorAction Stop
+            Rename-Item -LiteralPath $part -NewName (Split-Path $dest -Leaf) -ErrorAction Stop
+            Write-Host "Saves copied to $dest"
+        }
+    }
     catch { Write-Host "Backup failed, launch cancelled: $_" -ForegroundColor Red; exit 1 }
-    Write-Host "Saves copied to $dest"
+    # each copy can weigh 250 MB: keep the last five, and the last one of each of the last five days of play
+    $copies = Get-Copies
+    $kept = @($copies | Select-Object -First 5) + @($copies | Group-Object { $_.Name.Substring(0, 10) } | Sort-Object Name -Descending | Select-Object -First 5 | ForEach-Object { $_.Group[0] }) | ForEach-Object Name
+    $old = @($copies | Where-Object { $kept -notcontains $_.Name })
+    foreach ($copy in $old) { Remove-Item -LiteralPath $copy.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($old) { Write-Host "Old copies of the saves removed: $($old.Count). To keep one for good, give its folder another name." }
 }
 # --no-boot-boost: with me3 0.14.0 and Elden Ring 1.17.2, me3's archive cache
 # crashes the game at startup, even without any mod. The price: a slower start.
