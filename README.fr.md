@@ -27,8 +27,8 @@
 > - **Projet de fan, gratuit et non officiel**, sans lien avec FromSoftware, Bandai Namco ni l'auteur de Seamless Co-op, et sans leur
 >   approbation. *Elden Ring* et *Nightreign* sont des marques de leurs propriétaires.
 > - **Créé avec l'aide de l'IA.** L'intelligence artificielle a été utilisée pour créer ce mod.
-> - **Fourni tel quel, sans garantie, à vos risques.** Vos sauvegardes sont copiées dans `_backup/` à chaque lancement du mod ; gardez-en
->   aussi une à part.
+> - **Fourni tel quel, sans garantie, à vos risques.** Vos sauvegardes sont copiées dans `_backup/` au lancement du mod, si elles ont
+>   changé ; seules les dernières copies sont gardées (cinq, et une pour chacun des cinq derniers jours de jeu). Gardez-en aussi une à part.
 
 Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
 Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
