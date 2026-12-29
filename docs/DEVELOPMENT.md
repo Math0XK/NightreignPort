@@ -5,8 +5,9 @@
 ## In short
 - `tools/install.py` reads both games' archives, converts what the mod needs into `_work/new`, compares the result with
   `docs/fingerprints.json`, then replaces `mod/`. Nothing is written to the game folders, and nothing is sent anywhere.
-- `NightreignPort.bat`, the file players open, starts `tools/NightreignPort.exe` (C# and WPF, on the .NET Framework that is part of Windows). It checks the computer, runs `tools/install.py --progress`, changes `nightfarer.ini` and
-  starts `scripts/2-play.bat`. Windows warns loudly about an unknown `.exe` that was downloaded, and only asks a question about a `.bat`: hence this way in.
+- `NightreignPort.bat`, the file players open, runs `tools/setup/window.ps1`, which compiles `tools/setup/Program.cs` (C# and WPF) in memory with what comes with Windows. The window checks the computer, runs
+  `tools/install.py --progress`, changes `nightfarer.ini` and starts `scripts/2-play.bat`. There is no `.exe` on purpose: Windows warns loudly about an unknown one, and version 0.3.4, which had one, was taken
+  for a virus ([the story](../README.md#if-your-antivirus-raises-an-alert)). Do not bring one back.
 - `scripts/` does the same work without the window: `scripts/1-install.bat` runs `tools/install.py` as text, `scripts/2-play.bat` runs `launch.ps1`, `scripts/3-report.bat` runs `tools/report.ps1`.
 - `tools/setup/updates.ps1` is the only file that goes online, when the player asks for it. Without it, the option disappears.
 - me3 loads `mod/`, Seamless Co-op and the companion DLL, as described in `NightreignPort.me3`; `NightreignPort-solo.me3` is the
@@ -17,20 +18,20 @@
 
 ## Making a release
 1. Change the version in `native/Cargo.toml` (the title screen shows it) and complete `CHANGELOG.md`.
-2. Run `native/build.ps1` and `tools/setup/build.ps1`, which refuse a DLL or a program containing a folder of your computer.
+2. Run `native/build.ps1`, which refuses a DLL containing a folder of your computer.
 3. Run `python tools/install.py --seal`, which records the new fingerprints.
 4. Commit, then make the two ZIPs. The one for GitHub: `git archive --format=zip --prefix=NightreignPort/ -o NightreignPort-X.Y.Z.zip HEAD`.
    The one for Nexus Mods, whose rules forbid going online: the same command with `-o NightreignPort-X.Y.Z-nexus.zip` and, after `HEAD`,
    `-- . ":(exclude)tools/setup/updates.ps1"`.
-5. Extract it in a new folder, run `NightreignPort.bat` there and build the mod: the window must end on "Ready to play".
-6. Go through [the tests](TESTING.md).
+5. Scan both ZIPs with Microsoft Defender, up to date, and again after publishing, by downloading them with a browser: an alert may only come the next day.
+6. Extract it in a new folder, run `NightreignPort.bat` there and build the mod: the window must end on "Ready to play".
+7. Go through [the tests](TESTING.md).
 
 `native/build.ps1 -Trial` builds a DLL with test commands (teleport, items, simulated controller): never distribute it.
 
 ## Tools (Python 3.12+)
 - `tools/setup/`: the window. `window.xaml` (its drawing), `text.json` (its words, English and French), `Program.cs` (what it does), `check.ps1` (what the computer has),
-  `updates.ps1` (the optional search for a new version). `build.ps1` compiles them into `tools/NightreignPort.exe`, with the C# compiler that comes with Windows.
-  `build.ps1 -Trial <folder>` makes one whose command `shot page.png 4 en` draws a page into a picture: never distribute it.
+  `updates.ps1` (the optional search for a new version). `window.ps1` opens it. `window.ps1 shot page.png 4 en` draws a page into a picture.
   A new option of `nightfarer.ini` needs a line in `Options` and `Groups` of `Program.cs`, and its `set:` and `tip:` texts in both languages.
 - `tools/common.ps1`: finds the games and me3, for the window and `launch.ps1`. The choices made in the window go to `_settings.json`, which git ignores.
 - `tools/install.py`: runs all the others. `--seal` (for the author) records the fingerprints of the result in `docs/fingerprints.json`.

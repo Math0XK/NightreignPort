@@ -1,4 +1,4 @@
-"""Runs a tool and tells which file it is on, for the window of NightreignPort.exe: python follow.py <tool.py> <arguments>
+"""Runs a tool and tells which file it is on, for the window: python follow.py <tool.py> <arguments>
 The tool itself is unchanged: Python reports each file it opens. Prints lines "~ <read or write> <er, nr, mod or -> <file>"."""
 import os, runpy, sys, time
 from pathlib import Path

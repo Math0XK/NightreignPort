@@ -1,4 +1,4 @@
-# What this computer has and what is missing, as JSON for NightreignPort.exe. Reads only.
+# What this computer has and what is missing, as JSON for the window. Reads only.
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'common.ps1')
