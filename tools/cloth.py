@@ -2,7 +2,9 @@
 
 All the outfits are cut for the same body, which the game then draws bigger or smaller (native/src/figure.rs). The simulated fabric keeps its own
 lengths, though: at the Revenant's size, a skirt cut for a body of 1 would hang too low and swell. A simulation file (Havok "tagfile") describes its
-own types: we read them, then resize every length it holds. Places are left alone: they are relative to the bones, which have the hero's size.
+own types: we read them, then resize every length it holds. The places of the fabric's points are left alone: they follow bones that carry the
+hero's size. The volumes that stand for the body are resized whole, places included: the simulation holds them by bones of size 1. A fabric left
+larger than the body it goes round never comes to rest: it jumps between two positions, one frame in two, and seems to flicker.
 """
 import struct
 
@@ -22,10 +24,17 @@ LENGTHS = {
     "hclSimClothData::ParticleData": ("radius",),
     "hclSimClothData::CollidablePinchingData": ("pinchDetectionRadius",),
     "hclCollidable": ("pinchDetectionRadius",),
-    "hclTaperedCapsuleShape": ("smallRadius", "bigRadius"),
-    "hclCapsuleShape": ("radius",),
-    "hclSphereShape": ("radius",),
+    "hclSimClothData": ("maxParticleRadius",),
+    "hclTaperedCapsuleShape": ("small", "big", "coneApex", "lVec", "dVec", "smallRadius", "bigRadius", "l", "d"),
+    "hclCapsuleShape": ("start", "end", "radius", "capLenSqrdInv"),
+    "hclSphereShape": ("sphere",),
+    "hclVolumeConstraintMx::FrameBatchData": ("frameVector",),
+    "hclVolumeConstraintMx::ApplyBatchData": ("frameVector",),
+    "hclVolumeConstraintMx::FrameSingleData": ("frameVector",),
+    "hclVolumeConstraintMx::ApplySingleData": ("frameVector",),
 }
+VECTORS = ("small", "big", "coneApex", "lVec", "dVec", "start", "end", "sphere")           # four numbers in a row; "frameVector": four, or sixteen times four
+POWER = {"maxRestPoseHeightSq": 2, "capLenSqrdInv": -2}                                     # a length squared, one over a length squared
 
 class Tagfile:
     """Items of a Havok tagfile, with the types it describes: `items` holds (type, address, count)."""
@@ -81,11 +90,12 @@ def resize(d, scale):
     for i, start, count in file.items:
         fields = LENGTHS.get(file.types[i]["name"]) if i else None
         if not fields: continue
-        size, places = file.size(i), file.places(i)
+        size, places, batch = file.size(i), file.places(i), "Batch" in file.types[i]["name"]
         for at in range(start, start + count * size, size):
             for name in fields:
-                v, = struct.unpack_from("<f", d, at + places[name])
-                if abs(v) < 1e6: struct.pack_into("<f", out, at + places[name], v * (scale * scale if name.endswith("Sq") else scale))     # beyond: "no limit"
+                for k in range(4 if name in VECTORS else 1 if name != "frameVector" else 64 if batch else 4):
+                    p = at + places[name] + 4 * k; v, = struct.unpack_from("<f", d, p)
+                    if abs(v) < 1e6: struct.pack_into("<f", out, p, v * scale ** POWER.get(name, 1))           # beyond: "no limit"
     return bytes(out)
 
 def scale(model):
