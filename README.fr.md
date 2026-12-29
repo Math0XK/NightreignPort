@@ -1,8 +1,12 @@
-![Elden Ring Nightreign Mod](docs/images/banner.png)
+![Nightreign Port : mod Elden Ring avec les dix personnages de Nightreign](docs/images/banner.png)
 
-# Nightreign Port
+# Nightreign Port : jouer les personnages de Nightreign dans Elden Ring
 
 *[English version](README.md) (version de référence)* · **[Soluce : où tout trouver](docs/GUIDE.fr.md)** · [Changements (en anglais)](CHANGELOG.md)
+
+**Nightreign Port est un mod gratuit pour Elden Ring, qui apporte les dix personnages jouables d'Elden Ring Nightreign dans le jeu de base et Shadow of the Erdtree** :
+Rôdeur, Gardien, Œil perçant, Duchesse, Forban, Revenante, Anachorète, Exécuteur, Érudit et Fossoyeuse, avec leurs compétences, arts ultimes, enchaînements, tenues et
+reliques, et le sprint et l'escalade de Nightreign.
 
 # CONÇU POUR SEAMLESS CO-OP
 **Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.

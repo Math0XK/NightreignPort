@@ -1,8 +1,12 @@
-![Elden Ring Nightreign Mod](docs/images/banner.png)
+![Nightreign Port: Elden Ring mod with the ten Nightreign characters](docs/images/banner.png)
 
-# Nightreign Port
+# Nightreign Port: play the Nightreign characters in Elden Ring
 
 *[Version française](README.fr.md)* · **[Guide: where to find everything](docs/GUIDE.md)** · [Changelog](CHANGELOG.md)
+
+**Nightreign Port is a free Elden Ring mod that brings the ten playable characters of Elden Ring Nightreign, the Nightfarers, to the base game and Shadow of the Erdtree**:
+Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, Recluse, Executor, Scholar and Undertaker, with their skills, ultimate arts, movesets, outfits and relics, and Nightreign's
+sprint and wall climbing.
 
 # MADE TO WORK WITH SEAMLESS CO-OP
 **Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
