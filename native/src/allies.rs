@@ -205,12 +205,14 @@ pub unsafe fn foe(c: *mut u8) -> bool { !matches!(team(c), 0 | 1 | 2 | 26 | 47) 
 unsafe fn large(c: *mut u8) -> bool { let (tall, wide) = girth(c); tall > 2.65 || wide > 0.75 || team(c) == 7 }
 /// The enemy in front of `hero`, within reach of the chain: 21 m, like the scenery (skilldata.hook), and as high as one can aim.
 const CHAIN: f32 = 21.0;
-unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> {
+unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> { sought(hero, false) }
+/// `sure`: the blow has landed, someone is there. A large body reaches far from its center, and over the furniture.
+unsafe fn sought(hero: *mut u8, sure: bool) -> Option<*mut u8> {
     let (p, b) = (place(hero)?, physics(hero)?); let (dx, dz) = facing(b); let mut best = None;
     for c in crowd() {
         if c == hero || !foe(c) { continue } let Some(q) = place(c) else { continue }; let (x, z) = (q[0] - p[0], q[2] - p[2]); let flat = x.hypot(z).max(0.01);
-        let front = (x * dx + z * dz) / flat; let wide = girth(c).1; if flat - wide > CHAIN || (q[1] - p[1]).abs() > 3.0 + flat * 0.6 || (x * dz - z * dx).abs() > wide + 1.2 || front < 0.5 { continue }
-        if RAY.load(Relaxed) != 0 && PHYSICS.load(Relaxed) != 0 && hit([p[0], p[1] + 1.2, p[2]], [x * 0.95, q[1] - p[1] + girth(c).0 * 0.6 - 1.2, z * 0.95]) { continue }        // a wall in between
+        let front = (x * dx + z * dz) / flat; let wide = girth(c).1; if flat - wide > CHAIN || (q[1] - p[1]).abs() > 3.0 + flat * 0.6 || (x * dz - z * dx).abs() > wide + if sure { 3.0 } else { 1.2 } || front < 0.5 { continue }
+        if !sure && RAY.load(Relaxed) != 0 && PHYSICS.load(Relaxed) != 0 && hit([p[0], p[1] + 1.2, p[2]], [x * 0.95, q[1] - p[1] + girth(c).0 * 0.6 - 1.2, z * 0.95]) { continue }        // a wall in between
         let rank = flat * (3.0 - 2.0 * front); if best.map_or(true, |(r, _)| rank < r) { best = Some((rank, c)) }
     }
     best.map(|b| b.1)
@@ -232,10 +234,16 @@ unsafe fn slope(c: *mut u8) {
 }
 /// Kind of catch, as in Nightreign: 21 the enemy is pulled, 20 it is too heavy and the hero goes to it, 0 nobody.
 static PREY: AtomicUsize = AtomicUsize::new(0);
+/// Enemy the chain has touched, and when: Nightreign asks its engine nothing else.
+static TOUCHED: Mutex<Option<(usize, Instant)>> = Mutex::new(None);
+unsafe fn touched(t: i32) -> Option<*mut u8> {
+    let (c, at) = (*TOUCHED.lock().ok()?)?; let c = c as *mut u8; (at.elapsed().as_millis() < t.min(700) as u128 && crowd().contains(&c) && foe(c)).then_some(c)
+}
 /// `t`: time since the throw (ms). The chain leaves the hand at 0.17 s and covers its 21 m in 0.3 s: a close enemy is caught at once.
-pub unsafe fn hook(t: i32) -> i32 {
+/// `sure`: the script has seen the blow land.
+pub unsafe fn hook(t: i32, sure: bool) -> i32 {
     let near = |c: &*mut u8| player().and_then(|p| Some((place(p)?, place(*c)?))).is_some_and(|(p, q)| (q[0] - p[0]).hypot(q[2] - p[2]) - girth(*c).1 <= (t - 170) as f32 / 300.0 * CHAIN + 0.5);
-    let Some(c) = player().and_then(|p| hooked(p)).filter(near) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
+    let Some(c) = touched(t).or_else(|| player().and_then(|p| sought(p, sure)).filter(|c| sure || near(c))) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
 }
 
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.
@@ -258,7 +266,8 @@ unsafe fn haul(dt: f32) {
     let Some(me) = player() else { return };
     for hero in session().into_iter().chain([me]) {
         if !moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.8) { if let Ok(mut l) = THROWS.lock() { l.retain(|t| t.0 != hero as usize) } continue }
-        let Some(c) = hooked(hero) else { continue }; if large(c) { continue }
+        let prey = PREY.load(Relaxed) as *mut u8; let prey = (hero == me && !prey.is_null() && crowd().contains(&prey) && foe(prey)).then_some(prey);
+        let Some(c) = prey.or_else(|| hooked(hero)) else { continue }; if large(c) { continue }
         if hero == me && moves(hero).iter().any(|(n, _, _, t)| (*n == 500005 || *n == 505005) && *t < 0.2) { aim(c, 20.0) }
         let Ok(mut l) = THROWS.lock() else { continue }; let key = (hero as usize, c as usize);
         if !l.iter().any(|t| (t.0, t.1) == key) { l.push((key.0, key.1, place(hero).is_some_and(|p| guards(c, p)))) }
@@ -277,8 +286,9 @@ unsafe fn haul(dt: f32) {
 /// Way covered by the move at each quarter of a second (m): Nightreign's own rush, slow to start, then faster and faster.
 const RUSH: [f32; 7] = [0.0, 0.55, 3.86, 9.6, 14.25, 16.33, 17.29];
 fn rush(t: f32) -> f32 { let k = (t * 4.0).clamp(0.0, 5.999); let i = k as usize; RUSH[i] + (RUSH[i + 1] - RUSH[i]) * (k - i as f32) }
-/// The hero rushes to the enemy that is too heavy, if the way is clear and there is ground, then stays in contact: the momentum would carry them
-/// through. The move itself carries the body straight ahead; what is added here only bends it towards the enemy.
+/// The hero rushes to the enemy that is too heavy, if there is ground, then stays in contact: the momentum would carry them through. The move itself
+/// carries the body straight ahead; what is added here only bends it towards the enemy, over the furniture and the debris. Where nothing passes, the
+/// move goes on by itself, and the game stops it against the wall.
 /// `t`: time into the move (ms), `dt`: 0 while paused. Returns 1 once arrived.
 pub unsafe fn fly(t: i32, dt: f32) -> i32 {
     let c = PREY.load(Relaxed) as *mut u8; if c.is_null() || !crowd().contains(&c) || t < 150 && dt > 0.0 { return 0 }
@@ -290,7 +300,8 @@ pub unsafe fn fly(t: i32, dt: f32) -> i32 {
     let now = t as f32 / 1000.0; let own = rush(now) - rush(now - dt); let far = (flat - near) / (17.0 - rush(now)).max(1.0);     // farther than the move carries: a little faster
     let step = (own * far.clamp(1.0, 1.6)).min(left); let (dx, dz) = facing(b);
     let to = [p[0] + x / flat * step - dx * own, p[1] + (q[1] - p[1]) * step / left.max(step).max(0.1), p[2] + z / flat * step - dz * own];
-    if passes(p, stop, 0.3) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); risk(); 0 } else { PREY.store(0, Relaxed); 1 }
+    let over = [0.0, 0.5, 1.0, 1.5].into_iter().find(|up| passes([p[0], p[1] + up, p[2]], [stop[0], stop[1] + up, stop[2]], 0.3));
+    if let Some(up) = over { (b.add(0x70) as *mut [f32; 3]).write_unaligned([to[0], to[1] + f32::min(up, 6.0 * dt), to[2]]); risk() } 0
 }
 
 /// Out of the claw shot, the hero leaps ahead. In Nightreign the leap's own move only rises: the way forward is the momentum of the rush, of which its engine
@@ -373,6 +384,7 @@ pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
     if !part.is_null() && !from.is_null() { powers::met(*(part.add(8) as *const *mut u8), from) }
     if !hit.is_null() && risen::harmless(from) { (hit.add(0x228) as *mut i32).write_unaligned(0); return }        // an ally's risen enemy: it strikes on their computer
     if part.is_null() || from.is_null() || hit.is_null() { return } let victim = *(part.add(8) as *const *mut u8);
+    if player() == Some(from) && !victim.is_null() && moves(from).iter().take(3).any(|m| matches!(m.0, 500000..=500019 | 505000..=505019)) { if let Ok(mut t) = TOUCHED.lock() { *t = Some((victim as usize, Instant::now())) } }
     let lost = (hit.add(0x228) as *const i32).read_unaligned(); if lost <= 0 { return } risen::strikes(from, lost);
     let mine = player() == Some(from); if (mine && !victim.is_null() && foe(victim) || player() == Some(victim) && foe(from)) && from != victim {
         if let Ok(mut f) = FOUGHT.lock() { *f = Some(Instant::now()) }

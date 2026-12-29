@@ -819,7 +819,7 @@ local each = {
     local since = fire and NF.time - NF.thrown or 0  -- the chain unfolds from 0.17 to 0.47 s
     if since > 0.17 and since < 0.65 and NF.hook == 0 then
       -- the targeted enemy comes before the scenery behind it; 20 and 21 come from the DLL, according to its size
-      local prey = NF.mine and env0(9534, math.floor(since * 1000)) or 0
+      local prey = NF.mine and env0(9534, math.floor(since * 1000), NF.hit and 1 or 0) or 0
       NF.hook = prey > 0 and prey or NF.hit and 21 or has(BASE + 310) and 1 or 0
     end
     -- only once per throw
