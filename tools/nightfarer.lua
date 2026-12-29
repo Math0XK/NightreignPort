@@ -989,7 +989,8 @@ function NF.posture(h, dt)
 end
 local feet = Master_Layer_onGenerate
 function Master_Layer_onGenerate(...)
-  if NF.hero > 0 and (NF.limbs.PoseAnime_Addtive_LeftLeg or 0) + (NF.limbs.PoseAnime_Addtive_RightLeg or 0) > 0 then return stance(...) end
+  -- standing only: walking and running keep a tenth of the posture, and Elden Ring's own feet, which hardly moved otherwise
+  if NF.hero > 0 and (NF.limbs.PoseAnime_Addtive_LeftLeg or 0) + (NF.limbs.PoseAnime_Addtive_RightLeg or 0) > 1 then return stance(...) end
   return feet(...)
 end
 -- his Single Shot does not empty the quiver
