@@ -43,9 +43,6 @@ FORCE = {1: (80, 65, 410), 2: (78, 150, 110), 3: (45, 70, 280), 4: (55, 70, 70),
 # Nightreign's arrows add nothing to the bow's strength. Elden Ring's do: BOW is the average strength of a bow over the game.
 BOW = 130
 
-# Cursed sword revealed: its flames follow the blade. {visual: fields that hold a point of the hero's weapon}
-BLADE_VFX = {503700: (38,), 503705: range(60, 124, 8)}
-
 def limb(hero, code):
     """Elden Ring attachment point for a skill object's Nightreign one."""
     if not 5000 <= code < 8000: return code
@@ -140,7 +137,6 @@ class Port:
         if i <= 0 or i not in self.nr["SpEffectVfxParam"].rows or not self._new("SpEffectVfxParam", i, i): return
         rows = self.er["SpEffectVfxParam"].rows; r = rows[i] = bytearray(self.nr["SpEffectVfxParam"].rows[i]); r[150:156] = rows[0][150:156]
         for o in range(0, 24, 4): self.effect_file(get(r, o))
-        for o in BLADE_VFX.get(i, ()): struct.pack_into("<h", r, o, limb(8, struct.unpack_from("<h", r, o)[0]))
 
     def bullet(self, i):
         if i <= 0 or not self._new("Bullet", i, i): return
@@ -482,6 +478,13 @@ class Port:
         for k in (707053, 707055, 707056): r = rows[k]; r[696:700] = bytes(4); struct.pack_into("<2f", r, 8, 0.15, 0.0); struct.pack_into("<i", r, 372, -1)
         struct.pack_into("<i", rows[707052], 292, -1); struct.pack_into("<i", rows[707051], 372, -1)
         for k in (707051, 707052): group(rows[k], 5); rows[k][320:324] = rows[BASE + 1][320:324]
+        # the revealed blade burns. Nightreign coats it like a grease (visual 503705), which Elden Ring only does for the first two pieces of a weapon:
+        # the same flames hang from its five points instead. The burst that comes with them (503700) leaves its middle
+        looks = self.er["SpEffectVfxParam"].rows; struct.pack_into("<h", looks[503700], 38, limb(8, 5302)); flame = looks[503705]; assert get(rows[707051], 396) == 503705
+        flame[42] = 0; struct.pack_into("<16i", flame, 60, *[-1] * 16)
+        for k, o in enumerate((396, 400, 404, 408, 412)):
+            if k: assert get(rows[707051], o) == -1 and BASE + 710 + k not in looks; looks[BASE + 710 + k] = bytearray(flame); struct.pack_into("<i", rows[707051], o, BASE + 710 + k)
+            struct.pack_into("<h", looks[BASE + 710 + k if k else 503705], 36, limb(8, 5300 + k))
         # passives: effect carried by the armor, or applied by the script
         for k in (330, 333): add(k, 1.5, source=rows[705050], i368=-1, i396=-1)          # not dying: two effects taking turns
         add(331, 0.0, f156=-50.0);                                                                 # Sixth Sense: healing
