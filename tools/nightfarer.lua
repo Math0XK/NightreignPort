@@ -186,7 +186,7 @@ local start = {
     function() all("W_RockWallAttackStart") end,
     function() all("W_LivingDeadStart") end,
     function() all("W_BloodMagicStart") end,
-    function() NF.beast_at = NF.time; all("W_DemonBeastStart") end,
+    function() NF.beast_at = NF.time; SetVariable("AddDemonSwordModeBlend", 0); all("W_DemonBeastStart") end,          -- the cursed sword's stance ends here
     function() all("W_JointChainStart") end,
     function() SetVariable("IsBonusUlt", bool(NF.bonus)); all("W_BlinkStakeStart") end}}
 NF.start = start
@@ -892,7 +892,7 @@ NF.each = each
 -- Aspects of the Crucible: the beast. Nightreign hides the player and gives them the controls of a creature (script c9997.hks); here the player
 -- takes its body, and these controls are reproduced: R1 chains four hits, R2 hits hard, L1 roars, L2 throws the final blow.
 local BEAST = BASE + 370
-local function play(n) if n == 20000 or n == 3030 then NF.boon("roar") end; NF.pose, NF.pose_at = n, NF.time; act0(154, HAND_RIGHT); ExecEventAllBody("W_NfBeast" .. n) end
+local function play(n) if n == 20000 or n == 3030 then NF.boon("roar") end; if n ~= 20010 and n ~= 3035 then NF.leaving = nil end; NF.pose, NF.pose_at = n, NF.time; act0(154, HAND_RIGHT); ExecEventAllBody("W_NfBeast" .. n) end
 local function beast_over() NF.beast, NF.leaving = nil, nil; give(BASE + 204); ExecEventAllBody("W_Idle") end
 local FOLLOW = {[0] = {3000, 3005}, [2000] = {3000, 3005}, [2100] = {3000, 3005}, [3000] = {3001, 3005}, [3001] = {3002, 3005}, [3002] = {3003, 3005}, [3003] = {3000, 3005},
                 [3005] = {3001, 3007}, [3007] = {3000, 3005}, [3010] = {3001, 3007}, [3015] = {3001, 3005}, [3016] = {3001, 3005}, [3017] = {3001, 3005}, [6000] = {3010, 3005}}
@@ -916,7 +916,8 @@ local function beast_move()
   play(v < 0.75 and 2000 or 2100); return true
 end
 local function beast_update(n)
-  NF.beast_seen = NF.time
+  NF.beast_seen = NF.time; SetThrowAtkInvalid()          -- no critical hit: Nightreign's creature has none (nothing for it in ThrowParam)
+  local over = (NF.beast or 0) <= NF.time
   local since = NF.time - (NF.pose_at or NF.time)
   local still = n == 0 or n == 2010 or n == 2110
   if still then act0(9100) end                       -- only at rest: during an attack, it would cancel its hits
@@ -931,13 +932,18 @@ local function beast_update(n)
     act0(147)
     if (n ~= 3015 or since > 0.4) and (env0(201) == TRUE or n ~= 7000 and env0(200) == FALSE) then play(n == 7000 and 7400 or 3017); return end
     if n == 3015 and env0(339, 0) == TRUE then play(3016); return end
-    if n == 7000 and beast_attack(n) then return end
+    if n == 7000 and not over and beast_attack(n) then return end
     if since > 8 then beast_over(); ExecEventAllBody("W_FallDeath") end
     return
   end
   if env0(200) == TRUE and not (JUMP[n] and since < 0.5) then play(7000); return end
-  if (NF.beast or 0) <= NF.time and n ~= 20000 and not has(707120) then play(20010); return end
   if n == 3000 or n == 3010 then act0(2001, n == 3000 and 1.2 or 0.85) end
+  -- time is up: the blow under way lands (effect 707120, as in Nightreign), then the form ends. Nothing else may start: one more blow would bring
+  -- the effect back, and striking without a pause kept the form forever
+  if over and n ~= 20000 then
+    if not has(707120) or env0(339, 0) == TRUE then play(20010) else act0(2027) end
+    return
+  end
   if n == 2100 and GetVariable("MoveSpeedLevel") > 1.1 then act0(2001, 1.3) end      -- sprint: Nightreign's beast only walks and runs, the button would do nothing
   if n == 0 or n == 2000 or n == 2100 then SetTurnSpeed(360) else act0(2027) end
   if beast_attack(n) then return end
@@ -966,6 +972,7 @@ function NF.beast_watch()
       NF.beast_at, NF.leaving = nil, nil; NF.beast = NF.time + WILD; NF.beast_seen = NF.time; give(BEAST); give(BASE + 371); play(20000)
     end
   elseif NF.beast then
+    SetThrowAtkInvalid()
     if NF.leaving then NF.beast = NF.beast + (NF.dt or 0) end
     NF.gauge = 100 * math.max(0, math.min(1, (NF.beast - NF.time) / WILD))
     if env0(1000) <= 1 or not has(BEAST) and NF.pose ~= 20000 then beast_over()      -- no health left: the hero takes their form back
