@@ -248,6 +248,9 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
     if flash { m.flash = Some(Instant::now()) }
     let mut p = Pen { screen, memory: m };
     p.brands(hero != 0); p.dials(hero == 9); p.allies(hero != 0); p.bonds(hero != 0);
+    // the claw shot being aimed: Nightreign's three points around the enemy the chain would reach
+    let prey = if hero == 1 && get(19) != 0 { allies::sighted().and_then(|c| chest(c)).and_then(|at| project(at)) } else { None };
+    p.visible("NF/Hook", prey.is_some()); if let Some(at) = prey { p.place("NF/Hook", at) }
     // ultimate art
     p.visible("NF/Ult", hero != 0); p.visible("NF/Skill", hero != 0 && hero != 7); p.visible("NF/Mix", hero == 7);
     p.visible("PlayerHUD/ItemPanel", hero != 6 || get(12) == 0);                            // lyre in hand: the spirits' names take the place of the items

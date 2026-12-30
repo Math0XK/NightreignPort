@@ -36,6 +36,7 @@ DIAL, DIALS = 52, 8                                                  # AnalyzeTa
 LENS, LENS_IMAGE = 690, "MENU_FE_AnalyzeGauge_07"                    # the Analyse lens, across the whole screen
 SMALLER = {LENS_IMAGE: 0.7, "MENU_In_bg_05": 0.25}                   # images shown much smaller than they are, stored smaller: the lens, the shadow behind the key guide
 RESCUE, ALLIES = 439, 4                                              # the downed hero's gauge again, smaller, one per downed ally
+HOOK = 372                                                           # DestinyHitCursor, the three points around the enemy the claw shot aims at
 BOND, BONDS = "StatusIcon_20497", 8                                 # Communion's symbol, one per linked enemy
 GUIDE, GUIDES = 654, 3                                               # ActionGuide: one line of the key guide, on the right of the screen
 
@@ -162,6 +163,7 @@ def screen(er, nr, sizes):
     for k in range(GUIDES): parts[130 + k] = place(130 + k, line, matrix(1, 1, 1900, 918 + 44 * (k + 1 - GUIDES)), f"Guide_{k}")
     bond = g.icon([BOND], sizes)
     for k in range(BONDS): parts[150 + k] = place(150 + k, bond, matrix(0.3, 0.3, 0, 0), f"Bond_{k}")
+    parts[160] = place(160, g.copy(HOOK, {}), matrix(1, 1, 0, 0), "Hook")
     ally = g.copy(RESCUE, {})
     for k in range(ALLIES): parts[140 + k] = place(140 + k, ally, matrix(0.7, 0.7, 0, 0), f"Ally_{k}")
     root = g.sprite([parts]); start = rect(er, 8) + 4; out, done = bytearray(er[:start]), False

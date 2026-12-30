@@ -23,6 +23,8 @@ In co-op, every player must have the same version.
 - Scholar, Bagcraft: twice as many of each item with levels can be carried, and half as many more throwing knives, 99 at most. A pot still needs a free cracked pot.
 - Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
   of drifting away, and can catch the ledge above.
+- Wylder: the claw shot starts to recharge when it is fired, on releasing the keys, not on pressing them: aiming and giving up costs nothing. While aiming, Nightreign's reticle
+  surrounds the enemy the chain would reach ([#31](https://github.com/Math0XK/NightreignPort/issues/31)). **Not confirmed in game yet.**
 - Every character: in mid-air, after a jump or off an edge, the stick moves the hero, and they fall as fast as in Nightreign, nearly three times faster than in Elden Ring
   ([#30](https://github.com/Math0XK/NightreignPort/issues/30)). **Not confirmed in game yet.**
 - Every character: the heavy landing starts at 8 m, as in Nightreign. Elden Ring also has a middle one from 4 m, which stopped the hero. From 8 m, a hero on the move rolls instead of
