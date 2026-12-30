@@ -747,7 +747,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9531 => { let what = arg(2); allies::ask(what, if what == 9 || what >= 90 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
         9534 => allies::hook(arg(2), arg(3) != 0),
-        9559 => allies::sight(),
+        9559 => allies::aiming(),
         9535 => allies::tick(arg(2)),
         9536 => allies::anchor(arg(2)),
         9537 => allies::restage(arg(2), arg(3)),
