@@ -25,6 +25,8 @@ In co-op, every player must have the same version.
   of drifting away, and can catch the ledge above.
 - Every character: the ultimate gauge gains 0.3% per second in combat instead of 0.1%, and each enemy killed brings 1.5%, or 0.5% when an ally kills it, as in Nightreign.
 - Undertaker, Loathsome Hex: the great spear of bones she throws herself forward with can be seen. Only its trail was, and she held nothing.
+- Undertaker: black flashes across the screen and stutter, above all during Loathsome Hex, but whenever her hammer was in hand. The model of the bone
+  spear, always loaded with it, carried data its Elden Ring material does not know.
 - Every character: neither the skill nor the ultimate art can be used any more while an enemy holds the hero. They freed them from any grab
   ([#24](https://github.com/Math0XK/NightreignPort/issues/24)).
 - Building the mod: each file read from the games is checked. A damaged one is read again, straight from the drive; if that is not enough, the build stops at once, names the file and says what to do.
