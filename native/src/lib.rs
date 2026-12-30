@@ -14,6 +14,7 @@ mod allies;
 mod bosses;
 mod creation;
 mod figure;
+mod grabs;
 mod grail;
 #[cfg(feature = "trial")]
 mod trial;

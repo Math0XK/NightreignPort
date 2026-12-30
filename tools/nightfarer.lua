@@ -212,7 +212,7 @@ local function spend(a)
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
   elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 then cool() end          -- Analyse only starts recharging once it has been fired (see each)
 end
-function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 3.5 end
+function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 4.5 end
 NF.spend = spend
 local summon = N.ExecSummon
 -- IsEnableSummonAct picks the move: 0, the call (or dismissal) succeeds; 1, it fails
@@ -618,7 +618,7 @@ local function trance(dt)
   end
 end
 
--- Confluence: an ally's ultimate art enables the Undertaker's, once, within three seconds
+-- Confluence: an ally's ultimate art, or a grab dodged, enables the Undertaker's, once, within four seconds
 local ready = NF.ult_ready
 function NF.ult_ready() return ready() or NF.free() end
 
@@ -755,6 +755,7 @@ local function gifts()
       NF.gauge = math.min(100, NF.gauge + NF.price); NF.paid = nil; NF.freed = NF.time; NF.bonus = true
     else give(BASE + 362) end
   end
+  if h == 10 and not NF.down and env0(9531, 4) > 0 then give(BASE + 362) end
   if on(RELICS) then
     if env0(9531, 9, PACT) > 0 then give(7031202) end                                               -- allies' relics
     if env0(9531, 9, HEIR) > 0 then give(7036301) end
