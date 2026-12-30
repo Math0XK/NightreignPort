@@ -18,6 +18,8 @@ NR_DEFINE, NR_SCRIPT = nil, nil
 -- sprinting (fourth gait) only exists in these versions of shared functions: kept for part 3
 local pace = {}
 for _, k in ipairs({"SpeedUpdate", "ExecStop", "ExecDashTurn", "MoveStartonCancelTiming"}) do pace[k] = N[k] end
+-- so does the roll of a landing from high up, which Nightreign's script asks for with a constant it never defines: it gets a number here
+local tumble = N.ExecEvasion; N.ESTEP_LAND = 99
 local stance = N.Master_Layer_onGenerate                 -- places the feet of each hero's standing posture
 -- what both games define comes from Elden Ring; only what exists in Nightreign alone is kept
 N._G, N.setmetatable, N.global = nil, nil, nil
@@ -349,17 +351,36 @@ local fire = hkbFireEvent
 -- a few of Elden Ring's streams, made for Torrent, go higher: the next one (110 m) is for them
 local RISES = {{3000, 0}, {4500, 1}, {6000, 2}, {7500, 3}, {1e9, 5}}
 local SOARS = "SuperJump Selector"
-local LANDING = {W_Jump_Land_To_Dash = true, W_Jump_Land_To_Run = true}
+-- Landings, by the height of the fall, as in Nightreign: the heavy one starts at 8 m, without Elden Ring's middle one from 4 m, which stopped the hero.
+-- On the move there is no heavy one: the hero rolls, or keeps sprinting, with a roll beyond 10 m
+local LANDING = {W_Jump_Land_To_Dash = true, W_Jump_Land_To_Run = true, W_Jump_Land_N = true, W_Jump_Land_F = true, W_Jump_Land_D = true, W_Land = true}
+local landing
+do                                                       -- (a script holds 200 local variables at most)
+local HIGH, ROLLED, LIFTED = 8, 10, 1.5
+local land, fall = GetLandIndex, FallCommonFunction
+function GetLandIndex(height, jump, ...)
+  if NF.hero > 0 and not NF.beast and height <= HIGH then return jump == TRUE and height > 0 and LAND_JUMP or LAND_DEFAULT end
+  return land(height, jump, ...)
+end
+function FallCommonFunction(deadly, jump, ...) NF.plain = jump ~= TRUE; local r = fall(deadly, jump, ...); NF.plain = nil; return r end
+function landing(e)                                      -- true: the hero rolls, the event is not needed any more
+  local speed = GetVariable("MoveSpeedLevel"); if NF.beast or speed <= 0.6 or GetVariable("JumpAttackForm") ~= 0 or N.SetSlowFeet() == TRUE then return false, e end
+  local height = env0(224) / 100
+  if runs() and (NF.vault or speed > 1.1 and read("MoveSpeedIndex") == 3) then
+    SetVariable("MoveSpeedIndex", 3); SetVariable("LandIndex2", height > ROLLED and N.LAND_ROLLING or height > LIFTED and not NF.plain and N.LAND_SPEEDUP or LAND_DEFAULT)
+    return false, "W_Jump_Land_To_Sprint"
+  end
+  if height > HIGH then tumble(FALSE, N.ESTEP_LAND, FALSE); return true end
+  return false, e
+end
+end
 function hkbFireEvent(e)
+  if NF.hero > 0 and LANDING[e] then local rolls, other = landing(e); if rolls then return end; return fire(other) end
   if NF.hero > 0 and type(e) == "string" and string.sub(e, 1, 7) == "W_Jump_" then
     if NF.stream and e ~= "W_Jump_Overweight" and e ~= "W_Jump_Loop" and not string.find(e, "Land") then
       for _, r in ipairs(RISES) do if NF.stream <= r[1] then SetVariable("IndexSuperJump", r[2]); break end end
       e = "W_SuperJump"; NF.vault = nil
     elseif e == "W_Jump_Loop" and IsNodeActive(SOARS) == TRUE then e = "W_SuperJumpLoop"
-    elseif LANDING[e] then
-      if runs() and (NF.vault and GetVariable("MoveSpeedLevel") > 0.6 or e == "W_Jump_Land_To_Dash" and read("MoveSpeedIndex") == 3) then
-        e = "W_Jump_Land_To_Sprint"; SetVariable("MoveSpeedIndex", 3)
-      end
     elseif not string.find(e, "Land") and e ~= "W_Jump_Loop" then
       if NF.vaulting and e ~= "W_Jump_Overweight" then
         if e ~= "W_Jump_F" then SetVariable("JumpDirection", 0); SetVariable("JumpAngle", 0) end
@@ -433,12 +454,12 @@ function JumpCommonFunction(...) if IsNodeActive(SOARS) ~= TRUE and climb() then
 function Jump_Loop_onUpdate(...) if climb(true) then return end; return looping(...) end
 local gliding = SuperJumpLoop_onUpdate
 function SuperJumpLoop_onUpdate(...) if climb(true) then return end; return gliding(...) end
--- carried by a stream, the hero goes where the stick points, as in Nightreign (native/src/allies.rs)
+-- carried by a stream, the hero goes where the stick points, as in Nightreign (native/src/allies.rs); in any other fall it pushes them a little
 local function soaring()
   local up = NF.hero > 0 and (IsNodeActive(SOARS) == TRUE or IsNodeActive("SuperJumpLoop_CMSG") == TRUE)
   if up then NF.soared = NF.time end                    -- until the landing is over, no fall damage even if the player asked for it: Torrent has none either
-  if up and dll and NF.mine then
-    env0(9557, math.floor(GetVariable("MoveSpeedLevel") * 100), math.floor(env0(407)))
+  if NF.hero > 0 and not NF.beast and dll and NF.mine then
+    env0(up and 9557 or 9558, math.floor(GetVariable("MoveSpeedLevel") * 100), math.floor(env0(407)))
   end
 end
 
@@ -456,7 +477,8 @@ local function variation()
   return ({[2] = 1, [4] = 2, [7] = 4, [9] = 10})[h] or 0
 end
 local evasion = ExecEvasion
-function ExecEvasion(...)
+function ExecEvasion(limit, step, ...)
+  if step == N.ESTEP_LAND then return tumble(limit, step, ...) end          -- asked by Nightreign's landings (spiritsprings)
   if NF.hero > 0 then
     -- clicking the stick while running sprints; when standing still, you crouch as in Elden Ring
     if on(SPRINT) and c_IsStealth ~= TRUE and env0(1106, ACTION_ARM_L3) == TRUE and GetVariable("MoveSpeedLevel") > 0 then return FALSE end

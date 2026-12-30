@@ -23,6 +23,10 @@ In co-op, every player must have the same version.
 - Scholar, Bagcraft: twice as many of each item with levels can be carried, and half as many more throwing knives, 99 at most. A pot still needs a free cracked pot.
 - Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
   of drifting away, and can catch the ledge above.
+- Every character: in mid-air, after a jump or off an edge, the stick moves the hero, and they fall as fast as in Nightreign, nearly three times faster than in Elden Ring
+  ([#30](https://github.com/Math0XK/NightreignPort/issues/30)). **Not confirmed in game yet.**
+- Every character: the heavy landing starts at 8 m, as in Nightreign. Elden Ring also has a middle one from 4 m, which stopped the hero. From 8 m, a hero on the move rolls instead of
+  stopping, and a sprinting one keeps sprinting, with a roll beyond 10 m ([#30](https://github.com/Math0XK/NightreignPort/issues/30)). **Not confirmed in game yet.**
 - Every character: the ultimate gauge gains 0.3% per second in combat instead of 0.1%, and each enemy killed brings 1.5%, or 0.5% when an ally kills it, as in Nightreign.
 - Undertaker, Loathsome Hex: the great spear of bones she throws herself forward with can be seen. Only its trail was, and she held nothing.
 - Undertaker: black flashes across the screen and stutter, above all during Loathsome Hex, but whenever her hammer was in hand. The model of the bone

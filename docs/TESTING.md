@@ -61,6 +61,8 @@ Particular points:
 - [ ] C2. Climb a low, a middle and a high ledge: the hero hangs, then pulls themselves up without a jump. Run up a wall, fall from high ground without damage.
 - [ ] C2a. Ledges are caught from about a metre away, under a ceiling, and on uneven rocks. *(checked on one ruined wall)*
 - [ ] C2d. Wall jump: quick, about 2 m high. With the stick towards the wall, the hero comes back to it and catches the ledge; with the stick released or to the side, they move away.
+- [ ] C2f. Jump, then push the stick another way: the hero drifts that way. Off a high ledge, they fall fast, without going through the ground or a wall.
+- [ ] C2g. Landing on the move: from 5 or 6 m the run goes on; from 9 m the hero rolls; sprinting goes on from any height. Standing still, only beyond 8 m is the landing heavy.
 - [ ] C2b. Sprinting makes the sound of footsteps.
 - [ ] C2c. After a very long fall without damage, the camera still turns freely.
 - [ ] C2e. Spiritspring, on foot: jump in the stream standing, walking and sprinting. The hero soars, the stick steers, no wall is crossed, and the landing never hurts. Torrent still uses it.

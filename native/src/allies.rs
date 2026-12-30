@@ -356,6 +356,51 @@ pub unsafe fn glide(push: f32, angle: f32) {
     else { g.speed = [0.0; 2] }
 }
 
+/// In mid-air, after a jump or off an edge. Nightreign's engine pulls the body down harder, 16.5 m/s2 on top of the ordinary 9.8, and lets the stick push it,
+/// by 10 m/s2, up to 2 m/s in its direction (FallControlParam, row 100). Elden Ring's leaves it to the animation, then to gravity alone: a slower fall, and no
+/// control. Only what the game does not cover by itself is added: the way it moves the body is measured from one frame to the next (`own`, `sink`).
+/// The take-off itself is the same in both games, and already falls that fast.
+struct Air { base: [f32; 3], last: [f32; 3], own: [f32; 2], sink: f32, push: [f32; 2], fall: f32, new: bool, seen: Instant }
+static AIR: Mutex<Option<Air>> = Mutex::new(None);
+const PULL: f32 = 9.8 + 16.5;
+const FASTEST: f32 = 40.0;
+const STICK: (f32, f32) = (10.0, 2.0);
+pub unsafe fn air(push: f32, angle: f32) {
+    let (Ok(mut own), Some(me)) = (AIR.lock(), player()) else { return }; let (Some(at), Some(b)) = (place(me), physics(me)) else { return }; let now = drift();
+    let Some(&(n, _, _, t)) = moves(me).first() else { return }; let falls = matches!(n, 4000 | 4050 | 202040);
+    let aloft = falls || matches!(n, 202000..=202039) && t > 0.2 || matches!(n, 202410..=202439) && t > 0.07;
+    // the leap out of the claw shot has its own rule (vault)
+    if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 || !aloft || LEAP.lock().is_ok_and(|l| l.as_ref().is_some_and(|l| l.since.is_some())) { *own = None; return }
+    if own.as_ref().is_none_or(|a| a.seen.elapsed().as_secs_f32() > 0.15) {
+        *own = Some(Air { base: now, last: at, own: [0.0; 2], sink: 0.0, push: [0.0; 2], fall: 0.0, new: true, seen: Instant::now() }); return
+    }
+    let Some(a) = own.as_mut() else { return }; let dt = a.seen.elapsed().as_secs_f32(); if dt < 0.002 { return } a.seen = Instant::now();
+    let was = moved(a.last, a.base, now); a.base = now; a.last = at; let part = if a.new { 1.0 } else { 0.4 }; a.new = false;
+    a.own[0] += ((at[0] - was[0]) / dt - a.own[0]) * part; a.own[1] += ((at[2] - was[2]) / dt - a.own[1]) * part; a.sink += ((was[1] - at[1]) / dt - a.sink) * part;
+    a.push = steer(a.own, a.push, push, angle, facing(b), dt); let [dx, dz] = a.push;
+    a.fall = if !falls || a.sink < 0.3 { 0.0 } else if a.fall == 0.0 { a.sink } else { (a.fall + PULL * dt).min(FASTEST) };
+    let mut down = (a.fall - a.sink).max(0.0) * dt; let (sx, sz) = (dx * dt, dz * dt); let step = sx.hypot(sz); let mut to = at;
+    if step > 0.001 {
+        let (ux, uz) = (sx / step, sz / step); let next = [at[0] + sx, at[1], at[2] + sz];
+        if passes(at, next, 0.35) && !hit([at[0], at[1] + 0.15, at[2]], [ux * (step + 0.35), 0.0, uz * (step + 0.35)]) { to = next } else { a.push = [0.0; 2] }
+    }
+    // the last stretch belongs to the game: it is the one that lands
+    if down > 0.0 && [(0.0, 0.0), (0.25, 0.0), (-0.25, 0.0), (0.0, 0.25), (0.0, -0.25)].iter().any(|(x, z)| hit([to[0] + x, to[1] + 0.5, to[2] + z], [0.0, -0.7 - down, 0.0])) { down = 0.0 }
+    to[1] -= down; if to != at { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); a.last = to }
+}
+/// Speed the stick adds to the body's `own`, given what it had already added.
+fn steer(own: [f32; 2], had: [f32; 2], push: f32, angle: f32, (fx, fz): (f32, f32), dt: f32) -> [f32; 2] {
+    let mut p = had;
+    if push > 0.1 {
+        let (s, c) = angle.to_radians().sin_cos(); let way = [fx * c + fz * s, fz * c - fx * s];
+        let along = (own[0] + p[0]) * way[0] + (own[1] + p[1]) * way[1]; let gain = (STICK.0 * push.min(1.0) * dt).min((STICK.1 - along).max(0.0));
+        p = [p[0] + way[0] * gain, p[1] + way[1] * gain];
+    }
+    // the body's own speed changes under it: together, never more than the stick can give
+    let long = p[0].hypot(p[1]); if long < 0.001 { return [0.0; 2] }
+    let most = (STICK.1 - (own[0] * p[0] + own[1] * p[1]) / long).max(0.0); if long > most { p.map(|x| x * most / long) } else { p }
+}
+
 // ---- the Revenant's family ------------------------------------------------------------------------------------------
 unsafe fn kin(c: *mut u8) -> bool { FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 /// Puts spirit `s` next to `goal`, facing it, on the side `from` comes from.
