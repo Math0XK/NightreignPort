@@ -875,9 +875,13 @@ local each = {
   end,
   function(dt)
     if has(707060) then N.BanSprint() end
-    if NF.mine then          -- the cursed sword stays at the hip when both hands hold the katana
-      local hip = c_Style == HAND_RIGHT_BOTH and not has(707060) and 1 or 0
-      if hip ~= NF.hip then NF.hip = hip; env0(9556, hip) end
+    -- where the cursed sword is when both hands hold the katana: at the hip (1), in the right hand (0), on the point of the parry pose as long as the guard
+    -- says so (2, effect 707065), or on its way back to the sheath (3)
+    if NF.mine then
+      if IsNodeActive("DemonSwordStanceEnd_CMSG00") == TRUE then NF.sheath = NF.sheath or NF.time else NF.sheath = nil end
+      local at = NF.sheath and NF.time - NF.sheath
+      local place = c_Style ~= HAND_RIGHT_BOTH and 0 or (at and at >= 0.53 or not has(707060)) and 1 or at and at >= 0.13 and 3 or not at and has(707065) and 2 or 0
+      if place ~= NF.place then NF.place = place; env0(9556, place) end
     end
     tenacity(); edge()
     NF.beast_watch()
