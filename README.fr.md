@@ -8,6 +8,10 @@
 Rôdeur, Gardien, Œil perçant, Duchesse, Forban, Revenante, Anachorète, Exécuteur, Érudit et Fossoyeuse, avec leurs compétences, arts ultimes, enchaînements, tenues et
 reliques, et le sprint et l'escalade de Nightreign.
 
+[![Voir le clip : les dix Nightfarers dans Elden Ring](docs/images/clip.jpg)](https://github.com/Math0XK/NightreignPort/releases/download/v0.3.5/nightreign-port-clip.mp4)
+
+**[Voir le clip](https://github.com/Math0XK/NightreignPort/releases/download/v0.3.5/nightreign-port-clip.mp4)** : les dix personnages en action, 51 secondes, en 1440p à 60 images par seconde. Le fichier se télécharge d'abord (167 Mo).
+
 # CONÇU POUR SEAMLESS CO-OP
 **Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
 
