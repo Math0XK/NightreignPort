@@ -137,8 +137,9 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
     match what {
         0 => near(100.0).filter(|c| vitality(*c).is_some_and(|h| *h > 1)).count() as i32,           // allies standing
         1 => { let n = player().map_or(0, |p| blows(p, &session(), 0)); if n > 0 { pad::pulse(n) } n }      // hits that revive me: the controller shakes
-        2 => near(45.0).filter(|c| crossing(*c, 3, 0.1, 3.0, |n, _| (600000..690000).contains(&n)).is_some()).count() as i32,       // an ally's ultimate art
+        2 => near(45.0).filter(|c| crossing(*c, 3, 0.1, 3.0, |n, _| (600000..690000).contains(&n) || n == 690000 || n == 695000).is_some()).count() as i32,       // an ally's ultimate art; not the one another Undertaker was offered (690010)
         3 => near(30.0).filter(|c| crossing(*c, 4, 1.4, 3.0, |n, _| (650000..660000).contains(&n)).is_some()).count() as i32,       // Immortal March
+        4 => grabs::dodged() as i32,                                                                    // a grab dodged (Confluence)
         5 => player().map_or(0, |p| moves(p)[0].0),                                                     // my move
         6 => player().map_or(0, |p| (moves(p)[0].3 * 1000.0) as i32),                                   // for how long (ms)
         7 => session().len() as i32,

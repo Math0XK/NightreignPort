@@ -14,6 +14,9 @@ In co-op, every player must have the same version.
 - Executor: a parry with the cursed sword is perfect during a third of a second, each time the guard is raised. This window was shorter, and shrank down to nothing when the guard was
   raised again and again: good parries counted as missed, and cost the stamina of an ordinary guard. A perfect parry lets no damage through any more, instead of a quarter.
 - The Executor's Blade guards as in Nightreign: physical damage blocked entirely (45% before), and slightly less stamina lost.
+- Undertaker, Confluence: rolling through an enemy's grab now offers an ultimate art, as an ally's does ([#19](https://github.com/Math0XK/NightreignPort/issues/19)). **Not confirmed in game yet.**
+  The offer lasts 4 s, as in Nightreign's files, instead of 3. The ultimate art of another Undertaker counts too, unless it was itself offered.
+- Scholar, Bagcraft: twice as many of each item with levels can be carried, and half as many more throwing knives, 99 at most. A pot still needs a free cracked pot.
 - Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
   of drifting away, and can catch the ledge above.
 - Every character: the ultimate gauge gains 0.3% per second in combat instead of 0.1%, and each enemy killed brings 1.5%, or 0.5% when an ally kills it, as in Nightreign.

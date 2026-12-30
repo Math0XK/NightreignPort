@@ -383,6 +383,8 @@ class Port:
                     else: self.effect(ref); self.volley(ref)
                 assert ref in er["Bullet" if thrown else "SpEffectParam"].rows, (i, level, ref)
                 row = goods.rows[LEVELS + 10 * i + level] = bytearray(goods.rows[i]); struct.pack_into("<2i", row, 4, ref, -(-points // gain))
+                most = get(row, 56) >> 16                               # the Scholar carries twice as many, half as many more knives (position 58); level 1 tells the DLL
+                if level == 1 and most > 1: struct.pack_into("<h", row, 58, max(most, min(99, most * 3 // 2 if sort == 1 else most * 2)))
             if here > there > 0:                                       # the effect lasts longer in Elden Ring: so do the levels
                 for k in set(effects) - old:
                     t = struct.unpack_from("<f", effects[k], 8)[0]
@@ -500,7 +502,7 @@ class Port:
         passive[3] = add(403 + 60, source=rows[311000], i0=-1) and BASE + 463                      # Eagle Eye
         self.effect(703520); assert rows[703520][500:504] == struct.pack("<f", 0.5); passive[4] = 703520     # Magnificent Poise: stamina
         passive[5] = 704300                                                                         # Fighter's Resolve
-        passive[6] = add(466, source=rows[350300], i0=-1, i780=BASE + 361) and BASE + 466; add(361, 0.3); add(362, 3.0)      # Necromancy: enemy killed
+        passive[6] = add(466, source=rows[350300], i0=-1, i780=BASE + 361) and BASE + 466; add(361, 0.3); add(362, 4.0)      # Necromancy: enemy killed; Confluence: the ultimate art offered lasts 4 s (effect 709300)
         file = next(f for f in self.all if leaf(f[1]) == "EquipParamProtector.param"); armor = reg.Param(file[2])
         for n in range(1, 11):
             for kind in (0, *outfits.KINDS): struct.pack_into("<3i", armor.rows[outfits.ROW(n, kind)], 40, BASE + n, BASE + 300, passive[n] or -1)

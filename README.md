@@ -203,9 +203,9 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
   using the ultimate again, or L2, ends it and keeps what is left.
 - **Scholar**: Analyse opens a lens: left trigger (L2) weakens the enemies observed, right trigger (R2) strengthens the Scholar and their allies,
   the skill again closes it at no cost. With a full dial, R2 gives a brief shield that sends the next hit back as a shockwave. During Communion, linked heroes recover 30 % of the damage linked enemies take. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
-  over with each game session.
+  over with each game session. The Scholar also carries twice as many of these items, and half as many more throwing knives, 99 at most; a pot still needs a free cracked pot.
 - **Undertaker**: the trance lasts 8 s; with a full gauge, hold the skill and press the right trigger for an enhanced 15 s trance that
-  dodges on its own. An ally's ultimate offers the Undertaker theirs for 3 s (45 m), without emptying the gauge.
+  dodges on its own. An ally's ultimate offers the Undertaker theirs for 4 s (45 m), without emptying the gauge. So does dodging an enemy's grab.
 
 ## Playing in co-op (Seamless Co-op)
 - Every player must have the same version of this mod, the same `natives/Nightfarer` folder (settings included) and the same version of

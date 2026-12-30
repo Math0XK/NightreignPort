@@ -14,6 +14,7 @@ mod allies;
 mod bosses;
 mod creation;
 mod figure;
+mod grabs;
 mod grail;
 #[cfg(feature = "trial")]
 mod trial;
@@ -373,7 +374,8 @@ unsafe fn quiver(state: i32) -> i32 {
 /// player's memory only. `state`: 0 another hero (everything goes back to normal), 1 nothing, 2 an item was just used.
 const LEVELS: i32 = 90_000_000;
 static TABLES: AtomicUsize = AtomicUsize::new(0);
-struct Craft { row: usize, steps: [(i32, i32); 3], uses: i32, held: Option<i32> }
+/// `room`: how many can be carried, by the other heroes and by the Scholar (+58).
+struct Craft { row: usize, steps: [(i32, i32); 3], room: [i16; 2], uses: i32, held: Option<i32> }
 static CRAFT: Mutex<Option<(usize, HashMap<i32, Craft>)>> = Mutex::new(None);
 /// Item table (the fourth). Seamless Co-op adds its own during play: it can move.
 unsafe fn stock() -> Option<*const u8> { rows(3) }
@@ -388,7 +390,8 @@ unsafe fn goods(t: *const u8) -> HashMap<i32, Craft> {
     let read = |row: usize, o: usize| ((row + o) as *const i32).read_unaligned();
     rows.iter().filter(|(id, _)| (LEVELS..LEVELS + 1_000_000).contains(*id) && **id % 10 == 1).filter_map(|(id, _)| {
         let own = (id - LEVELS) / 10; let step = |k| rows.get(&(id + k)).map(|r| (read(*r, 4), read(*r, 8)));
-        Some((own, Craft { row: *rows.get(&own)?, steps: [step(0)?, step(1)?, step(2)?], uses: 0, held: None }))
+        let most = |i: i32| rows.get(&i).map(|r| ((r + 58) as *const i16).read_unaligned());
+        Some((own, Craft { row: *rows.get(&own)?, steps: [step(0)?, step(1)?, step(2)?], room: [most(id + 1)?, most(*id)?], uses: 0, held: None }))
     }).collect()
 }
 unsafe fn bagcraft(state: i32) -> i32 {
@@ -400,7 +403,7 @@ unsafe fn bagcraft(state: i32) -> i32 {
         if let Some((_, old)) = old { for (id, c) in old { if let Some(n) = new.get_mut(&id) { n.uses = c.uses; n.held = c.held } } }
         *craft = Some((t as usize, new));
     }
-    if state == 0 { if let Some((_, all)) = craft.take() { for c in all.values() { ((c.row + 4) as *mut i32).write_unaligned(c.steps[0].0) } } return 0 }
+    if state == 0 { if let Some((_, all)) = craft.take() { for c in all.values() { ((c.row + 4) as *mut i32).write_unaligned(c.steps[0].0); ((c.row + 58) as *mut i16).write_unaligned(c.room[0]) } } return 0 }
     let (Some((_, all)), Some(p)) = (craft.as_mut(), player()) else { return 0 }; let data = *(p.add(0x580) as *const *mut u8); if data.is_null() { return 0 }
     let (list, room) = (*(data.add(0x418) as *const *mut u8), (data.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return 0 }
     let mut counts = HashMap::new();
@@ -414,6 +417,7 @@ unsafe fn bagcraft(state: i32) -> i32 {
         if state == 2 && c.held.is_some_and(|h| h - now == 1) { c.uses += 1 }
         c.held = Some(now); let level = 1 + c.steps[1..].iter().filter(|s| c.uses >= s.1).count(); best = best.max(level as i32);
         let at = (c.row + 4) as *mut i32; let want = c.steps[level - 1].0; if at.read_unaligned() != want { at.write_unaligned(want) }
+        let most = (c.row + 58) as *mut i16; if most.read_unaligned() != c.room[1] { most.write_unaligned(c.room[1]) }
     }
     best
 }
