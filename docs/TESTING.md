@@ -49,6 +49,8 @@ Particular points:
 - [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
 - [ ] B14b. Executor, cursed sword drawn: the guard takes Nightreign's pose, standing and walking. Raised again and again, it still parries perfectly. With L2, the blade follows the left hand to its sheath.
 - [ ] B14a. Executor: strike without a pause in beast form: it ends after 15 s, once the last blow has landed. No critical hit on a staggered enemy. Used during the cursed sword's stance, the ultimate ends the stance.
+- [ ] B14c. Undertaker: a roll through an enemy's grab lights the ultimate art for 4 seconds, whatever the gauge. An ordinary attack dodged does not.
+- [ ] B14d. Scholar: more than 10 of the same grease or meat can be carried (20), more than 40 throwing daggers (60). Another hero keeps the ordinary limits.
 - [ ] B15. Each hero stands in their own way, feet included, with one weapon, with both hands and with a shield.
 - [ ] B16. Sizes: the Revenant is clearly the smallest, the Guardian the tallest. Feet stay on the ground, weapons in the hands, and blows land where they are seen.
 
@@ -105,7 +107,7 @@ Particular points:
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.
-- [ ] G5. An ally's ultimate offers the Undertaker theirs for 3 seconds. Their own gauge is the same before and after, for the ultimate art and for the enhanced trance.
+- [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds. Their own gauge is the same before and after, for the ultimate art and for the enhanced trance.
 - [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.
 - [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.

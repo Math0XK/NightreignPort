@@ -207,9 +207,9 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
   la jauge d'ultime en 15 s ; un nouvel ultime, ou L2, y met fin et garde ce qu'il en reste.
 - **Érudit** : Analyse ouvre une lentille : la gâchette gauche (L2) affaiblit les ennemis observés, la droite (R2) renforce soi et ses alliés, la
   compétence la referme sans rien dépenser. Cadran plein, R2 donne un bref bouclier qui renvoie le prochain coup en onde de choc. Pendant la Communion, les héros liés récupèrent 30 % des dégâts que subissent les ennemis liés. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
-  zéro à chaque lancement du jeu.
+  zéro à chaque lancement du jeu. Il porte aussi deux fois plus de ces objets, et moitié plus de couteaux de lancer, 99 au plus ; un pot demande toujours un pot fêlé libre.
 - **Fossoyeuse** : transe de 8 s ; avec la jauge pleine, tenir la compétence puis presser la gâchette droite donne une transe améliorée de
-  15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 3 s (45 m), sans vider sa jauge.
+  15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 4 s (45 m), sans vider sa jauge. Esquiver la saisie d'un ennemi aussi.
 
 ## Jouer en coop (Seamless Co-op)
 - Tous les joueurs doivent avoir la même version du mod, le même dossier `natives/Nightfarer` (réglages compris) et la même version de

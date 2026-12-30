@@ -49,6 +49,8 @@ Points particuliers :
 - [ ] B14. Exécuteur : l'épée maudite se voit et blesse avant d'être révélée. La bête dure 15 s, sprinte et saute haut ; arrêtée plus tôt, le reste de la jauge est gardé. La liste des parties montre le visage du héros. *(vu)*
 - [ ] B14b. Exécuteur, épée maudite dégainée : la garde prend la pose de Nightreign, à l'arrêt comme en marchant. Relevée plusieurs fois de suite, elle pare toujours parfaitement. Avec L2, la lame suit la main gauche jusqu'à son fourreau.
 - [ ] B14a. Exécuteur : frapper sans arrêt en forme de bête : elle finit au bout de 15 s, une fois le dernier coup porté. Pas de coup critique sur un ennemi déséquilibré. Lancé pendant la posture de l'épée maudite, l'ultime met fin à la posture.
+- [ ] B14c. Fossoyeuse : une roulade à travers la saisie d'un ennemi allume la technique ultime pendant 4 secondes, quelle que soit la jauge. Une attaque ordinaire esquivée, non.
+- [ ] B14d. Érudit : il peut porter plus de 10 graisses ou viandes identiques (20) et plus de 40 dagues de lancer (60). Un autre héros garde les limites ordinaires.
 - [ ] B15. Chaque héros se tient à sa façon, pieds compris, avec une arme, à deux mains et avec un bouclier.
 - [ ] B16. Tailles : la Revenante est nettement la plus petite, le Gardien le plus grand. Les pieds restent au sol, les armes dans les mains, et les coups portent là où on les voit.
 
@@ -106,7 +108,7 @@ Points particuliers :
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.
-- [ ] G5. L'ultime d'un allié offre le sien à la Fossoyeuse pendant 3 secondes. Sa propre jauge est la même avant et après, pour la technique ultime comme pour la transe renforcée.
+- [ ] G5. L'ultime d'un allié offre le sien à la Fossoyeuse pendant 4 secondes. Sa propre jauge est la même avant et après, pour la technique ultime comme pour la transe renforcée.
 - [ ] G6. La marque d'Œil perçant, frappée à plusieurs, se brise une seule fois pour tout le monde.
 - [ ] G7. La Communion de l'Érudit soigne les alliés qui frappent les ennemis liés ; Analyse aide les alliés.
 - [ ] G8. Les esprits de la Revenante sont vus par les autres, au même endroit.
