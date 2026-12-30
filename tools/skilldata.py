@@ -71,6 +71,7 @@ class Vfx:
 # effects of the mod itself, read by nightfarer.lua
 BASE, ARMOR, BEAST, LEVELS = 9700000, 9500100, 9690000, 90000000
 BEAST_VIEW = 1500                                               # LockCamParam row taken from Nightreign: 8.8 m behind, 2.2 m high
+STREAM_VIEW = 1069                                              # likewise, for the take-off from a spiritspring
 STUDY_VIEW = 1071                                               # likewise, for Analyse: a meter closer than usual
 BEAST_POINTS = {n: 320 + k for k, n in enumerate((1, 2, 10, 11, 12, 13, 15, 16, 17, 30, 32, 91, 220, 235, 960))}   # attachment points of the beast: free numbers of the body
 BEAST_ANIMS = (670000, 670010)                                  # Executor: roar, then wait
@@ -454,7 +455,7 @@ class Port:
         self.effect(707115); assert rows[707115][16:20] == struct.pack("<f", 2.0)
         r = add(370, 45.0, source=rows[707115], i0=20406, i368=BASE + 370, i372=-1, i396=-1, **{f"f{o}": 0.3 for o in (*range(28, 56, 4), 464)}); group(r, 2)
         views = next(f for f in self.all if leaf(f[1]) == "LockCamParam.param"); table = reg.Param(views[2]); theirs = reg.Param(next(f for f in self.nr_files if leaf(f[1]) == "LockCamParam.param")[2]).rows
-        for view in (BEAST_VIEW, STUDY_VIEW): assert view not in table.rows; table.rows[view] = bytearray(theirs[view][:table.size])   # camera moved back, camera moved closer
+        for view in (BEAST_VIEW, STREAM_VIEW, STUDY_VIEW): assert view not in table.rows; table.rows[view] = bytearray(theirs[view][:table.size])   # camera moved back, camera moved closer
         views[2] = table.pack()
         add(371, 0.0, f156=-100.0)                                                                  # its health is full when it appears
         looks = self.er["SpEffectVfxParam"].rows; r = looks[BASE + 370] = bytearray(looks[21201000])            # like Elden Ring's transformations

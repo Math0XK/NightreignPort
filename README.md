@@ -121,6 +121,7 @@ Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` fold
   Nothing to memorize. The [guide](docs/GUIDE.md#staffs-seals-and-spells) lists them all.
 - **Climbing**: jump, then press jump again against any wall to run up it, about 5 metres. A ledge within reach is grabbed and climbed;
   if there is none, the hero falls back.
+- **Spiritsprings**: no need for Torrent: jump in the stream, and steer with the stick.
 - **Falls**: as in Nightreign, falling is harmless on normal ground from any height; the game's bottomless pits are still deadly. With
   `fall_damage = yes`, falls hurt and kill as in Elden Ring.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.

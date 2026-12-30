@@ -4,6 +4,10 @@ In co-op, every player must have the same version.
 
 ## 0.3.6 (not released yet)
 
+### Added
+- Every character can ride a spiritspring on foot, as in Nightreign: jump in the stream, whether standing, walking, running or sprinting. The rise has
+  Nightreign's animations, the stick steers it, and the landing never hurts. Torrent still uses them as before ([#23](https://github.com/Math0XK/NightreignPort/issues/23)).
+
 ### Fixed
 - Executor: striking without a pause kept the beast form forever. When its time is up, the blow under way lands and the form ends, whatever is pressed, as in Nightreign.
 - Executor: no critical hit any more in beast form, where the hero showed through for a moment. Nightreign's beast has none.
