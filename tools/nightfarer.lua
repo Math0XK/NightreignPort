@@ -1139,7 +1139,7 @@ function Update()
   NF.clock = (NF.clock or 0) + math.min(GetDeltaTime(), 0.25); NF.mine = dll and env0(9529) == 1
   if NF.mine then
     local floor = env0(9531, 7) > 0 and 1 or 0; NF.floor = floor; NF.allies = env0(9531, 0)
-    env0(9535, floor); NF.gauge = NF.gauge + env0(9546) / 100 * (NF.rate or 1)           -- the gauge charges with blows
+    env0(9535, floor); NF.gauge = NF.gauge + env0(9546) / 100 * (NF.rate or 1)           -- the gauge charges with blows and kills
     if NF.clock > (NF.shared or 0) + 0.1 then NF.shared = NF.clock; env0(9509, floor) end
     env0(9526, floor)
   end
@@ -1156,9 +1156,9 @@ function Update()
     local hit = has(BASE + 301)
     if hit and not NF.hit then landed() end
     NF.hit = hit
-    -- one point out of 1000 per second, in combat only, as in Nightreign
+    -- three points out of 1000 per second, in combat only, as in Nightreign: one, tripled by the effect every outfit carries (602990)
     local fighting; if NF.mine then fighting = env0(9531, 10) > 0 else fighting = NF.hits[1] and NF.time - NF.hits[1] < 10 end
-    if fighting and not (NF.better and NF.trance) then NF.gauge = NF.gauge + dt * 0.1 * (NF.rate or 1) end
+    if fighting and not (NF.better and NF.trance) then NF.gauge = NF.gauge + dt * 0.3 * (NF.rate or 1) end
     NF.gauge = math.min(100, NF.gauge)
   end
   if ISENABLE_WALLJUMP ~= TRUE and env0(201) == TRUE then ISENABLE_WALLJUMP = TRUE end

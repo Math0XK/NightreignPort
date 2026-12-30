@@ -373,7 +373,7 @@ pub unsafe fn duty(down: bool, blow: bool) -> i32 {
 /// Restage: half of what nearby enemies took over the last three seconds, whatever the source, is dealt to them again,
 /// hit after hit (powers::echo).
 const AGAIN: (f32, f32, f32) = (3.0, 0.5, 15.0);          // seconds, share, distance to the Duchess (m)
-struct Past { mine: bool, life: i32, poise: f32, build: [i32; 7], hurts: Vec<powers::Hurt> }
+struct Past { mine: Option<Instant>, life: i32, poise: f32, build: [i32; 7], hurts: Vec<powers::Hurt> }
 static LOSSES: Mutex<Option<HashMap<usize, Past>>> = Mutex::new(None);
 /// The number the game gives to a character.
 pub unsafe fn mark(c: *mut u8) -> u64 { (c.add(8) as *const u64).read_unaligned() }
@@ -399,22 +399,30 @@ unsafe fn remember() {
     for c in crowd() {
         let Some(h) = vitality(c) else { continue }; let known = before.remove(&(c as usize));
         if !foe(c) && !(*h <= 0 && known.is_some()) { continue } let (poise, build) = powers::state(c);
-        let mut past = known.unwrap_or(Past { mine: false, life: *h, poise, build, hurts: vec![] }); let was = past.life;
+        let mut past = known.unwrap_or(Past { mine: None, life: *h, poise, build, hurts: vec![] }); let was = past.life;
         past.hurts.retain(|l| l.at.elapsed().as_secs_f32() < AGAIN.0);
         let hurt = powers::Hurt { at: Instant::now(), life: (was - *h).max(0), poise: (past.poise - poise).max(0.0), build: std::array::from_fn(|k| (past.build[k] - build[k]).max(0)) };
         if hurt.life > 0 || hurt.poise > 0.0 || hurt.build.iter().any(|b| *b > 0) { past.hurts.push(hurt); phantom::hurt(c) }
         let mine: i32 = struck.iter().filter(|(who, _)| *who == c as usize).map(|(_, lost)| *lost).sum();
         if mine > 0 && was > 0 { if let Some(me) = player() { powers::struck(me, c) } }
-        let mine = mine > 0 || past.mine; if *h <= 0 { if was > 0 { bosses::fell(c); risen::slain(c, mine); } continue }
+        let mine = if mine > 0 { Some(Instant::now()) } else { past.mine }; if *h <= 0 { if was > 0 { bosses::fell(c); risen::slain(c, mine.is_some()); reward(c, mine); } continue }
         now.insert(c as usize, Past { mine, life: *h, poise, build, hurts: past.hurts });
     }
     *all = Some(now)
 }
 /// What the hero's blows add to the ultimate gauge, in hundredths of a percent, as in Nightreign: its gauge holds 1000 points (HeroParam, position 112) and a
-/// blow brings weapon x attack x 0.9 of them, whatever the damage and the enemy (see weight). A kill brings nothing by itself. Reset at each request.
+/// blow brings weapon x attack x 0.9 of them, whatever the damage and the enemy (see weight). Reset at each request.
 static DEALT: AtomicI32 = AtomicI32::new(0);
 pub fn earn(points: i32) { DEALT.fetch_add(points * 100, Relaxed); }
 pub fn earned() -> i32 { DEALT.swap(0, Relaxed) }
+/// An enemy just died. In Nightreign, every Nightfarer's outfit carries effect 602990: 15 points for an enemy they kill (602991), 5 for one an ally kills
+/// (602992). The last blow decides; without one (poison, a fall), whoever wounded it, unless an ally stands near.
+unsafe fn reward(c: *mut u8, mine: Option<Instant>) {
+    let Some(at) = place(c) else { return };
+    let ally = session().into_iter().any(|a| vitality(a).is_some_and(|h| *h > 1) && place(a).is_some_and(|p| apart(p, at) < 100.0));
+    let points = if mine.is_some_and(|t| !ally || t.elapsed().as_secs_f32() < 0.3) { 15 } else if ally { 5 } else { return };
+    DEALT.fetch_add(points * 10, Relaxed);
+}
 /// Is the hero fighting? The gauge only fills by itself in combat. Nightreign asks its enemies; here, a blow given or taken in the last ten seconds, or a boss.
 static FOUGHT: Mutex<Option<Instant>> = Mutex::new(None);
 unsafe fn battle() -> bool { bosses::fight() == 1 || FOUGHT.lock().is_ok_and(|f| f.is_some_and(|t| t.elapsed().as_secs_f32() < 10.0)) }
