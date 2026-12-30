@@ -39,11 +39,15 @@ def pull(d, high):
         t = k * seconds / (len(T) - 1); T[k, 0, 1] += high * (1 - ease(t / 0.23)); T[k, 0, 2] -= 0.5 * (1 - ease((t - 0.07) / 0.2))
     return hkx.bake(d, seconds, T, R, motion, tracks)
 
-def leap(d, on, up):
+GRAVITY = 9.8 + 16.5                   # that of both games, and what Nightreign adds to it during a jump (FallControlParam, row 100)
+def leap(d, on, up, steer=False):
     """Kick off a wall. Nightreign ignores the height drawn in the animation (3.6 m, nearly twice too fast): its event 530 throws the body at `on` m/s
-    forward and `up` m/s upward (ChrPhysicsVelocityChangeParam, rows 500 to 510), which then falls back (FallControlParam, row 100). Same curve here."""
+    forward and `up` m/s upward (ChrPhysicsVelocityChangeParam, rows 500 to 510), which then falls back. Same curve here: at the top after 0.34 s.
+    `steer`: the stick is held towards the wall. Nightreign lets it push the body in mid-air (row 100 again: 10 m/s2, up to 2 m/s), which brings the hero
+    back against the wall they pushed away from, within reach of a ledge; Elden Ring's animation decides alone."""
     seconds, tracks, T, R, motion = decode(d); m = np.frombuffer(motion, "<f4").reshape(-1, 4).copy(); assert len(m) > 1
-    t = np.maximum(0, np.arange(len(m)) * seconds / (len(m) - 1) - 0.067); m[:, 1] = up * t - 16.5 / 2 * t * t; m[:, 2] = -on * t
+    t = np.maximum(0, np.arange(len(m)) * seconds / (len(m) - 1) - 0.067); m[:, 1] = up * t - GRAVITY / 2 * t * t; m[:, 2] = -on * t
+    if steer: full = (2.0 - on) / 10; m[:, 2] = -np.where(t < full, on * t + 5 * t * t, on * full + 5 * full ** 2 + 2.0 * (t - full))
     return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
 LEAPS = {"a000_202410": (4.8, 9.0), "a000_202411": (4.8, 9.0), "a000_202420": (-1.3, 10.0)}
 
@@ -116,7 +120,9 @@ def main():
             # nothing if it says nothing. The first pose is blended in; pulling oneself up starts from that same pose, more slowly
             for anim in (202470, 202480, 202490): t.add(anim, 0.0, 0.17, 16, struct.pack("<4i", 700, 0, 0, 0))
             for anim in (202471, 202481): t.add(anim, 0.0, 0.2, 608, struct.pack("<4f", 0.5, 0.5, 0, 0)); t.add(anim, 0.2, 0.4, 608, struct.pack("<4f", 0.5, 1.0, 0, 0))
-        family.merge(own, t, {a: a for a in sorted(want)}); known[name][2] = bytes(own.d); natives[cat] = t
+        family.merge(own, t, {a: a for a in sorted(want)})
+        if cat == 0: family.merge(own, t, {202420: sg.TOWARDS})
+        known[name][2] = bytes(own.d); natives[cat] = t
     spells = reg.table(next(f[2] for f in night_params if leaf(f[1]) == "Magic.param"))
     port.hero = 7
     for k, (cat, new) in enumerate(sg.CASTS.items()):
@@ -173,6 +179,8 @@ def main():
             if new == old and int(m[2]) not in sg.NATIVE and not (int(m[1]) == 38 and int(m[2]) in sg.BEHIND) or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
             files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else f[2]]); motions.add(name); added += 1
+            if name == "a000_202420":
+                twin = f"a000_{sg.TOWARDS}"; files.append([1000000000 + sg.TOWARDS, f"{folder}\\{twin}.hkx", leap(f[2], *LEAPS[name], steer=True)]); motions.add(twin); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # made by beast.py on models of this archive
     for n in sg.BEAST_MOVES:
         name = f"a{sg.BEAST}_{n:06}"; files.append([1000000000 + sg.BEAST * 1000000 + n, f"{folder}\\{name}.hkx", (src / f"nr/beast/{name}.hkx").read_bytes()]); motions.add(name); added += 1
