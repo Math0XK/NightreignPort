@@ -35,6 +35,10 @@ In co-op, every player must have the same version.
 - Duchess and Revenant: attacks from a running jump had the same fault, and so did the heavy one with both hands, for the Duchess from a running jump, for everyone after a wall jump.
 - Wylder: jump attacks right after the leap of the claw shot. The heavy one with both hands did nothing, nor did any with a good part of Elden Ring's weapons.
 - Ironeye: Marking is given back when something, such as a blow, prevents its dash from starting. Its cooldown ran for nothing ([#27](https://github.com/Math0XK/NightreignPort/issues/27)).
+- Recluse: an enemy hit by a cocktail holds the cocktail's own affinity, whatever weapon is held. A torch in the other hand left its fire there instead
+  ([#28](https://github.com/Math0XK/NightreignPort/issues/28)). **Not confirmed in game yet.**
+- Recluse: affinities can still be collected from an enemy that just died, for three seconds, the time it takes to fall
+  ([#29](https://github.com/Math0XK/NightreignPort/issues/29)). **Not confirmed in game yet.**
 
 ## 0.3.5 (pre-release, 2026-12-29)
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.

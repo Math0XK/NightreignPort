@@ -464,7 +464,8 @@ class Port:
             for slot in range(3): group(add(400 + 10 * slot + k, i0=icon), 2 + slot)
         # Traces left on an enemy by elemental damage, which the Recluse absorbs (see traces); the last one replaces the other
         # (in Nightreign it never fades by itself: ten hours here, because the DLL erases a trace by emptying its remaining time)
-        for k in range(1, 5): group(add(480 + k, 36000.0), 0); rows[BASE + 480 + k][364] = 1       # on the attacker's enemy
+        # The weapon held leaves its own, apart: the game adds it to every hit, even to that of a cocktail, which must leave its own element (DLL, residue)
+        for k in range(1, 9): group(add(480 + k, 36000.0), k > 4); rows[BASE + 480 + k][364] = 1   # on the attacker's enemy
         # Communion: enemies marked by this effect share their wounds (DLL, share); hitting them heals
         # Nightreign sets a very brief effect (708160) that turns into a 20 s mark (708161). Elden Ring erases that mark at once:
         # so the first one is the one that lasts
@@ -535,9 +536,9 @@ class Port:
     def traces(self):
         """Every attack or weapon with an element leaves a trace. All multipliers equal: the element is the weapon's."""
         get16 = lambda r, o: struct.unpack_from("<H", r, o)[0]; count = [0, 0, 0]; sort = {}
-        def mark(r, power, slots):
+        def mark(r, power, slots, first=481):
             e = max(range(4), key=lambda k: power[k]); free = [o for o in slots if get(r, o) <= 0]
-            if power[e] > 0 and free: struct.pack_into("<i", r, free[0], BASE + 481 + e); return 1 + e
+            if power[e] > 0 and free: struct.pack_into("<i", r, free[0], BASE + first + e); return 1 + e
             return 0
         for i, r in self.er["AtkParam_Pc"].rows.items():
             by = [get16(r, o) for o in (64, 66, 68, 390)]; own = [get16(r, o) for o in (82, 84, 86, 392)]
@@ -546,8 +547,19 @@ class Port:
         for r in self.er["Bullet"].rows.values():                      # a projectile only sets its own effects, not those of its attack
             e = sort.get(get(r, 0), 0); count[2] += e > 0 and mark(r, [k == e - 1 for k in range(4)], BULLET_TO_EFFECT) > 0
         file = next(f for f in self.all if leaf(f[1]) == "EquipParamWeapon.param"); weapons = reg.Param(file[2])
-        for r in weapons.rows.values(): count[1] += mark(r, [get16(r, o) for o in (202, 204, 206, 396)], (68, 72, 76)) > 0
-        file[2] = weapons.pack(); print(f"elemental traces: {count[0]} attacks, {count[2]} projectiles, {count[1]} weapons")
+        for r in weapons.rows.values(): count[1] += mark(r, [get16(r, o) for o in (202, 204, 206, 396)], (68, 72, 76), 485) > 0
+        # A cocktail also throws projectiles that do no damage, to carry the others: were one to touch an enemy, only the weapon would leave a trace
+        bullets, judges = self.er["Bullet"].rows, self.er["BehaviorParam_PC"].rows; carriers = 0
+        for j in range(8900, 8942):
+            r = judges.get(row_of(j)); todo, chain = [get(r, 12)] if r and r[9] == 1 else [], []
+            while todo:
+                n = todo.pop()
+                if n in bullets and n not in chain: chain.append(n); todo += [get(bullets[n], 104), get(bullets[n], 172)]
+            left = {n: [get(bullets[n], o) - BASE - 480 for o in BULLET_TO_EFFECT if BASE + 481 <= get(bullets[n], o) <= BASE + 484] for n in chain}
+            kinds = {e for es in left.values() for e in es}
+            for n in chain:
+                if len(kinds) == 1 and not left[n]: carriers += mark(bullets[n], [e in kinds for e in range(1, 5)], BULLET_TO_EFFECT) > 0
+        file[2] = weapons.pack(); print(f"elemental traces: {count[0]} attacks, {count[2]} projectiles, {count[1]} weapons, {carriers} carriers")
 
     def pack(self):
         for k, t in self.er.items(): self.files[k][2] = t.pack()
