@@ -377,7 +377,7 @@ function landing(e)                                      -- true: the hero rolls
     SetVariable("MoveSpeedIndex", 3); SetVariable("LandIndex2", height > ROLLED and N.LAND_ROLLING or height > LIFTED and not NF.plain and N.LAND_SPEEDUP or LAND_DEFAULT)
     return false, "W_Jump_Land_To_Sprint"
   end
-  if height > HIGH then tumble(FALSE, N.ESTEP_LAND, FALSE); return true end
+  if height > HIGH then if tumble(FALSE, N.ESTEP_LAND, FALSE) == TRUE then return true end end
   return false, e
 end
 end
@@ -490,9 +490,9 @@ function ExecEvasion(limit, step, ...)
     -- clicking the stick while running sprints; when standing still, you crouch as in Elden Ring
     if on(SPRINT) and c_IsStealth ~= TRUE and env0(1106, ACTION_ARM_L3) == TRUE and GetVariable("MoveSpeedLevel") > 0 then return FALSE end
     SetWeightIndex(); local v = variation(); SetVariable("RollingVariationIndex", v)
-    return evasion(...)
+    return evasion(limit, step, ...)
   end
-  return evasion(...)
+  return evasion(limit, step, ...)
 end
 
 -- Guardian, Steel Guard: the dodge made with the shield up plants him behind it, until the guard is lowered. The moves of that stance keep
