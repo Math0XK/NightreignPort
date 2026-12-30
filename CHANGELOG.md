@@ -33,6 +33,7 @@ In co-op, every player must have the same version.
   It used to stop later on "incomplete decompression", without a name ([#25](https://github.com/Math0XK/NightreignPort/issues/25)).
 - Ironeye: shooting while aiming (left bumper, then right) fires again. The hero stood with their arms spread, and no arrow left ([#26](https://github.com/Math0XK/NightreignPort/issues/26)).
 - Duchess and Revenant: attacks from a running jump had the same fault, and so did the heavy one with both hands, for the Duchess from a running jump, for everyone after a wall jump.
+- Wylder: jump attacks right after the leap of the claw shot. The heavy one with both hands did nothing, nor did any with a good part of Elden Ring's weapons.
 - Ironeye: Marking is given back when something, such as a blow, prevents its dash from starting. Its cooldown ran for nothing ([#27](https://github.com/Math0XK/NightreignPort/issues/27)).
 
 ## 0.3.5 (pre-release, 2026-12-29)

@@ -310,9 +310,9 @@ def graft(er_tag, nr_tag, known):
     oc, empty = er.offsets(CMSG), []
     for i in fix.selectors:
         field = t.at(i, oc["generators"]); arr = t.pointer(field); all_ = t.pointers(arr); keep = [p for p in all_ if p]
-        # jump attacks: the same as after an ordinary jump. One selector has the same name but another number in the two games: the number decides
+        # jump attacks, after a wall jump or the claw shot: the same as after an ordinary jump, found by their number, since the names differ
         name, n = er.name(i), er.int(i, "animId")
-        ours = (own.get((name, n)) or next((g for (k, x), g in own.items() if x == n and k.startswith("JumpAttack") and "Both" in k), [])) if any(k == name for k, _ in own) and name.startswith("JumpAttack") else []
+        ours = (own.get((name, n)) or max((g for (k, x), g in own.items() if x == n and k.startswith("JumpAttack")), key=len, default=[])) if name.startswith("JumpAttack") else []
         if ours: keep = [t.clone(p) for p in ours]
         elif len(keep) == len(all_): continue
         if not keep:       # state without animation, unused in Nightreign: rest pose
