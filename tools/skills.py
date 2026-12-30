@@ -85,7 +85,7 @@ def main():
         t = Tae(d); port.hero = cat - 899 if cat else 0
         if cat == 0:
             t.only(sg.COMMON)
-            for anim in sg.HEAVY:                  # the guard also gives the states of Nightreign's passives, which are not here
+            for anim in sg.HEAVY | sg.SWORD:       # the guard also gives the states of Nightreign's passives, which are not here
                 t.remove(anim, {at for at, kind, p in t.events(anim) if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] >= 7000000})
         t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n; tables[new] = t
         if cat == 0:                               # leap out of the claw shot: gravity suspended, as in Elden Ring's own jumps; otherwise it never leaves the ground
