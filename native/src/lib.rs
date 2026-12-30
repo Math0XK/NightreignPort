@@ -251,21 +251,26 @@ unsafe fn worn(c: *mut u8, wanted: impl Fn(i32) -> bool) -> Option<(*mut u8, i32
 }
 
 /// Recluse: element (1 magic, 2 fire, 3 lightning, 4 holy) whose trace the enemy in front of the hero carries; `take` erases it.
+/// In Nightreign the element is that of the damage dealt last. Here an attack leaves one trace (1 to 4), the weapon held another (5 to 8), on every hit,
+/// a cocktail's included: the most recent counts, and on the same hit, the attack's own. An enemy that just died can still be absorbed from, while it falls.
 const TRACES: i32 = 9700480;
 unsafe fn residue(take: bool) -> i32 {
     let (Some(me), Some((at, dx, dz))) = (player(), stance()) else { return 0 };
     let mut best: Option<(f32, *mut u8, i32)> = None;
     for c in crowd() {
-        if c == me || !vitality(c).is_some_and(|h| *h > 0) { continue }
-        let Some((node, id)) = worn(c, |id| (TRACES + 1..=TRACES + 4).contains(&id)) else { continue };
+        if c == me || !vitality(c).is_some_and(|h| *h > 0) && !allies::falling(c) { continue }
+        let mark = |first: i32| worn(c, |id| (TRACES + first..TRACES + first + 4).contains(&id)).map(|(e, id)| (e, id - TRACES - first + 1, (e.add(0x44) as *const f32).read_unaligned()));
+        let Some((_, id, _)) = (match (mark(1), mark(5)) { (Some(a), Some(w)) => Some(if w.2 > a.2 + 0.1 { w } else { a }), (a, w) => a.or(w) }) else { continue };
         let body = *((*(c.add(0x190) as *const *mut u8)).add(0x68) as *const *mut u8); if body.is_null() { continue }
         let p = (body.add(0x70) as *const [f32; 3]).read_unaligned(); let (x, y, z) = (p[0] - at.0[0], p[1] - at.0[1], p[2] - at.0[2]);
         let far = (x * x + y * y + z * z).sqrt(); let flat = (x * x + z * z).sqrt().max(0.01); let facing = (x * dx + z * dz) / flat;
         if far > 25.0 || (facing < 0.5 && far > 2.0) { continue }
-        let rank = far * (2.0 - facing); if best.map_or(true, |b| rank < b.0) { best = Some((rank, node, id - TRACES)) }
+        let rank = far * (2.0 - facing); if best.map_or(true, |b| rank < b.0) { best = Some((rank, c, id)) }
     }
-    let Some((_, node, element)) = best else { return 0 };
-    if take { for o in [0x40, 0x44] { (node.add(o) as *mut f32).write_unaligned(0.001) } }           // remaining time: +0x44 decides, +0x40 copies it
+    let Some((_, c, element)) = best else { return 0 };
+    if take { for first in [1, 5] { if let Some((node, _)) = worn(c, |id| (TRACES + first..TRACES + first + 4).contains(&id)) {
+        for o in [0x40, 0x44] { (node.add(o) as *mut f32).write_unaligned(0.001) }                   // remaining time: +0x44 decides, +0x40 copies it
+    } } }
     element
 }
 

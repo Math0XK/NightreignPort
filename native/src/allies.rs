@@ -416,6 +416,10 @@ pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
     if !mine && ghost() != Some(from) { return }
     if let Ok(mut s) = STRUCK.lock() { if s.len() < 64 { s.push((*(part.add(8) as *const usize), lost)) } }
 }
+/// Enemies that just died: (character, its number, when). The Recluse still absorbs the affinity left on them while they fall.
+static FALLING: Mutex<Vec<(usize, u64, Instant)>> = Mutex::new(vec![]);
+const FALL: f32 = 3.0;             // seconds: the time to fall, and to react
+pub unsafe fn falling(c: *mut u8) -> bool { let own = mark(c); FALLING.lock().is_ok_and(|f| f.iter().any(|(who, n, t)| *who == c as usize && *n == own && t.elapsed().as_secs_f32() < FALL)) }
 unsafe fn remember() {
     let Ok(mut all) = LOSSES.lock() else { return }; let mut before = all.take().unwrap_or_default(); let mut now = HashMap::new();
     let struck = STRUCK.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default();
@@ -428,7 +432,7 @@ unsafe fn remember() {
         if hurt.life > 0 || hurt.poise > 0.0 || hurt.build.iter().any(|b| *b > 0) { past.hurts.push(hurt); phantom::hurt(c) }
         let mine: i32 = struck.iter().filter(|(who, _)| *who == c as usize).map(|(_, lost)| *lost).sum();
         if mine > 0 && was > 0 { if let Some(me) = player() { powers::struck(me, c) } }
-        let mine = if mine > 0 { Some(Instant::now()) } else { past.mine }; if *h <= 0 { if was > 0 { bosses::fell(c); risen::slain(c, mine.is_some()); reward(c, mine); } continue }
+        let mine = if mine > 0 { Some(Instant::now()) } else { past.mine }; if *h <= 0 { if was > 0 { if let Ok(mut f) = FALLING.lock() { f.retain(|x| x.2.elapsed().as_secs_f32() < FALL); f.push((c as usize, mark(c), Instant::now())) } bosses::fell(c); risen::slain(c, mine.is_some()); reward(c, mine); } continue }
         now.insert(c as usize, Past { mine, life: *h, poise, build, hurts: past.hurts });
     }
     *all = Some(now)
