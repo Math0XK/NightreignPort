@@ -50,6 +50,16 @@ class Tae:
         if kind == 0: return 0, struct.unpack_from("<i", self.d, p + 12)[0] if self.d[p + 9] else None
         return kind, struct.unpack_from("<i", self.d, p + 8)[0]
 
+    def shorten(self, hero):
+        """An animation that borrows the file of another one, itself without a file, borrows it straight from the owner: Elden Ring only follows one step."""
+        for anim in self.anims:
+            kind, other = self.source(anim)
+            if kind or not other or other // 1000000 != hero or other % 1000000 not in self.anims: continue
+            kind, owner = self.source(other % 1000000)
+            if kind == 0 and owner:
+                head, = struct.unpack_from("<q", self.d, self.anims[anim] + 24); p, = struct.unpack_from("<q", self.d, head + 8)
+                struct.pack_into("<i", self.d, p + 12, owner)
+
     def remove(self, anim, gone):
         """Removes events (header positions) by compacting the list and the groups in place."""
         d, o, events = self.d, self.anims[anim], self.events(anim)
@@ -282,7 +292,7 @@ def main():
     for h in HEROES:
         fid, _, d = theirs[f"a{h}.tae"]
         assert f"a{h}.tae" not in known and all(f[0] != fid for f in files), f"category {h} already taken"
-        taes[h], n = convert_tae(d, version, kinds, effects); dropped += n
+        taes[h], n = convert_tae(d, version, kinds, effects); dropped += n; taes[h].shorten(h)
         files.append([fid, f"{folder}\\a{h}.tae", bytes(taes[h].d)])
     # standing, moving and guarding, with any weapon (the attacks of Elden Ring's weapons stay as they are)
     stood = 0

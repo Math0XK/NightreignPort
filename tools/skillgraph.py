@@ -269,7 +269,7 @@ def casts(t, er, fix):
 def graft(er_tag, nr_tag, known):
     """Returns (report). `known`: playable animations (already in Elden Ring or added)."""
     er, nr = Graph(er_tag), Graph(nr_tag); towards(nr); t, fix = er.t, Fix(er, nr, known)
-    own = {er.name(i): t.pointers(er.ptr(i, "generators")) for i in t.objects(CMSG)}          # Elden Ring selectors, before any addition
+    own = {(er.name(i), er.int(i, "animId")): t.pointers(er.ptr(i, "generators")) for i in t.objects(CMSG)}          # Elden Ring selectors, before any addition
     report = []
     for machine, names in STATES.items():
         theirs, ours, target = nr.states(machine), er.states(machine), er.machines[machine]
@@ -310,7 +310,9 @@ def graft(er_tag, nr_tag, known):
     oc, empty = er.offsets(CMSG), []
     for i in fix.selectors:
         field = t.at(i, oc["generators"]); arr = t.pointer(field); all_ = t.pointers(arr); keep = [p for p in all_ if p]
-        ours = own.get(er.name(i), []) if er.name(i).startswith("JumpAttack") else []            # jump attacks: the same as after an ordinary jump
+        # jump attacks: the same as after an ordinary jump. One selector has the same name but another number in the two games: the number decides
+        name, n = er.name(i), er.int(i, "animId")
+        ours = (own.get((name, n)) or next((g for (k, x), g in own.items() if x == n and k.startswith("JumpAttack") and "Both" in k), [])) if any(k == name for k, _ in own) and name.startswith("JumpAttack") else []
         if ours: keep = [t.clone(p) for p in ours]
         elif len(keep) == len(all_): continue
         if not keep:       # state without animation, unused in Nightreign: rest pose
