@@ -102,7 +102,8 @@ Seamless Co-op se met alors en place à la main : copier son dossier `SeamlessCo
 - **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
 - **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
 - Les jauges rondes de Nightreign montrent ce qui est prêt. La jauge d'ultime se remplit à chaque coup, quels que soient ses dégâts : environ 85 à l'épée,
-  45 avec une arme colossale. Elle monte aussi lentement toute seule, en combat seulement.
+  45 avec une arme colossale. Comme dans Nightreign, elle monte aussi toute seule en combat (0,3 % par seconde) et à chaque ennemi vaincu :
+  1,5 %, ou 0,5 % quand c'est un allié qui l'achève.
 - **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant. Comme dans Nightreign, la jauge contient
   40 points à la première chute, 90 à la deuxième et 240 à partir de la troisième ; un coup en retire environ 9 (dague, griffes) à 22 (arme colossale),
   davantage avec une attaque lourde ou chargée. Elle remonte si personne ne le frappe pendant 3,5 secondes, et il meurt après 15 secondes sans aide.

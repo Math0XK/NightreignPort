@@ -47,6 +47,7 @@ Points particuliers :
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 - [ ] B13. Gardien : l'ultime décolle, plonge et frappe le sol ; la hallebarde reste en main ; les ailes durent autant que la jauge. Bouclier levé, une esquive de côté plante la garde lourde. *(vu)*
 - [ ] B14. Exécuteur : l'épée maudite se voit et blesse avant d'être révélée. La bête dure 15 s, sprinte et saute haut ; arrêtée plus tôt, le reste de la jauge est gardé. La liste des parties montre le visage du héros. *(vu)*
+- [ ] B14a. Exécuteur : frapper sans arrêt en forme de bête : elle finit au bout de 15 s, une fois le dernier coup porté. Pas de coup critique sur un ennemi déséquilibré. Lancé pendant la posture de l'épée maudite, l'ultime met fin à la posture.
 - [ ] B15. Chaque héros se tient à sa façon, pieds compris, avec une arme, à deux mains et avec un bouclier.
 - [ ] B16. Tailles : la Revenante est nettement la plus petite, le Gardien le plus grand. Les pieds restent au sol, les armes dans les mains, et les coups portent là où on les voit.
 
@@ -54,6 +55,7 @@ Points particuliers :
 - [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt.
 - [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter. Courir sur un mur, tomber de haut sans dégâts.
 - [ ] C2a. Les rebords s'attrapent à un mètre environ, sous un plafond et sur des rochers irréguliers. *(vu sur un mur en ruine)*
+- [ ] C2d. Saut mural : vif, environ 2 m de haut. Stick vers le mur, le héros y revient et attrape le rebord ; stick relâché ou sur le côté, il s'en éloigne.
 - [ ] C2b. Le sprint fait entendre les bruits de pas.
 - [ ] C2c. Après une très longue chute sans dégâts, la caméra tourne toujours librement.
 - [ ] C3. Les gouffres tuent toujours, environ trois secondes après le début de la chute. *(vu)*

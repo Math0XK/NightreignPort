@@ -47,6 +47,7 @@ Particular points:
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
 - [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*
 - [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
+- [ ] B14a. Executor: strike without a pause in beast form: it ends after 15 s, once the last blow has landed. No critical hit on a staggered enemy. Used during the cursed sword's stance, the ultimate ends the stance.
 - [ ] B15. Each hero stands in their own way, feet included, with one weapon, with both hands and with a shield.
 - [ ] B16. Sizes: the Revenant is clearly the smallest, the Guardian the tallest. Feet stay on the ground, weapons in the hands, and blows land where they are seen.
 
@@ -54,6 +55,7 @@ Particular points:
 - [ ] C1. Sprint with the left stick; it stops with a second click or when stopping.
 - [ ] C2. Climb a low, a middle and a high ledge: the hero hangs, then pulls themselves up without a jump. Run up a wall, fall from high ground without damage.
 - [ ] C2a. Ledges are caught from about a metre away, under a ceiling, and on uneven rocks. *(checked on one ruined wall)*
+- [ ] C2d. Wall jump: quick, about 2 m high. With the stick towards the wall, the hero comes back to it and catches the ledge; with the stick released or to the side, they move away.
 - [ ] C2b. Sprinting makes the sound of footsteps.
 - [ ] C2c. After a very long fall without damage, the camera still turns freely.
 - [ ] C3. Bottomless pits still kill, about three seconds into the fall. *(checked)*

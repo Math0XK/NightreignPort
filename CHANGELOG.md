@@ -2,6 +2,17 @@
 
 In co-op, every player must have the same version.
 
+## 0.3.6 (not released yet)
+
+### Fixed
+- Executor: striking without a pause kept the beast form forever. When its time is up, the blow under way lands and the form ends, whatever is pressed, as in Nightreign.
+- Executor: no critical hit any more in beast form, where the hero showed through for a moment. Nightreign's beast has none.
+- Executor: using the ultimate during the cursed sword's stance puts an end to the stance. The hero acted as if it were still there
+  ([#22](https://github.com/Math0XK/NightreignPort/issues/22)).
+- Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
+  of drifting away, and can catch the ledge above.
+- Every character: the ultimate gauge gains 0.3% per second in combat instead of 0.1%, and each enemy killed brings 1.5%, or 0.5% when an ally kills it, as in Nightreign.
+
 ## 0.3.5 (pre-release, 2026-12-29)
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
 Version 0.3.4 was withdrawn: everything it brought is here.
