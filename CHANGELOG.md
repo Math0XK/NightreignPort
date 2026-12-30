@@ -9,6 +9,11 @@ In co-op, every player must have the same version.
 - Executor: no critical hit any more in beast form, where the hero showed through for a moment. Nightreign's beast has none.
 - Executor: using the ultimate during the cursed sword's stance puts an end to the stance. The hero acted as if it were still there
   ([#22](https://github.com/Math0XK/NightreignPort/issues/22)).
+- Executor: with the cursed sword drawn, guarding and walking use Nightreign's own poses. They were Elden Ring's ordinary ones.
+- Executor: the cursed sword goes back to its sheath in the left hand. It jumped there at the first instant of the movement.
+- Executor: a parry with the cursed sword is perfect during a third of a second, each time the guard is raised. This window was shorter, and shrank down to nothing when the guard was
+  raised again and again: good parries counted as missed, and cost the stamina of an ordinary guard. A perfect parry lets no damage through any more, instead of a quarter.
+- The Executor's Blade guards as in Nightreign: physical damage blocked entirely (45% before), and slightly less stamina lost.
 - Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
   of drifting away, and can catch the ledge above.
 - Every character: the ultimate gauge gains 0.3% per second in combat instead of 0.1%, and each enemy killed brings 1.5%, or 0.5% when an ally kills it, as in Nightreign.
