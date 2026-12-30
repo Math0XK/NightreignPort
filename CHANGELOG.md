@@ -32,7 +32,7 @@ In co-op, every player must have the same version.
 - Building the mod: each file read from the games is checked. A damaged one is read again, straight from the drive; if that is not enough, the build stops at once, names the file and says what to do.
   It used to stop later on "incomplete decompression", without a name ([#25](https://github.com/Math0XK/NightreignPort/issues/25)).
 - Ironeye: shooting while aiming (left bumper, then right) fires again. The hero stood with their arms spread, and no arrow left ([#26](https://github.com/Math0XK/NightreignPort/issues/26)).
-- Duchess and Revenant: attacks from a running jump had the same fault.
+- Duchess and Revenant: attacks from a running jump had the same fault, and so did the heavy one with both hands, for the Duchess from a running jump, for everyone after a wall jump.
 - Ironeye: Marking is given back when something, such as a blow, prevents its dash from starting. Its cooldown ran for nothing ([#27](https://github.com/Math0XK/NightreignPort/issues/27)).
 
 ## 0.3.5 (pre-release, 2026-12-29)
