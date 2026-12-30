@@ -902,12 +902,12 @@ local each = {
   end,
   function(dt)
     if has(707060) then N.BanSprint() end
-    -- where the cursed sword is when both hands hold the katana: at the hip (1), in the right hand (0), on the point of the parry pose as long as the guard
-    -- says so (2, effect 707065), or on its way back to the sheath (3)
+    -- where the cursed sword is: at the hip (1), in the right hand (4), on the point of the parry pose as long as the guard says so (2, effect 707065), or on
+    -- its way back to the sheath (3), which already counts as holding the katana with one hand. 0: one hand, no stance
     if NF.mine then
       if IsNodeActive("DemonSwordStanceEnd_CMSG00") == TRUE then NF.sheath = NF.sheath or NF.time else NF.sheath = nil end
       local at = NF.sheath and NF.time - NF.sheath
-      local place = c_Style ~= HAND_RIGHT_BOTH and 0 or (at and at >= 0.53 or not has(707060)) and 1 or at and at >= 0.13 and 3 or not at and has(707065) and 2 or 0
+      local place = at and (at >= 0.53 and 1 or at >= 0.13 and 3 or 4) or c_Style ~= HAND_RIGHT_BOTH and 0 or not has(707060) and 1 or has(707065) and 2 or 4
       if place ~= NF.place then NF.place = place; env0(9556, place) end
     end
     tenacity(); edge()
