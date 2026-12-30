@@ -49,6 +49,14 @@ def leap(d, on, up, steer=False):
     t = np.maximum(0, np.arange(len(m)) * seconds / (len(m) - 1) - 0.067); m[:, 1] = up * t - GRAVITY / 2 * t * t; m[:, 2] = -on * t
     if steer: full = (2.0 - on) / 10; m[:, 2] = -np.where(t < full, on * t + 5 * t * t, on * full + 5 * full ** 2 + 2.0 * (t - full))
     return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
+AIR = 9.8 + 4.0                        # likewise in a spiritspring's stream (row 201)
+SOARS = {202070: 29.4, 202071: 36.0, 202072: 41.0, 202073: 46.0, 202078: 32.5, 202079: 55.0}         # its event 530, 0.63 s after the start: speed upward (rows 3000 to 3009)
+SOARING = 0.63
+def soar(d, up):
+    """Take-off from a spiritspring, by the same rule. The rest of the animation is a fall in place, which another one replaces."""
+    seconds, tracks, T, R, motion = decode(d, first=True); m = np.frombuffer(motion, "<f4").reshape(-1, 4)[:len(T)].copy(); assert seconds > SOARING + up / AIR
+    t = np.clip(np.arange(len(m)) * seconds / (len(m) - 1) - SOARING, 0, up / AIR); m[:, :3] = 0; m[:, 1] = up * t - AIR / 2 * t * t
+    return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
 LEAPS = {"a000_202410": (4.8, 9.0), "a000_202411": (4.8, 9.0), "a000_202420": (-1.3, 10.0)}
 
 def move(n):
@@ -120,6 +128,10 @@ def main():
         t, n = convert_tae(bytes(t.d), version, kinds, set(port.er["SpEffectParam"].rows), None if cat == 38 else port); dropped += n          # 38: ordinary weapon hits
         if cat == 0:                               # wall jump: without this flag (gravity suspended, as when jumping), the animation's 3.6 m boost is lost
             for anim in (202410, 202411, 202420): t.add(anim, 0.0, 1.0, 0, struct.pack("<iiiI", 27, 0, -1, 6))
+            # a spiritspring's take-off: the same flag until the top, and Nightreign's event 717, unknown here: how fast the hero turns (degrees per second)
+            for anim, up in SOARS.items():
+                t.add(anim, 0.0, SOARING + up / AIR, 0, struct.pack("<iiiI", 27, 0, -1, 6))
+                for start, end, speed in ((0.63, 0.73, 300.0), (0.73, 0.9, 600.0), (0.9, 1.1, 360.0)): t.add(anim, start, end, 224, struct.pack("<f3i", speed, 256, 0, 0))
             # climbing: Nightreign's engine blends these moves and eases the body on its own; Elden Ring's does what the animation says, and
             # nothing if it says nothing. The first pose is blended in; pulling oneself up starts from that same pose, more slowly
             for anim in (202470, 202480, 202490): t.add(anim, 0.0, 0.17, 16, struct.pack("<4i", 700, 0, 0, 0))
@@ -182,7 +194,7 @@ def main():
             old = int(m[1]) * 1000000 + int(m[2]); new = move(old); name = f"a{new // 1000000:03}_{new % 1000000:06}"
             if new == old and int(m[2]) not in sg.NATIVE and not (int(m[1]) == 38 and int(m[2]) in sg.BEHIND) or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
-            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else f[2]]); motions.add(name); added += 1
+            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else soar(f[2], SOARS[new]) if new in SOARS else f[2]]); motions.add(name); added += 1
             if name == "a000_202420":
                 twin = f"a000_{sg.TOWARDS}"; files.append([1000000000 + sg.TOWARDS, f"{folder}\\{twin}.hkx", leap(f[2], *LEAPS[name], steer=True)]); motions.add(twin); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # made by beast.py on models of this archive

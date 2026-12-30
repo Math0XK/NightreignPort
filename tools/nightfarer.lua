@@ -334,10 +334,18 @@ for k, theirs in pairs(pace) do
 end
 -- Out of the claw shot, the hero leaps, and lands sprinting; a jump made while sprinting lands sprinting too
 local fire = hkbFireEvent
+-- Spiritsprings: a jump made in the stream takes off as in Nightreign, whatever the pace. Its animations rise 31, 47, 61 or 77 m;
+-- a few of Elden Ring's streams, made for Torrent, go higher: the next one (110 m) is for them
+local RISES = {{3000, 0}, {4500, 1}, {6000, 2}, {7500, 3}, {1e9, 5}}
+local SOARS = "SuperJump Selector"
 local LANDING = {W_Jump_Land_To_Dash = true, W_Jump_Land_To_Run = true}
 function hkbFireEvent(e)
   if NF.hero > 0 and type(e) == "string" and string.sub(e, 1, 7) == "W_Jump_" then
-    if LANDING[e] then
+    if NF.stream and e ~= "W_Jump_Overweight" and e ~= "W_Jump_Loop" and not string.find(e, "Land") then
+      for _, r in ipairs(RISES) do if NF.stream <= r[1] then SetVariable("IndexSuperJump", r[2]); break end end
+      e = "W_SuperJump"; NF.vault = nil
+    elseif e == "W_Jump_Loop" and IsNodeActive(SOARS) == TRUE then e = "W_SuperJumpLoop"
+    elseif LANDING[e] then
       if runs() and (NF.vault and GetVariable("MoveSpeedLevel") > 0.6 or e == "W_Jump_Land_To_Dash" and read("MoveSpeedIndex") == 3) then
         e = "W_Jump_Land_To_Sprint"; SetVariable("MoveSpeedIndex", 3)
       end
@@ -353,6 +361,8 @@ function hkbFireEvent(e)
 end
 local jump = ExecJump
 function ExecJump(...)
+  local height = NF.hero > 0 and not NF.beast and env0(366) or 0
+  if height > 0 then NF.stream = height; local r = jump(...); NF.stream = nil; return r end
   if NF.hero ~= 1 or not has(700511) then return jump(...) end
   SetVariable("JumpFookShotVariation", 0); NF.vaulting = true; local r = jump(...); NF.vaulting = nil; return r
 end
@@ -408,8 +418,18 @@ local function follow()
   if (pace == 1 or pace == 2) and v > FAST then SetVariable("MoveSpeedIndex", 3) elseif pace == 3 and v < SLOW then SetVariable("MoveSpeedIndex", 2) end
 end
 local jumping, looping = JumpCommonFunction, Jump_Loop_onUpdate
-function JumpCommonFunction(...) if climb() then return TRUE end; return jumping(...) end
+function JumpCommonFunction(...) if IsNodeActive(SOARS) ~= TRUE and climb() then return TRUE end; return jumping(...) end
 function Jump_Loop_onUpdate(...) if climb(true) then return end; return looping(...) end
+local gliding = SuperJumpLoop_onUpdate
+function SuperJumpLoop_onUpdate(...) if climb(true) then return end; return gliding(...) end
+-- carried by a stream, the hero goes where the stick points, as in Nightreign (native/src/allies.rs)
+local function soaring()
+  local up = NF.hero > 0 and (IsNodeActive(SOARS) == TRUE or IsNodeActive("SuperJumpLoop_CMSG") == TRUE)
+  if up then NF.soared = NF.time end                    -- until the landing is over, no fall damage even if the player asked for it: Torrent has none either
+  if up and dll and NF.mine then
+    env0(9557, math.floor(GetVariable("MoveSpeedLevel") * 100), math.floor(env0(407)))
+  end
+end
 
 ---- 4. what is special about each hero ------------------------------------------------------------------------
 -- dodges: Nightreign's selector, with the same conditions
@@ -513,7 +533,7 @@ local function drawn() return NF.hero == 8 and engine(1116, 707060) == TRUE end
 function env(id, a, ...)
   -- fall height: the game script kills beyond 20 m on landing, and 60 m in the air; 19 m give the heaviest landing
   -- a bottomless pit (NF.pit) kills at once: the hero has fallen far enough, and nothing softens the fall any more
-  if id == 224 and NF.hero > 0 and not on(FALL) then return NF.pit and 6100 or math.min(engine(id), 1900) end
+  if id == 224 and NF.hero > 0 and (not on(FALL) or NF.time - (NF.soared or -9) < 1) then return NF.pit and 6100 or math.min(engine(id), 1900) end
   if id == 305 and a == 266 and NF.pit then return FALSE end
   -- cursed sword: a blow that would break the guard is parried like the others, as the heaviest
   if (id == 202 or id == 237) and drawn() and engine(1116, 707000) == TRUE and engine(202) == DAMAGE_TYPE_GUARDBREAK then return id == 202 and DAMAGE_TYPE_GUARDED or 4 end
@@ -1214,7 +1234,8 @@ function Update()
   elseif dll then NF.down = lying(); follow()
   else pacing() end
   if dll then hoisted() end
-  if not on(FALL) then NF.pit = dll and env0(9523) == 2; if not NF.pit then soft() end end
+  soaring()
+  if not on(FALL) or NF.time - (NF.soared or -9) < 1 then NF.pit = dll and env0(9523) == 2; if not NF.pit then soft() end end
   -- icons under the health bars: skill (greyed while recharging) and ultimate art ready
   if not drawn() then
     if NF.skill_ready() then keep(BASE + 110 + h) end

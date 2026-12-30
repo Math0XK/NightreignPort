@@ -61,6 +61,8 @@ Particular points:
 - [ ] C2d. Wall jump: quick, about 2 m high. With the stick towards the wall, the hero comes back to it and catches the ledge; with the stick released or to the side, they move away.
 - [ ] C2b. Sprinting makes the sound of footsteps.
 - [ ] C2c. After a very long fall without damage, the camera still turns freely.
+- [ ] C2e. Spiritspring, on foot: jump in the stream standing, walking and sprinting. The hero soars, the stick steers, no wall is crossed, and the landing never hurts. Torrent still uses it.
+  *(checked on a 47 m rise, standing and running; not with Torrent, nor in co-op)*
 - [ ] C3. Bottomless pits still kill, about three seconds into the fall. *(checked)*
 - [ ] C3b. A deadly pit that has a floor kills too.
 - [ ] C5b. While an enemy holds the hero, neither the skill nor the ultimate art comes out; both work again as soon as the hero is free. *(checked by forcing the state, not with a real grab)*

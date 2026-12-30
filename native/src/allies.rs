@@ -334,6 +334,28 @@ unsafe fn vault(dt: f32) {
     if free && !met { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); l.last = to; risk() }
 }
 
+/// Carried up by a spiritspring, the hero steers. Nightreign's engine pushes the body where the stick points (FallControlParam: row 201 going up, 202
+/// afterwards) and lets the momentum go on; Elden Ring's only moves it as the animation says, which here is straight up. Same rule as `vault`: only what the
+/// game does not cover by itself is added, and nothing against a wall. `push`: how far the stick is, `angle`: where it points, in degrees from the gaze.
+struct Glide { base: [f32; 3], last: [f32; 3], speed: [f32; 2], seen: Instant }
+static GLIDE: Mutex<Option<Glide>> = Mutex::new(None);
+const STREAM: [(f32, f32); 2] = [(20.0, 15.0), (10.0, 8.0)];     // acceleration (m/s2), highest speed (m/s)
+pub unsafe fn glide(push: f32, angle: f32) {
+    let (Ok(mut own), Some(me)) = (GLIDE.lock(), player()) else { return }; let (Some(at), Some(b)) = (place(me), physics(me)) else { return }; let now = drift();
+    let list: Vec<i32> = moves(me).iter().take(2).map(|m| m.0).collect(); let rising = matches!(list.first(), Some(202070..=202079));
+    if own.as_ref().is_none_or(|g| g.seen.elapsed().as_secs_f32() > 0.3) { *own = Some(Glide { base: now, last: at, speed: [0.0; 2], seen: Instant::now() }); return }
+    let Some(g) = own.as_mut() else { return }; let dt = g.seen.elapsed().as_secs_f32(); g.seen = Instant::now();
+    let was = moved(g.last, g.base, now); g.base = now; g.last = at; if dt <= 0.0 || rising && moves(me).first().is_some_and(|m| m.3 < 0.63) { return }          // feet still on the ground
+    let (gain, top) = STREAM[!rising as usize]; let (fx, fz) = facing(b); let (s, c) = angle.to_radians().sin_cos();
+    if push > 0.1 { let step = gain * push.min(1.0) * dt; g.speed[0] += (fx * c + fz * s) * step; g.speed[1] += (fz * c - fx * s) * step }
+    let v = g.speed[0].hypot(g.speed[1]); if v < 0.05 { return } if v > top { let k = (v - 2.0 * gain * dt).max(top) / v; g.speed = g.speed.map(|x| x * k) }
+    let v = g.speed[0].hypot(g.speed[1]); let (dx, dz) = (g.speed[0] / v, g.speed[1] / v);
+    let step = v * dt - ((at[0] - was[0]) * dx + (at[2] - was[2]) * dz).max(0.0); if step < 0.002 { return }
+    let to = [at[0] + dx * step, at[1], at[2] + dz * step];
+    if passes(at, to, 0.35) && !hit([at[0], at[1] + 0.15, at[2]], [dx * (step + 0.35), 0.0, dz * (step + 0.35)]) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); g.last = to; risk() }
+    else { g.speed = [0.0; 2] }
+}
+
 // ---- the Revenant's family ------------------------------------------------------------------------------------------
 unsafe fn kin(c: *mut u8) -> bool { FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 /// Puts spirit `s` next to `goal`, facing it, on the side `from` comes from.

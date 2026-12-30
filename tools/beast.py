@@ -74,9 +74,10 @@ def parts(d):
     """(animation, binding) of a file: positions of their objects."""
     f = hkx.Packed(d); c = f.container(); return f, *(f.at(f.pointer(f.at(f.pointer(c + o)))) for o in (0x28, 0x38))
 
-def decode(d):
-    """-> (duration, bone of each track, positions [frames, tracks, 3], rotations [frames, tracks, 4], character movement or None)"""
-    f, m, link = parts(d); D = f.data; duration, n = struct.unpack_from("<fI", D, m + 0x1C); frames, blocks = struct.unpack_from("<2I", D, m + 0x40); assert blocks == 1
+def decode(d, first=False):
+    """-> (duration, bone of each track, positions [frames, tracks, 3], rotations [frames, tracks, 4], character movement or None). `first`: a long animation comes in blocks of 256 images; only read the first one"""
+    f, m, link = parts(d); D = f.data; duration, n = struct.unpack_from("<fI", D, m + 0x1C); frames, blocks = struct.unpack_from("<2I", D, m + 0x40); assert blocks == 1 or first
+    if blocks > 1: duration, frames = duration * 255 / (frames - 1), 256
     base = f.at(f.pointer(m + 0xA0)); p = base + 4 * n; times = range(frames); T, R = np.zeros((frames, n, 3)), np.zeros((frames, n, 4))
     align = lambda p: base + (p - base + 3) // 4 * 4
     def head(p):
