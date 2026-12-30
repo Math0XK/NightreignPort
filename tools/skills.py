@@ -97,6 +97,10 @@ def main():
             for anim in t.anims:
                 for at, kind, p in t.events(anim):
                     if kind == 710 and 610000 <= anim < 620000: t.d[p:p + 2] = bytes((1, 0))
+        if new == 299:                             # Loathsome Hex: likewise, the bone spear is part of the hammer, which it takes the place of (convert.AWAY); the left hand alone is emptied
+            for anim in t.anims:
+                for at, kind, p in t.events(anim):
+                    if kind == 710 and 690000 <= anim < 700000: assert t.d[p:p + 4] == bytes((1, 1, 1, 1)); t.d[p:p + 4] = bytes((1, 0, 1, 0))
         if new == 297:                             # the beast replaces the player's body: do not make it disappear
             for anim in sd.BEAST_ANIMS: t.remove(anim, {at for at, kind, _ in t.events(anim) if kind == 193})
         if new == 292:                             # Marking's dash goes through characters: "no collision between them" flags, the scenery stays solid

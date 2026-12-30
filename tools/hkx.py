@@ -92,6 +92,18 @@ def clip(model, name, roots, windows, seconds):
     f.text(f.pointer(link + 0x18), name); f.replace(f.pointer(link + 0x28), struct.pack(f"<{n}h", *roots), n, 2)
     return f.pack()
 
+def within(d, windows):
+    """Animation of an object that is only seen during `windows`, in seconds: its first bone, which carries the others and does not move, does it."""
+    f = Packed(d); motion = f.at(f.pointer(f.at(f.pointer(f.container() + 0x28)))); seconds, n = struct.unpack_from("<fI", f.data, motion + 0x1C)
+    frames, = struct.unpack_from("<I", f.data, motion + 0x40); floats, data = (f.pointer(motion + o) for o in (0x70, 0xA0)); o, count = f.items[data][1:]; raw = bytes(f.data[o:o + count])
+    if frames == 2:                                # nothing moves in it: as many images as needed can be told apart
+        assert not any(raw[4 * i + 1] >> 4 or raw[4 * i + 2] >> 4 or raw[4 * i + 3] for i in range(n)); frames = round(seconds * FPS) + 1; step = seconds / (frames - 1)
+        f.put("4I3f", motion + 0x40, frames, 1, 256, 4 * n, 255 * step, 1 / (255 * step), step)
+    rate = (frames - 1) / seconds; mask, body = track([(round(a * rate), round(b * rate)) for a, b in windows], frames - 1)
+    assert raw[:4] == bytes((0x45, 0, 0, 0)), "the first bone already moves"
+    raw = mask + raw[4:4 * n] + body + raw[4 * n:]; size, = struct.unpack_from("<I", f.data, f.at(floats)); raw += bytes(-len(raw) % 16)
+    f.replace(floats, struct.pack("<I", size + len(body)), 1); f.replace(data, raw, len(raw)); return f.pack()
+
 def quat40(q):
     """40-bit rotation: the three smallest components, the rank and sign of the largest."""
     q = [float(x) for x in q]; big = max(range(4), key=lambda i: abs(q[i])); v = big << 36 | (q[big] < 0) << 38
