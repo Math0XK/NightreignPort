@@ -216,6 +216,16 @@ def behaviour(er, nr, taes, lost):
         if not new: continue
         if name not in ours or ours[name][1:3] != (anim, hand) or not ours[name][3]: missing.add((name, anim)); continue
         added[name] = {k: clips[k][1] for k in new}
+    # Elden Ring's selectors that Nightreign renamed, or reads with the other hand: the bow's aimed shots, some jump attacks. As soon as the events
+    # of an animation exist for a weapon, the game looks for it there, and plays nothing if it is missing: no arrow, arms spread
+    modes = {k: v[1] for _, _, _, clips in theirs.values() for k, v in clips.items()}
+    for name, (_, anim, _, clips) in ours.items():
+        if not clips: continue
+        for h in HEROES:
+            k = f"a{h}_{anim:06}"
+            if k in modes and anim in taes[h].anims and (h, anim) not in lost and k not in clips and ("AttackArrow" not in name or h == 272):
+                added.setdefault(name, {}).setdefault(k, modes[k])
+    missing = {(n, anim) for n, anim in missing if n not in added}
     declare(er, ours, added)
     return added, missing
 
