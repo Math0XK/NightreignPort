@@ -5,7 +5,7 @@
  },
  "files": {
   "action/eventnameid.txt": "53ab06b2501995a1374e3a7349733d13fb38898c16b5c09817ac790e9fcc962e",
-  "action/script/c0000.hks": "5aef8d2bcc5a94309e6cb2b6ea0c0f88becf14dec58aea12a63022ca4cafce91",
+  "action/script/c0000.hks": "9be7ac16e17d9f7f0541d7cc8c0ba4cace1899781d7a3fa04a5a1b4da079e2ad",
   "action/script/c3709.hks": "2e688058bccef6e29b42f09488d5ab8f6368929c5dd02578db81d7fb7d349b69",
   "action/script/c4349.hks": "a7fbe08992e3c939341e8b0ef2f590a274a9bf80e4aa2b08b03161b620052a97",
   "action/script/c4961.hks": "c46dc94efa8229a023d8a53f8097e5af73dfc62fd62b2781114e3cff6d614438",
@@ -232,7 +232,7 @@
   "parts/wp_a_5080_l.partsbnd.dcx": "6b5a2af15e2e447c3776e0d90995603d86ce957351d80857379b3fe345f533b0",
   "parts/wp_a_5090.partsbnd.dcx": "a9b810a1ba541b1773ed213598e367f00bb41f2253b4793a331732054ae49640",
   "parts/wp_a_5090_l.partsbnd.dcx": "c3f17430551fb1c4b466c74193eb08f7177b7a9c300282527ba5591a27b0b030",
-  "regulation.bin": "288121fc29f8cc619cfb8c61e19f5b7df93a31ad99992bb48c3fc73f7fb9643d",
+  "regulation.bin": "009a45a0e667eee4f351484b9a39a202ef20714144a5e4cdb47ec90170a296ff",
   "script/370390_battle.luabnd.dcx": "483d528e2e8c7bcb15427f0e8cd43c950d9bb0a29fb172f28fa38d9b040f08ef",
   "script/434090_battle.luabnd.dcx": "c2abd2b112096a9715af611ed23a1d5130094d26aba277a1adda234529228ebb",
   "script/496090_battle.luabnd.dcx": "47562f77cc3a6365edb18b513d9602455ad9e4e3137603fac6f4e0b262ad881f",
