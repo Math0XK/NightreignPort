@@ -27,7 +27,10 @@ HUNG = {5051: (8, 454)}      # object attached to a weapon welded to the skeleto
 ASIDE = {5024, 5031, 5032, 5041, 5051, 5082, 5092}   # objects invisible at rest, even if they have their own rest animation (Nightreign hides them another way)
 # animation -> frames where the object is visible, [(start, end)] in seconds; None = from start to end, [] = never
 SHOWN = {5024: {520000: [(0, 1.97)], 520005: [(0, 1.87)], 525000: None, 525005: [(0, 1.97)]}, 5031: dict.fromkeys((539000, 539005, 539100, 539105)),
-         5041: {640000: None}, 5023: {620000: [], 620005: []}, 5071: {670000: []}}
+         5041: {640000: None}, 5023: {620000: [], 620005: []}, 5071: {670000: []},
+         5092: {690000: [(0.3, 2.6)], 690001: [(0, 0.93)], 690005: [(0.73, 2.37)], 690010: [(0.3, 2.6)], 690011: [(0, 0.93)], 695000: [(0.23, 2.03)], 695010: [(0.23, 2.03)]}}
+# animations during which the weapon itself is put away, while the object that is part of it stays in the hand
+AWAY = {5090: (690000, 690001, 690010, 690011, 695000, 695010)}
 SMALL = "0550"   # Elden Ring weapon with the smallest animation files, model for ours
 MOVED = {525 + k: 382 + k for k in range(14)}      # the Recluse's spells (see skillgraph.py)
 # Elden Ring plays the weapon animation with the same full number (category included) as the character's, provided all the pieces
@@ -411,7 +414,7 @@ def main():
                 out.append([fid, f"{folder}\\WP_A_{n:04}\\{leaf}", data])
             stem = f"{folder}\\WP_A_{n:04}\\WP_A_{n:04}"
             grafted = graft(n, 1 + max(f[0] - 200 for f in out if 200 <= f[0] < 204), suffix, stem, used)
-            if grafted: grafted += bones(out + grafted, stem); together(out + grafted, stem)
+            if grafted: grafted += bones(out + grafted, stem); together(out + grafted, stem, AWAY.get(n, ()))
             tpf_ = next(f for f in out if f[0] == 100); tpf_[2] = complete(tpf_[2], suffix, used); names |= used
             jobs.append((mod / dest, template.read_bytes(), head, sorted(out + grafted, key=lambda f: f[0])))
         return names, jobs
@@ -460,7 +463,10 @@ def main():
             assert len(top) == 1 and (m in ASIDE or 1999000000 not in kept)
             put = lambda i, windows: kept.__setitem__(i, [i, "", hkx.clip(sample, name, top, windows and [(round(a_ * hkx.FPS), round(b * hkx.FPS)) for a_, b in windows], 8.0 if windows else 1.0)])
             put(1999000000, [] if m in ASIDE else None)
-            for anim, windows in SHOWN.get(m, {}).items(): put(1900000000 + anim, windows)
+            for anim, windows in SHOWN.get(m, {}).items():
+                i = next((k for k in kept if 1900000000 <= k < 1910000000 and k % 1000000 == anim), 1900000000 + anim)
+                if i in kept: kept[i] = [i, kept[i][1], hkx.within(kept[i][2], windows)]        # it moves on its own: only the moments when it is seen are added
+                else: put(i, windows)
         return ahead, sorted(kept.values(), key=lambda f: f[0])
     def bones(out, stem):
         """As soon as one piece is animated, all must have a skeleton and a rest animation: otherwise the game animates nothing."""
@@ -475,8 +481,8 @@ def main():
             anims = [(1000000, f"Skeleton{tag}.hkx", frame), (7000000, f"{base[1]}{tag}.compendium", kept[7000000]), (1999000000, f"a999_000000{tag}.hkx", hkx.clip(sample, name, top, None, 1.0))]
             new.append([400 + k, f"{stem}{tag}.anibnd", write_bnd(ahead, [[i, f"{base[0]}\\hkx_compendium\\{leaf}", d] for i, leaf, d in anims])])
         return new
-    def together(out, stem):
-        """Gives each piece all the animations of the others: failing its own, its rest animation."""
+    def together(out, stem, away):
+        """Gives each piece all the animations of the others: failing its own, its rest animation. `away`: those that hide the weapon itself."""
         packs = {f[0] - 400: (f, *read_bnd(f[2])) for f in out if 400 <= f[0] < 404}
         wanted = {x[0] for _, _, anims in packs.values() for x in anims if 1290000000 <= x[0] < 1400000000}
         for k, (f, ahead, anims) in packs.items():
@@ -486,7 +492,8 @@ def main():
                 rest = hkx.clip(sample, name, top, None, 1.0)
             else: rest = have[1999000000][2]
             folder = have[1000000][1].rsplit("\\", 1)[0]
-            anims += [[i, f"{folder}\\a{i // 1000000 - 1000:03}_{i % 1000000:06}{tag}.hkx", rest] for i in wanted - set(have)]
+            if away and not k: top, name = hkx.roots(have[1000000][2]); gone = hkx.clip(min((x[2] for x in anims if x[0] >= 1000000000), key=len), name, top, [], 1.0)
+            anims += [[i, f"{folder}\\a{i // 1000000 - 1000:03}_{i % 1000000:06}{tag}.hkx", gone if not k and i % 1000000 in away else rest] for i in wanted - set(have)]
             f[2] = write_bnd(ahead, sorted(anims, key=lambda x: x[0]))
     def animations(data, model, suffix, fid, n):
         """Animations of an Elden Ring weapon, with the skeleton of the Nightreign weapon."""
