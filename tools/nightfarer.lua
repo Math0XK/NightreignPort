@@ -204,13 +204,24 @@ local function cool()
   NF.cooling = NF.time; NF.full_at = math.max(NF.full_at or 0, NF.time) + COOLDOWN[NF.hero]
   if not NF.spare then NF.full_at = NF.time + COOLDOWN[NF.hero]; act0(2002, BASE + 100 + NF.hero) end
 end
+-- Ironeye's Marking is paid for as it is sent; when something else takes the hero at that very moment, such as a blow, the dash
+-- never starts: the ability is given back
+local function unpaid()
+  if not NF.dashed then return end
+  local n = env0(9531, 5)
+  if n >= 520000 and n < 530000 then NF.dashed = nil
+  elseif NF.time - NF.dashed > 0.2 then
+    NF.dashed = nil; NF.full_at = NF.full_at - COOLDOWN[3]
+    if not NF.spare then env0(9516, BASE + 103) end
+  end
+end
 local function spend(a)
   latch[a] = true; NF.last = NF.time
   if a == ULTRA then
     NF.bonus = NF.free()                                                                       -- the one offered by an ally costs nothing
     if NF.bonus then NF.freed = NF.time; NF.boon("ult") elseif dll then NF.due = NF.time else NF.gauge = 0 end
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
-  elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 then cool() end          -- Analyse only starts recharging once it has been fired (see each)
+  elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 then cool(); NF.dashed = dll and NF.hero == 3 and NF.time or nil end          -- Analyse only starts recharging once it has been fired (see each)
 end
 function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 4.5 end
 NF.spend = spend
@@ -1226,7 +1237,7 @@ function Update()
   if ISENABLE_WALLJUMP ~= TRUE and env0(201) == TRUE then ISENABLE_WALLJUMP = TRUE end
   if NF.mine then
     if NF.kept ~= h then NF.kept = h; local g = env0(9532, h, -1); if g > NF.gauge * 10 then NF.gauge = g / 10 end; env0(9536, 9) end      -- gauge before the rest or travel
-    charge(); deeds(); env0(9532, h, math.floor(NF.gauge * 10))
+    charge(); unpaid(); deeds(); env0(9532, h, math.floor(NF.gauge * 10))
     local march = gifts(); if not fated() and on(RESCUE) then rescue(dt, march) end
     local n = env0(9531, 5)
     env0(9536, (n >= 202400 and n < 202500 or NF.down) and 0 or env0(201) == TRUE and 1 or env0(200) == TRUE and 2 or 0)
