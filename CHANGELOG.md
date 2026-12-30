@@ -27,6 +27,8 @@ In co-op, every player must have the same version.
 - Undertaker, Loathsome Hex: the great spear of bones she throws herself forward with can be seen. Only its trail was, and she held nothing.
 - Every character: neither the skill nor the ultimate art can be used any more while an enemy holds the hero. They freed them from any grab
   ([#24](https://github.com/Math0XK/NightreignPort/issues/24)).
+- Building the mod: each file read from the games is checked. A damaged one is read again, straight from the drive; if that is not enough, the build stops at once, names the file and says what to do.
+  It used to stop later on "incomplete decompression", without a name ([#25](https://github.com/Math0XK/NightreignPort/issues/25)).
 
 ## 0.3.5 (pre-release, 2026-12-29)
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.

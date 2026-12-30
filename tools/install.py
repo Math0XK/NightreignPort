@@ -84,9 +84,33 @@ def digest(path):
         while block := f.read(1 << 22): h.update(block)
     return h.hexdigest()
 
-def prints(mod):
-    files = sorted(p for p in mod.rglob("*") if p.is_file() and p.name != ".gitkeep" and p.relative_to(mod).as_posix() not in OWN)
+def prints(mod, own=OWN):
+    files = sorted(p for p in mod.rglob("*") if p.is_file() and p.name != ".gitkeep" and p.relative_to(mod).as_posix() not in own)
     with ThreadPoolExecutor(4) as pool: return dict(zip((p.relative_to(mod).as_posix() for p in files), pool.map(digest, files)))
+
+def damaged(home, sealed):
+    """Fingerprints of the files read, and those that differ from the author's: with the same versions of the games, they are identical to the last bit."""
+    read = {f"{g}/{k}": v for g in NAMES for k, v in prints(home / "_work" / g, ()).items()}
+    return read, sorted(k for k, v in sealed.items() if read.get(k) != v)
+
+def check_read(games, home, sealed, env):
+    """Files that came out damaged are read a second time, straight from the drive; stops, with their names, if that is not enough."""
+    read, bad = damaged(home, sealed)
+    if not bad: return read
+    print(f"[WARNING] {len(bad)} file(s) came out damaged, including {', '.join(bad[:3])}: reading them again, straight from the drive.", flush=True)
+    for g in NAMES:
+        names = [re.escape(k[3:]) for k in bad if k.startswith(g + "/")]
+        for i in range(0, len(names), 200):          # Windows limits the length of a command
+            again = "|".join(names[i:i + 200])
+            subprocess.run([sys.executable, str(TOOLS / "extract.py"), g, str(games[g]), str(home / "_work" / g), f"^/({again})$", "--short", "--fresh"], env=env, cwd=home, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    read, bad = damaged(home, sealed)
+    if not bad: print("[OK] The second reading is right.", flush=True); return read
+    (home / "error.txt").write_text("Damaged files:\n" + "\n".join(bad), "utf-8")
+    which = " and ".join(NAMES[g][0] for g in NAMES if any(k.startswith(g + "/") for k in bad))
+    stop(f"{len(bad)} file(s) of {which} are damaged, even when read a second time, including {', '.join(k[3:] for k in bad[:3])}.\n"
+         "In Steam, right-click the game, then Properties > Installed Files > Verify integrity of game files, and build again.\n"
+         "If this message comes back, move the game to another drive (same page of Steam): the drive may be failing.\n"
+         f"All the names are in {home / 'error.txt'}")
 
 def main():
     print("Nightreign Port: an unofficial fan project, not affiliated with FromSoftware or Bandai Namco.\n"
@@ -143,6 +167,7 @@ def main():
 
     common = [ACTORS, BRAINS, SCRIPTS, TEXTS, SHARED]
     run("Reading the files of both games", *(("extract.py", g, str(games[g]), str(home / "_work" / g), "^/(?!.*devpatch)(" + "|".join(FILES[g] + common) + ")", "--short") for g in NAMES))       # as on the players' side, even if the author has the complete lists
+    read = check_read(games, home, seal.get("read", {}) if seal and not o.seal else {}, env)
     run("Beast form", ("beast.py", er, here))
     run("Outfits", ("convert.py", er, here, *(f"50{k}0" for k in range(10)), "5971", "lg_f_0000", "lg_m_0000"))
     for k in range(0, len(OUTFITS), 5): run(f"Other outfits ({k + 5}/{len(OUTFITS)})", ("convert.py", er, here, *OUTFITS[k:k + 5]))
@@ -161,7 +186,7 @@ def main():
     if o.progress: watch(home, er, nr)
     advance("Checking"); print("\nChecking...", flush=True); have = prints(new)
     if o.seal:
-        SEAL.write_text(json.dumps({"versions": versions, "files": have}, indent=1), "utf-8"); print(f"{len(have)} fingerprints saved in {SEAL}")
+        SEAL.write_text(json.dumps({"versions": versions, "files": have, "read": read}, indent=1), "utf-8"); print(f"{len(have)} fingerprints saved in {SEAL}")
     elif seal:
         bad = sorted(k for k in have.keys() | seal["files"].keys() if have.get(k) != seal["files"].get(k))
         if bad: stop(f"{len(bad)} file(s) differ from those of the other players, including {', '.join(bad[:5])}.\nThe mod folder was not replaced. The result is kept in {home}.")
