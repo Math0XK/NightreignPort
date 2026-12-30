@@ -10,7 +10,7 @@ reliques, et le sprint et l'escalade de Nightreign.
 
 [![Voir le clip : les dix Nightfarers dans Elden Ring](docs/images/clip.jpg)](https://youtu.be/GojukyTy16g)
 
-**[Voir le clip sur YouTube](https://youtu.be/GojukyTy16g)** : les dix personnages en action, 51 secondes, en 1440p à 60 images par seconde. [Fichier d'origine](https://github.com/Math0XK/NightreignPort/releases/download/v0.3.5/nightreign-port-clip.mp4) (téléchargement, 167 Mo).
+**[Voir le clip sur YouTube](https://youtu.be/GojukyTy16g)** : les dix personnages en action, 51 secondes, en 1440p à 60 images par seconde.
 
 # CONÇU POUR SEAMLESS CO-OP
 **Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
