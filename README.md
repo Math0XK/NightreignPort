@@ -8,6 +8,10 @@
 Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, Recluse, Executor, Scholar and Undertaker, with their skills, ultimate arts, movesets, outfits and relics, and Nightreign's
 sprint and wall climbing.
 
+[![Watch the clip: the ten Nightfarers in Elden Ring](docs/images/clip.jpg)](https://github.com/Math0XK/NightreignPort/releases/download/v0.3.5/nightreign-port-clip.mp4)
+
+**[Watch the clip](https://github.com/Math0XK/NightreignPort/releases/download/v0.3.5/nightreign-port-clip.mp4)**: the ten Nightfarers in action, 51 seconds, 1440p at 60 frames per second. The file downloads first (167 MB).
+
 # MADE TO WORK WITH SEAMLESS CO-OP
 **Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
 
