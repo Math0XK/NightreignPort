@@ -225,7 +225,8 @@ def eye_centres(points):
     r = (max(y) - min(y)) / 2; side, up, front = max(map(abs, x)) - r, (max(y) + min(y)) / 2, min(z) + r
     return b"".join(struct.pack("<4e", side if v[0] > 0 else -side, up, front, 0) for v in xyz)
 
-def to_elden_ring(d):
+def to_elden_ring(d, unread=lambda material: ()):
+    """unread(material) -> the (semantic, index) of the vertices its Elden Ring shader does not know, left out."""
     assert d[:8] == b"FLVER\0L\0" and struct.unpack_from("<i", d, 8)[0] == 0x20021, "Nightreign FLVER expected"
     t = tables(d)
     data, = struct.unpack_from("<i", d, 12)
@@ -253,9 +254,10 @@ def to_elden_ring(d):
             # rigid mesh: Elden Ring reads the bone in the 4th component of the normal, already filled
             assert by[BONE, 0][4][::by[BONE, 0][3]] == by[NORMAL, 0][4][3::4], f"mesh {m}: bone and normal differ"
             src.remove(by.pop((BONE, 0)))
-        src = known_formats(src, count)
-        by = {(s[0], s[1]): s for s in src}
         name = struct.unpack_from("<i", d, t["material"][1] + fields[1] * 32 + 4)[0]
+        skip = unread(wstr(d, name))
+        src = [s for s in known_formats(src, count) if (s[0], s[1]) not in skip]
+        by = {(s[0], s[1]): s for s in src}
         if wstr(d, name).lower().rsplit(".", 1)[0].endswith("_eye"):
             src = [(*s[:4], eye_centres(by[POS, 0][4])) if s[0] == UV and s[2] == 0x2e and not any(s[4]) else s for s in src]
             by = {(s[0], s[1]): s for s in src}

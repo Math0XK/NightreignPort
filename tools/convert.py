@@ -135,6 +135,10 @@ DONORS = {
     "c[detailblend][1_0_0_0]_glow[maskscroll].spx": ("er", "aeg301_020_c[c2050]_fc_eye_blue.matbin", {"Texture2D_2_AlbedoMap_0": "Texture2D_7_AlbedoMap",
         "Texture2D_7_NormalMap_4": "Texture2D_0_NormalMap", "Texture2D_1_EmissiveMap": "Texture2D_2_EmissiveMap"}, {"0_color_0": (1, 1, 1, 1, 1), "0_color_1": (1, 0, 0, 1, 2.5)}),
 }
+# What Elden Ring's most common shaders never get in a vertex (3,413 original meshes for the first one): second tangent, extra
+# texture coordinates, first color. With them, the bones of the Undertaker's spear went wrong in some passes: black flashes, stutter.
+UNREAD = dict.fromkeys(("c[detailblend].spx", "c[detailblend]_cloth.spx"),
+                       {(flver.TANGENT, 4), (flver.UV, 1), (flver.UV, 2), (flver.UV, 3), (flver.COLOR, 0)})
 # Effect models whose number means something else in Elden Ring (Ironeye's arrow is a hammer there): {old: new}.
 SFX_MODELS = {88240: 78240, 88880: 78880}
 SIZES = {0: 1, 4: 4, 5: 8, 8: 4, 9: 8, 10: 12, 11: 16, 12: 20}   # size of a value according to its type
@@ -363,6 +367,8 @@ def main():
         if mine not in models: d = translate(d, models[min(models, key=lambda k: (len(k ^ mine), sorted(k)))])
         return d
 
+    unread = lambda path: UNREAD.get(matbin(material(stem_of(path) + ".matbin"))[0], ())
+
     # shared textures: those Elden Ring does not have are added to each outfit
     tpf = lambda q: tpf_read(a.undcx(undo, q.read_bytes()))[1]
     shared = {t[0].lower() for q in ("parts/common_body", "other/systex") for t in tpf(ref / f"{q}.tpf.dcx")}
@@ -391,7 +397,7 @@ def main():
         textures = [veil(t) if t[0].lower() in VEIL else t for t in textures]
         return tpf_write(head, sorted(textures, key=lambda t: t[0].lower()))
     player = next(f[2] for f in load(ref / "chr/c0000.chrbnd.dcx")[1] if f[2][:5] == b"FLVER")
-    def model(data): return complete_gx(align_textures(unmask(flver.face_rest(flver.to_elden_ring(data), player)), found.get, material), material)
+    def model(data): return complete_gx(align_textures(unmask(flver.face_rest(flver.to_elden_ring(data, unread), player)), found.get, material), material)
     def weapon(n):
         names, jobs = set(), []
         for suffix in ("", "_l"):
@@ -549,7 +555,7 @@ def main():
                 if kind == "flver":
                     used = set(a.flver(data)["materials"]); names |= used
                     # its #NN# labels stay: one body holds the heads and weapons of several enemies, and NpcParam says which ones to show
-                    data = complete_gx(align_textures(flver.to_elden_ring(data), found.get, material), material)
+                    data = complete_gx(align_textures(flver.to_elden_ring(data, unread), found.get, material), material)
                 elif kind == "tpf": data = complete(data, part[:2], used)
                 elif kind == "hkx" and part == ".behbnd": data = renamed(data if leaf.lower() != "c9997.hkx" else graph)
                 elif leaf.lower().endswith("_c.hkx"): data = data.replace(CLOTH_NR, CLOTH_ER)
