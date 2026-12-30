@@ -10,7 +10,7 @@ sprint and wall climbing.
 
 [![Watch the clip: the ten Nightfarers in Elden Ring](docs/images/clip.jpg)](https://youtu.be/GojukyTy16g)
 
-**[Watch the clip on YouTube](https://youtu.be/GojukyTy16g)**: the ten Nightfarers in action, 51 seconds, 1440p at 60 frames per second. [Original file](https://github.com/Math0XK/NightreignPort/releases/download/v0.3.5/nightreign-port-clip.mp4) (download, 167 MB).
+**[Watch the clip on YouTube](https://youtu.be/GojukyTy16g)**: the ten Nightfarers in action, 51 seconds, 1440p at 60 frames per second.
 
 # MADE TO WORK WITH SEAMLESS CO-OP
 **Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
