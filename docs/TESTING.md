@@ -44,7 +44,7 @@ Particular points:
 - [ ] B11. Recluse: heavy attack casts the second spell, on foot, on horseback, and with the staff held in both hands.
 - [ ] B11b. Recluse: before its first use, the skill gauge shows black circles; the cocktails hurt; Soulblood Song is as strong with a staff as with another weapon.
 - [ ] B11c. Wylder, Slate Whetstone: a light attack right after Claw Shot, on the ground and in the air, is a special attack that sets the greatsword on fire; the claw alone does not. *(checked on the ground)*
-- [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
+- [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too. Aiming (left bumper held), then shooting, sends an arrow.
 - [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*
 - [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
 - [ ] B14b. Executor, cursed sword drawn: the guard takes Nightreign's pose, standing and walking. Raised again and again, it still parries perfectly. With L2, the blade follows the left hand to its sheath.
