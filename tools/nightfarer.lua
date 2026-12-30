@@ -235,6 +235,7 @@ local function launch(blend)
   local a = asked(ULTRA) and ULTRA or asked(SKILL) and SKILL
   if not a then return end
   local go = start[a][NF.hero]
+  if NF.time - (NF.seized or -9) < 0.1 then for _, k in ipairs({SKILL, ULTRA}) do direct(9541, k, 1) end; return FALSE end      -- in an enemy's grip: nothing comes out, and the press is lost
   if NF.time - (NF.last or -1) < 0.3 then return FALSE end          -- the same press does not cast again
   if a == ULTRA and NF.hero == 10 and NF.bonus and not NF.free() then          -- pressed again during the offered art: it must not cast the hero's own
     local n = env0(9531, 5); if NF.time - NF.freed < 1 or n >= 690000 and n < 700000 then return FALSE end
@@ -275,6 +276,9 @@ local function shoot(r1, r2, blend)
   SetAIActionState()
   return TRUE
 end
+-- Elden Ring erases the ordinary presses of a hero who is grabbed; the skill's and the ultimate art's, read by the DLL, would free them
+local seized = ThrowDef_onUpdate
+function ThrowDef_onUpdate(...) if NF.hero > 0 then NF.seized = NF.time end; return seized(...) end
 local attack = ExecAttack
 function ExecAttack(r1, r2, l1, l2, b1, b2, is_guard, blend, ...)
   if NF.hero > 0 then

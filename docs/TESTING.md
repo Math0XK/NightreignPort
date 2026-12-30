@@ -63,6 +63,7 @@ Particular points:
 - [ ] C2c. After a very long fall without damage, the camera still turns freely.
 - [ ] C3. Bottomless pits still kill, about three seconds into the fall. *(checked)*
 - [ ] C3b. A deadly pit that has a floor kills too.
+- [ ] C5b. While an enemy holds the hero, neither the skill nor the ultimate art comes out; both work again as soon as the hero is free. *(checked by forcing the state, not with a real grab)*
 - [ ] C4. Travel, die and load a save: the hero always stands on the ground. *(checked)*
 - [ ] C5. Critical hit on an enemy while a spirit hits it: its health drops and the move ends normally. *(checked on soldiers, not on a boss)*
 - [ ] C6. One hour of play without a crash.
