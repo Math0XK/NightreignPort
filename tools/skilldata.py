@@ -550,15 +550,19 @@ class Port:
         for r in weapons.rows.values(): count[1] += mark(r, [get16(r, o) for o in (202, 204, 206, 396)], (68, 72, 76), 485) > 0
         # A cocktail also throws projectiles that do no damage, to carry the others: were one to touch an enemy, only the weapon would leave a trace
         bullets, judges = self.er["Bullet"].rows, self.er["BehaviorParam_PC"].rows; carriers = 0
-        for j in range(8900, 8942):
-            r = judges.get(row_of(j)); todo, chain = [get(r, 12)] if r and r[9] == 1 else [], []
-            while todo:
-                n = todo.pop()
-                if n in bullets and n not in chain: chain.append(n); todo += [get(bullets[n], 104), get(bullets[n], 172)]
-            left = {n: [get(bullets[n], o) - BASE - 480 for o in BULLET_TO_EFFECT if BASE + 481 <= get(bullets[n], o) <= BASE + 484] for n in chain}
-            kinds = {e for es in left.values() for e in es}
-            for n in chain:
-                if len(kinds) == 1 and not left[n]: carriers += mark(bullets[n], [e in kinds for e in range(1, 5)], BULLET_TO_EFFECT) > 0
+        for first in range(8900, 8942, 3):                             # three throws per cocktail
+            throws = []
+            for r in filter(None, (judges.get(row_of(first + k)) for k in range(3))):
+                todo, chain = [get(r, 12)] if r[9] == 1 else [], []
+                while todo:
+                    n = todo.pop()
+                    if n in bullets and n not in chain: chain.append(n); todo += [get(bullets[n], 104), get(bullets[n], 172)]
+                throws.append({n: {get(bullets[n], o) - BASE - 480 for o in BULLET_TO_EFFECT if BASE + 481 <= get(bullets[n], o) <= BASE + 484} for n in chain})
+            whole = {e for t in throws for es in t.values() for e in es}          # a throw without any element, such as a pool on the ground, has the cocktail's
+            for t in throws:
+                kinds = {e for es in t.values() for e in es} or whole
+                for n in t:
+                    if len(kinds) == 1 and not t[n]: carriers += mark(bullets[n], [e in kinds for e in range(1, 5)], BULLET_TO_EFFECT) > 0
         file[2] = weapons.pack(); print(f"elemental traces: {count[0]} attacks, {count[2]} projectiles, {count[1]} weapons, {carriers} carriers")
 
     def pack(self):
