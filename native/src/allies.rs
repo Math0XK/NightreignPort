@@ -247,6 +247,11 @@ pub unsafe fn hook(t: i32, sure: bool) -> i32 {
     let Some(c) = touched(t).or_else(|| player().and_then(|p| sought(p, sure)).filter(|c| sure || near(c))) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
 }
 
+/// While the claw shot is aimed: the enemy the chain would reach from here, 1 if there is one. The display surrounds it (hud.rs).
+static SIGHT: AtomicUsize = AtomicUsize::new(0);
+pub unsafe fn sight() -> i32 { let c = player().and_then(|p| hooked(p)); SIGHT.store(c.map_or(0, |c| c as usize), Relaxed); c.is_some() as i32 }
+pub unsafe fn sighted() -> Option<*mut u8> { let c = SIGHT.load(Relaxed) as *mut u8; (!c.is_null() && crowd().contains(&c) && foe(c)).then_some(c) }
+
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.
 unsafe fn passes(a: [f32; 3], b: [f32; 3], wide: f32) -> bool {
     let (x, y, z) = (b[0] - a[0], b[1] - a[1], b[2] - a[2]); let flat = x.hypot(z); if flat < 0.001 { return true }

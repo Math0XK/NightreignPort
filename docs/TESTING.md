@@ -45,6 +45,8 @@ Particular points:
 - [ ] B11b. Recluse: before its first use, the skill gauge shows black circles; the cocktails hurt; Soulblood Song is as strong with a staff as with another weapon.
 - [ ] B11e. Recluse, a torch in the left hand: after the cocktail of three magic affinities, the enemy gives magic, not fire. A blow of the torch gives fire.
 - [ ] B11f. Recluse: kill an enemy in one spell and use the skill while it falls: its affinity is collected.
+- [ ] B11g. Wylder: hold the skill's keys. The recharge has not started, and three points surround the enemy in front, up to 21 m. Release one key: nothing. Release both: the claw
+  leaves, the points vanish and the recharge starts. Hit while aiming: the skill is still ready.
 - [ ] B11c. Wylder, Slate Whetstone: a light attack right after Claw Shot, on the ground and in the air, is a special attack that sets the greatsword on fire; the claw alone does not. *(checked on the ground)*
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too. Aiming (left bumper held), then shooting, sends an arrow.
 - [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*

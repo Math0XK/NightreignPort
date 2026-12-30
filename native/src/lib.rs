@@ -743,10 +743,11 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9501 => VALUES.get(arg(2) as usize).map_or(0, |v| v.load(Relaxed)),
         9533 => owner(state).map_or(0, |c| allies::pace(c)),
         9516 => owner(state).map_or(0, |c| relics::remove(c, arg(2))),
-        9503..=9599 if !mine(state) => if matches!(id, 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550..=9556) { 0 } else { 999 },
+        9503..=9599 if !mine(state) => if matches!(id, 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550..=9556 | 9559) { 0 } else { 999 },
         9531 => { let what = arg(2); allies::ask(what, if what == 9 || what >= 90 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
         9534 => allies::hook(arg(2), arg(3) != 0),
+        9559 => allies::sight(),
         9535 => allies::tick(arg(2)),
         9536 => allies::anchor(arg(2)),
         9537 => allies::restage(arg(2), arg(3)),

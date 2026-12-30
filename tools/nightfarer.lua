@@ -223,7 +223,14 @@ local function spend(a)
     NF.bonus = NF.free()                                                                       -- the one offered by an ally costs nothing
     if NF.bonus then NF.freed = NF.time; NF.boon("ult") elseif dll then NF.due = NF.time else NF.gauge = 0 end
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
-  elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 then cool(); NF.dashed = dll and NF.hero == 3 and NF.time or nil end          -- Analyse only starts recharging once it has been fired (see each)
+  elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 and NF.hero ~= 1 then cool(); NF.dashed = dll and NF.hero == 3 and NF.time or nil end          -- Analyse only starts recharging once it has been fired (see each)
+end
+-- Nor does the claw shot: the press only aims, and the chain leaves when both keys are released. Interrupted before, it costs nothing
+local shoot = N.ExecFookShot
+function N.ExecFookShot(...)
+  local r = shoot(...)
+  if r == TRUE and NF.hero == 1 and (NF.mine or not dll) and NF.time - (NF.cooling or -9) > 0.3 then cool() end
+  return r
 end
 function NF.free() return NF.hero == 10 and has(BASE + 362) and NF.time - (NF.freed or -9) > 4.5 end
 NF.spend = spend
@@ -906,6 +913,8 @@ local each = {
       local prey = NF.mine and env0(9534, math.floor(since * 1000), NF.hit and 1 or 0) or 0
       NF.hook = prey > 0 and prey or NF.hit and 21 or has(BASE + 310) and 1 or 0
     end
+    -- the enemy the chain would reach, for Nightreign's reticle: while aiming, and until the chain leaves
+    NF.aimed = dll and NF.mine and (GetVariable("AddFookShotBlend") == 1 or fire and since < 0.17) and env0(9559) or 0
     -- only once per throw
     if NF.thrown and (NF.hook or 0) ~= 0 and NF.thrown - (NF.caught or -9) > 1 then NF.caught = NF.thrown; NF.boon("hook") end
     if dll and NF.hook == 20 and NF.mine then
@@ -1208,6 +1217,7 @@ function NF.hud(h)
     local ready = 0; for k = 0, 2 do put(9 + k, NF.life[k]); if not NF.fell[k] then ready = ready + 2 ^ k end end
     put(16, ready); put(8, NF.spirit and 1 or 0); put(12, NF.time - (NF.lyre or -9) < 0.15 and 1 or 0)
   end
+  if h == 1 then put(19, NF.aimed or 0) end
   put(13, NF.down and math.ceil(NF.need) or 0); put(17, NF.falls or 0); put(14, NF.endless and 2000 or 1000 * (NF.left or 0) / 15)
   put(0, h)                     -- last: the rest is up to date
 end
