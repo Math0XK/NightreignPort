@@ -68,7 +68,7 @@ MOVES = {3750000: (270, 350), 18750000: (271, 1850), 1750000: (273, 150), 237500
 BOW = 41750000
 CRITICAL = range(500, 600)     # critical hits: backstab, riposte, enemy whose stance is broken
 COPY = [(16, 4), (36, 16), (412, 4), (188, 4)]        # weight, scaling, model and icon
-GUARD = [(52, 16), (392, 4), (216, 2)]                # damage reductions and stability
+GUARD = [(52, 16), (392, 4), (216, 2)]                # damage reductions and stability: shields, and the Executor's Blade, made for parrying
 ORIGIN = [*range(96, 160, 4), *range(592, 632, 4)]   # original weapon of each reinforcement level
 
 CUTS = [*range(12, 16, 2), *range(196, 204, 2), 304]     # resistances (u16)
@@ -134,7 +134,7 @@ def weapon(new, old, er, nr):
     assert not any(new <= k < new + 10000 for k in er[0].rows), f"weapon {new}: ID already in use"
     known = {struct.unpack_from("<iH", bytes(r[4:8] + r[238:240])) for r in er[0].rows.values()}   # (hits, special hits)
     row, src = er[0].add(new, old), nr[0].rows[new]
-    for o, size in COPY + GUARD * (new in SHIELDS): row[o:o + size] = src[o:o + size]
+    for o, size in COPY + GUARD * (new in SHIELDS or new == 9750000): row[o:o + size] = src[o:o + size]
     row[242:246], row[405] = bytes(4), 0                               # no requirements
     for o in ORIGIN: struct.pack_into("<i", row, o, new)
     row[265] |= 0x80; row[577] = 0                                     # fixed skill, as in Nightreign

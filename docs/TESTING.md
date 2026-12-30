@@ -47,6 +47,7 @@ Particular points:
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
 - [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*
 - [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
+- [ ] B14b. Executor, cursed sword drawn: the guard takes Nightreign's pose, standing and walking. Raised again and again, it still parries perfectly. With L2, the blade follows the left hand to its sheath.
 - [ ] B14a. Executor: strike without a pause in beast form: it ends after 15 s, once the last blow has landed. No critical hit on a staggered enemy. Used during the cursed sword's stance, the ultimate ends the stance.
 - [ ] B15. Each hero stands in their own way, feet included, with one weapon, with both hands and with a shield.
 - [ ] B16. Sizes: the Revenant is clearly the smallest, the Guardian the tallest. Feet stay on the ground, weapons in the hands, and blows land where they are seen.

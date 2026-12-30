@@ -10,9 +10,10 @@ from tagfile import Tagfile
 SHIFT = {900 + k: 290 + k for k in range(10)}
 DAGGER = 857                   # The Duchess's Magical Dagger (856 in Nightreign, taken in Elden Ring)
 # common animations (a000) specific to Nightreign: the Duchess's backstep, claw shot jump, dodges,
-# cursed sword parries, the Guardian's heavy guard -> category 289
+# cursed sword guard and parries, the Guardian's heavy guard -> category 289
 HEAVY = {160, 19160, 19450, 19460, 19470, 19560, 19570, 20440, 20441, 20442, 20443, 23080}
-COMMON = {27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(27150, 27314), *range(19480, 19497), *HEAVY}
+SWORD = {170, 19070, 19170, 23070}
+COMMON = {*SWORD, 27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(27150, 27314), *range(19480, 19497), *HEAVY}
 # movement specific to Nightreign, absent from Elden Ring: they keep their number (sprint, wall jump, climbing, downed hero)
 NATIVE = {20300, 20301, 20302, 20310, 20320, 20330, 22300, 26260, 202155, 202165, 202175, 202156, 202166, 202176, 202185, *range(202400, 202404), 202410, 202411, 202420,
           202450, 202460, 202470, 202471, 202480, 202481, 202490, 17302, 17022, 17032, 17342, 17013, 17023, 17033, 17043, *range(17350, 17354), 17360, 17370, 17430, 17440,
@@ -188,23 +189,28 @@ def parries(t, er, nr, fix):
 BEHIND = (30900, 30901, 30902, 30903, 30904)       # attack from behind the shield: Nightreign gives it to halberds too (a038)
 
 def heavy(t, er, nr, fix):
-    """The Guardian's heavy guard (Steel Guard): index 5 of the guard selectors, 4 of the attack behind the shield, 6 of the stance walks."""
+    """The Guardian's heavy guard (Steel Guard): index 5 of the guard selectors, 4 of the attack behind the shield, 6 of the stance walks.
+    The guard of the Executor's cursed sword: index 6 of the guard selectors, 7 of the stance walks."""
     kind = "hkbManualSelectorGenerator"; o = er.offsets(kind)["generators"]
     theirs = {}
     for i in nr.t.objects(kind): theirs.setdefault(nr.name(i), i)
     kids = lambda name: nr.t.pointers(nr.ptr(theirs[name], "generators"))
-    high = lambda i: "High" in nr.name(i)
+    high = lambda i: "High" in nr.name(i); sword = lambda i: "DemonSword" in nr.name(i)
+    def blade(name):          # Nightreign has none for running, which the stance forbids: the walk's
+        for n in (name, name.replace("Run", "Walk").replace("Dash", "Walk")):
+            if n in theirs and len(kids(n)) > 4 and sword(kids(n)[4]): return kids(n)[4]
     first, er.vars = er.vars, er.vars + fix.new_vars          # the steps before this one have added some
-    own = [(i, er.name(i), {v for _, v in er.bindings(i)}) for i in t.objects(kind)]; done = []; er.vars = first
+    own = [(i, er.name(i), {v for _, v in er.bindings(i)}) for i in t.objects(kind)]; done, swords = [], 0; er.vars = first
     for i, name, tied in own:
         field = t.at(i, o); mine = t.pointers(t.pointer(field)); new = None
         if "IndexGuardStyle" in tied and len(mine) < 6:       # elsewhere, the ordinary pose stands in: an index beyond the end would crash
             more = kids(name)[5] if name in theirs and len(kids(name)) > 5 else 0
-            new = mine[:1] * (5 - len(mine)) + [t.graft(nr.t, [more], fix)[0] if more else mine[0]]; done += [name] if more else []
+            drawn = blade(name)
+            new = mine[:1] * (5 - len(mine)) + [t.graft(nr.t, [i], fix)[0] if i else mine[0] for i in (more, drawn)]; done += [name] if more else []; swords += bool(drawn)
         elif "IndexGuard" in tied and name == "GuardBreak_Selector":
             assert len(mine) == 4 and high(kids(name)[3]); new = t.graft(nr.t, [kids(name)[4], kids(name)[3]], fix); done.append(name)
         elif "StanceMoveType" in tied and name == "StanceMove_Selector":
-            assert len(mine) == 6 and high(kids(name)[8]); new = t.graft(nr.t, [kids(name)[8]], fix); done.append(name)
+            assert len(mine) == 6 and high(kids(name)[8]) and sword(kids(name)[9]); new = t.graft(nr.t, kids(name)[8:10], fix); done.append(name)
         elif "IndexAttackWhileGuard" in tied and name in theirs:
             assert len(mine) == 4 and high(kids(name)[3]); new = t.graft(nr.t, [kids(name)[3]], fix); done.append(name)
         if new: t.extend(field, new)
@@ -214,6 +220,7 @@ def heavy(t, er, nr, fix):
         for state in (name + "_JustGuard", name):
             field = t.at(er.ptr(ours[state], "generator"), o); assert len(t.pointers(t.pointer(field))) == 5      # after parries()
             t.extend(field, t.graft(nr.t, [source], fix))
+    assert swords == 17, swords
     text = lambda g, c: g.t.text(g.ptr(c, "animationName")); og = er.offsets(CMSG)["generators"]
     clips = {nr.int(i, "animId"): c for i in nr.t.objects(CMSG) if nr.name(i).startswith("AttackRightWhileGuard")
              for c in nr.t.pointers(nr.ptr(i, "generators")) if c and text(nr, c).startswith("a038")}

@@ -750,7 +750,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9553 => bosses::won(),
         9554 => bosses::fight(),
         9555 => powers::brew(arg(2)),
-        9556 => { bosses::cursed(arg(2) == 1); 0 }
+        9556 => { bosses::cursed(arg(2)); 0 }
         9544 => spells::carry(arg(2)),
         9545 => spells::ready(arg(2), arg(3) != 0, arg(4)),
         9546 => allies::earned(),

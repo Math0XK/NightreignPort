@@ -433,15 +433,17 @@ end
 
 -- Guardian, Steel Guard: the dodge made with the shield up plants him behind it, until the guard is lowered. The moves of that stance keep
 -- effect 701530 going; Nightreign's poses come after Elden Ring's in the same selectors (skillgraph.heavy)
+-- those of the cursed sword's guard come next
 local STEEL = {IndexGuardStyle = 5, IndexGuard = 5, IndexAttackWhileGuard = 4}
 local write = SetVariable
 function SetVariable(k, v)
-  if NF.hero == 2 and STEEL[k] and has(701530) then v = STEEL[k] end
+  if NF.hero == 2 and STEEL[k] and has(701530) then v = STEEL[k] elseif k == "IndexGuardStyle" and NF.hero == 8 and has(707060) then v = 6 end
   return write(k, v)
 end
 local gait = SetMoveType
 function SetMoveType()                               -- slow steps behind the shield
-  if steel() then SetVariable("MoveType", 1); SetVariable("StanceMoveType", 6) else return gait() end
+  if steel() then SetVariable("MoveType", 1); SetVariable("StanceMoveType", 6)
+  elseif NF.hero == 8 and has(707060) then SetVariable("MoveType", 1); SetVariable("StanceMoveType", 7) else return gait() end
 end
 local turn = ExecQuickTurn
 function ExecQuickTurn(...) if steel() then return FALSE end; return turn(...) end
@@ -502,20 +504,40 @@ function ExecDamage(...)
 end
 
 -- Executor: in the cursed sword stance, the guard deflects; each parry earns 5, 15 or 20 points depending on the hit, and the blade reveals itself at 50
-local engine = env
+local engine, clenched = env, nil
+local function drawn() return NF.hero == 8 and engine(1116, 707060) == TRUE end
 function env(id, a, ...)
   -- fall height: the game script kills beyond 20 m on landing, and 60 m in the air; 19 m give the heaviest landing
   -- a bottomless pit (NF.pit) kills at once: the hero has fallen far enough, and nothing softens the fall any more
   if id == 224 and NF.hero > 0 and not on(FALL) then return NF.pit and 6100 or math.min(engine(id), 1900) end
   if id == 305 and a == 266 and NF.pit then return FALSE end
+  -- cursed sword: a blow that would break the guard is parried like the others, as the heaviest
+  if (id == 202 or id == 237) and drawn() and engine(1116, 707000) == TRUE and engine(202) == DAMAGE_TYPE_GUARDBREAK then return id == 202 and DAMAGE_TYPE_GUARDED or 4 end
   if a == nil then return engine(id) end
-  if a == 102000 and id == 1116 and NF.hero == 8 and engine(1116, 707060) == TRUE then return TRUE end
+  -- cursed sword: a parry is perfect during effect 707000, a third of a second at each guard, as in Nightreign. Elden Ring's window for the Deflecting
+  -- Hardtear is shorter, shrinks when the guard is repeated, and lets a quarter of the damage through
+  if id == 1116 and (a == 102000 or a == 102001 or a == 102011 or a == 102013 or a == 102015) and drawn() then return a == 102001 and engine(1116, 707000) or FALSE end
+  if clenched and a == ACTION_ARM_L1 and (id == 1106 or id == 1107 or id == 1108) then return id == 1108 and clenched or FALSE end
   return engine(id, a, ...)
 end
 local parry = SetJustGuardSucceedEffect
 function SetJustGuardSucceedEffect(...)
-  if NF.hero == 8 and has(707060) then NF.gauge = NF.gauge + 5 end                  -- 50 points out of 1000 (effect 708053)
+  if drawn() then NF.gauge = NF.gauge + 5; return end                  -- 50 points out of 1000 (effect 708053); without the Hardtear's stronger counterattack
   return parry(...)
+end
+-- the guard is raised for half a second at least, even if the button is released at once, and only comes back after (effect 707010)
+local guard = GuardCommonFunction
+function GuardCommonFunction(ending, ...)
+  if not (drawn() or NF.hero == 8 and has(707065)) or not has(707010) then return guard(ending, ...) end
+  clenched = ending == TRUE and 0 or 1; local ok, r = pcall(guard, ending, ...); clenched = nil
+  if not ok then error(r, 0) end
+  return r
+end
+-- pressing again parries at once, even out of the parry before
+local again = ExecGuardOnCancelTiming
+function ExecGuardOnCancelTiming(condition, blend, ...)
+  if drawn() and env0(1106, ACTION_ARM_L1) == TRUE and ExecGuard(Event_GuardStart, blend) == TRUE then return TRUE end
+  return again(condition, blend, ...)
 end
 function NF.sword()
   local shown = has(707051)      -- blade revealed, or still sealed: weaker strike
@@ -524,6 +546,10 @@ end
 local fire = ExecEventAllBody
 function ExecEventAllBody(event, ...)
   if NF.hero == 8 and string.sub(event, 1, 13) == "W_GuardDamage" and has(707060) then
+    -- parried while the sword goes back to its sheath, or strikes: the movement goes on
+    if IsNodeActive("DemonSwordStanceEnd_CMSG00") == TRUE or IsNodeActive("DemonSwordArts Selector") == TRUE then
+      give(707053); SetVariable("AddDamageGuardBlend", 1); return ExecEventNoReset("W_AddDamageJustGuardStartFront")
+    end
     local side = env0(1119); SetVariable("IndexGuard", 4); SetVariable("IndexGuardDirection", side == 3 and 1 or side == 4 and 2 or 0)
   end
   return fire(event, ...)
@@ -875,9 +901,13 @@ local each = {
   end,
   function(dt)
     if has(707060) then N.BanSprint() end
-    if NF.mine then          -- the cursed sword stays at the hip when both hands hold the katana
-      local hip = c_Style == HAND_RIGHT_BOTH and not has(707060) and 1 or 0
-      if hip ~= NF.hip then NF.hip = hip; env0(9556, hip) end
+    -- where the cursed sword is when both hands hold the katana: at the hip (1), in the right hand (0), on the point of the parry pose as long as the guard
+    -- says so (2, effect 707065), or on its way back to the sheath (3)
+    if NF.mine then
+      if IsNodeActive("DemonSwordStanceEnd_CMSG00") == TRUE then NF.sheath = NF.sheath or NF.time else NF.sheath = nil end
+      local at = NF.sheath and NF.time - NF.sheath
+      local place = c_Style ~= HAND_RIGHT_BOTH and 0 or (at and at >= 0.53 or not has(707060)) and 1 or at and at >= 0.13 and 3 or not at and has(707065) and 2 or 0
+      if place ~= NF.place then NF.place = place; env0(9556, place) end
     end
     tenacity(); edge()
     NF.beast_watch()
