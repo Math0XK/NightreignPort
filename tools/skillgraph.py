@@ -4,7 +4,7 @@ Both graphs have the same structure: states are copied as they are, with their s
 settings. Only the numbers change (events, variables, animations), specific to each file.
 Nightreign's animations a900-a909 take categories 290-299, free in Elden Ring (a900 is used for dialogues there).
 """
-import struct
+import re, struct
 from tagfile import Tagfile
 
 SHIFT = {900 + k: 290 + k for k in range(10)}
@@ -72,6 +72,17 @@ class Graph:
         rows, o, size = self.ptr(b, "bindings"), self.offsets(BIND), self.t.size(self.t.items[self.ptr(b, "bindings")][0] & 0xFFFFFF)
         return [(self.t.text(self.t.pointer(self.t.at(rows, k * size + o["memberPath"]))),
                  self.vars[struct.unpack_from("<i", self.t.data, self.t.at(rows, k * size + o["variableIndex"]))[0]]) for k in range(self.t.items[rows][2])]
+
+TOWARDS = 202430        # kick off a wall with the stick held towards it: move 202420, whose path steers back to the wall (see leap in skills.py)
+def towards(nr):
+    """Nightreign plays 202420 whether the stick is released or held towards the wall, as its engine steers the body: here, two moves."""
+    t = nr.t; name = lambda c: t.text(nr.ptr(c, "animationName")); o, c = nr.offsets(CMSG), nr.offsets(CLIP)
+    held = [i for i in t.objects(CMSG) if re.match(r"WallJumpStart_(F_F|B_B|L_L|R_R)_CMSG", nr.name(i))]; assert len(held) == 4 and all(nr.int(i, "animId") == 202420 for i in held)
+    clip = t.pointers(nr.ptr(next(i for i in held if "F_F" in nr.name(i)), "generators"))[0]
+    assert name(clip) == "a000_202420" and sum(clip in t.pointers(nr.ptr(i, "generators")) for i in t.objects(CMSG)) == 1
+    struct.pack_into("<Q", t.data, t.at(clip, c["animationName"]), t.string(f"a000_{TOWARDS}", nr.ptr(clip, "animationName")))
+    for i in held:
+        struct.pack_into("<i", t.data, t.at(i, o["animId"]), TOWARDS); struct.pack_into("<Q", t.data, t.at(nr.ptr(i, "generators")), clip)
 
 class Fix:
     """Adapts each copied object to Elden Ring's numbers."""
@@ -249,7 +260,7 @@ def casts(t, er, fix):
 
 def graft(er_tag, nr_tag, known):
     """Returns (report). `known`: playable animations (already in Elden Ring or added)."""
-    er, nr = Graph(er_tag), Graph(nr_tag); t, fix = er.t, Fix(er, nr, known)
+    er, nr = Graph(er_tag), Graph(nr_tag); towards(nr); t, fix = er.t, Fix(er, nr, known)
     own = {er.name(i): t.pointers(er.ptr(i, "generators")) for i in t.objects(CMSG)}          # Elden Ring selectors, before any addition
     report = []
     for machine, names in STATES.items():
