@@ -487,7 +487,10 @@ class Port:
         for k in (705000, 705010, 705022, 708130): self.effect(k); rows[k][696:700] = bytes(4); rows[k][364] = 7
         # Cursed sword: each parry gives 5, 15 or 20 points depending on the hit (the script counts them), the blade reveals itself at 50 and the strike
         # puts it back to rest: 707052 replaces 707051, which Elden Ring only does in certain groups
-        for k in (707051, 707052, 707053, 707055, 707056): self.effect(k)
+        for k in (707000, 707051, 707052, 707053, 707055, 707056): self.effect(k)
+        # a perfect parry costs a tenth of the stamina (field 904). Elden Ring only counts it for the state of its own perfect guard, 158, and does not
+        # know Nightreign's, 606
+        assert struct.unpack_from("<H", rows[707000], 342)[0] == 606; struct.pack_into("<H", rows[707000], 342, 158)
         for k in (707053, 707055, 707056): r = rows[k]; r[696:700] = bytes(4); struct.pack_into("<2f", r, 8, 0.15, 0.0); struct.pack_into("<i", r, 372, -1)
         struct.pack_into("<i", rows[707052], 292, -1); struct.pack_into("<i", rows[707051], 372, -1)
         for k in (707051, 707052): group(rows[k], 5); rows[k][320:324] = rows[BASE + 1][320:324]
