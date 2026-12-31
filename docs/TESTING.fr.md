@@ -44,6 +44,9 @@ Points particuliers :
 - [ ] B10d. Érudit : le symbole de la Communion se voit sur un troll comme sur un soldat ; un ennemi lié perd un cinquième de ce que perdent les autres. *(vu à un joueur)*
 - [ ] B11. Anachorète : l'attaque lourde lance le second sort, à pied, à cheval, et avec le bâton tenu à deux mains.
 - [ ] B11b. Anachorète : avant le premier usage, la jauge de compétence montre des cercles noirs ; les cocktails font mal ; l'Aria sanglante est aussi forte avec un bâton qu'avec une autre arme.
+- [ ] B11e. Anachorète, une torche en main gauche : après le mélange de trois affinités magiques, l'ennemi donne de la magie, pas du feu. Un coup de torche donne du feu.
+- [ ] B11f. Anachorète : tuer un ennemi d'un seul sort et utiliser la compétence pendant qu'il tombe : son affinité est récupérée.
+- [ ] B11g. Rôdeur : maintenir les touches de la compétence. La recharge n'a pas commencé, et trois points entourent l'ennemi en face, jusqu'à 21 m. Relâcher une touche : rien. Relâcher les deux : le grappin part et la recharge commence.
 - [ ] B11c. Le rôdeur, Pierre à aiguiser : une attaque légère juste après le Tir de griffe, au sol et en l'air, est une attaque spéciale qui enflamme l'espadon ; la griffe seule ne le fait pas. *(vu au sol)*
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 - [ ] B13. Gardien : l'ultime décolle, plonge et frappe le sol ; la hallebarde reste en main ; les ailes durent autant que la jauge. Bouclier levé, une esquive de côté plante la garde lourde. *(vu)*
@@ -60,10 +63,14 @@ Points particuliers :
 - [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter. Courir sur un mur, tomber de haut sans dégâts.
 - [ ] C2a. Les rebords s'attrapent à un mètre environ, sous un plafond et sur des rochers irréguliers. *(vu sur un mur en ruine)*
 - [ ] C2d. Saut mural : vif, environ 2 m de haut. Stick vers le mur, le héros y revient et attrape le rebord ; stick relâché ou sur le côté, il s'en éloigne.
+- [ ] C2f. Sauter, puis pousser le stick d'un autre côté : le héros dérive de ce côté. Du haut d'un rebord, il tombe vite, sans traverser le sol ni un mur.
+- [ ] C2g. Atterrir en mouvement : de 5 ou 6 m, la course continue ; de 9 m, le héros roule ; le sprint continue quelle que soit la hauteur. À l'arrêt, l'atterrissage n'est lourd qu'au-delà de 8 m.
 - [ ] C2b. Le sprint fait entendre les bruits de pas.
 - [ ] C2c. Après une très longue chute sans dégâts, la caméra tourne toujours librement.
+- [ ] C2e. Courant ascendant, à pied : sauter dedans à l'arrêt, en marchant et en sprintant. Le héros s'envole, le stick le dirige, il ne traverse aucun mur, et l'atterrissage ne blesse jamais. Torrent l'utilise toujours.
 - [ ] C3. Les gouffres tuent toujours, environ trois secondes après le début de la chute. *(vu)*
 - [ ] C3b. Un trou mortel qui a un fond tue aussi.
+- [ ] C5b. Pendant qu'un ennemi tient le héros, ni la compétence ni l'art ultime ne sortent ; les deux remarchent dès qu'il est libre. *(vérifié en forçant l'état, pas avec une vraie saisie)*
 - [ ] C4. Voyager, mourir, charger une partie : le héros est toujours posé sur le sol. *(vu)*
 - [ ] C5. Coup critique pendant qu'un esprit frappe l'ennemi : sa vie baisse et le geste finit normalement. *(vu sur des soldats, pas sur un boss)*
 - [ ] C6. Une heure de jeu sans plantage.
