@@ -772,7 +772,7 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9552 => powers::gaze(arg(2) as f32),
         9538 => allies::fly(arg(2), arg(3) as f32 / 10000.0),
         9540 => pad::held(arg(2)),
-        9541 => pad::asked(arg(2), arg(3) != 0),
+        9541 => pad::asked(arg(2), arg(3)),
         #[cfg(feature = "trial")]
         9597 => { let t: String = (arg(2)..arg(3)).map(|k| format!("{k} {}\n", hud::icon(k))).collect(); if let Some(d) = DIR.lock().ok().and_then(|d| d.clone()) { let _ = fs::write(d.join("touches.txt"), t); } 1 }
         #[cfg(feature = "trial")]
