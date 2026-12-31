@@ -41,6 +41,8 @@ In co-op, every player must have the same version.
 - Duchess and Revenant: attacks from a running jump had the same fault, and so did the heavy one with both hands, for the Duchess from a running jump, for everyone after a wall jump.
 - Wylder: jump attacks right after the leap of the claw shot. The heavy one with both hands did nothing, nor did any with a good part of Elden Ring's weapons.
 - Ironeye: Marking is given back when something, such as a blow, prevents its dash from starting. Its cooldown ran for nothing ([#27](https://github.com/Math0XK/NightreignPort/issues/27)).
+- Revenant: the trails of her spectral claws and the blows themselves follow the tips of Nightreign's own claws, up to 2.7 m from the hand. The trails started at the hand, and the
+  blows stopped at a fixed 1.5 m ([#32](https://github.com/Math0XK/NightreignPort/issues/32)). **Not confirmed in game yet.**
 - Recluse: an enemy hit by a cocktail holds the cocktail's own affinity, whatever weapon is held. A torch in the other hand left its fire there instead
   ([#28](https://github.com/Math0XK/NightreignPort/issues/28)). **Not confirmed in game yet.**
 - Recluse: affinities can still be collected from an enemy that just died, for three seconds, the time it takes to fall

@@ -36,6 +36,7 @@ Do these seven checks for Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, 
 
 Particular points:
 - [ ] B8. Revenant: Helen, Frederick and Sebastian come, attack, leave; the box of one that fell turns grey and keeps its own portrait; a killed enemy sometimes rises.
+- [ ] B8a. Revenant's claws: the trails pass far from the hands, and hit an enemy about two metres away; every attack still deals damage: light, heavy, running, jumping, both hands, claws in the left hand.
 - [ ] B9. Duchess: Restage shows a phantom of the enemies hit, which go through their last seconds again; during Finale, enemies no longer turn to her.
 - [ ] B10. Scholar: in Analyse's view, the hero walks and faces the locked target; the lens and the dials show without flickering, even full; the skill closes the view and costs nothing. L2 weakens the enemies observed and starts the recharge.
 - [ ] B10b. Scholar: full dial, R2, then take a hit: no damage, no flinch, a shockwave hurts the enemies around and their stance suffers.

@@ -90,7 +90,8 @@ def beast(prot, hero):
         row = prot.rows[BEAST + 100 * k] = bytearray(prot.rows[naked or ARMOR + 10000 * (hero - 1)])
         if naked is None: struct.pack_into("<H", row, 164, BEAST_MODEL)
 
-TIPS = {6303: 335, 7303: 336}       # tip of the Revenant's claws: body points added by skills.py (CLAW_TIPS)
+TIPS = {6303: 13303, 7303: 13313}   # tips of the Revenant's spectral claws, right hand and left hand: points of the weapon's last piece (convert.PAIRED)
+OFF_HAND = range(2150400, 2150440)  # her claws' hits when they are the left weapon: the same points, but on that weapon
 
 def criticals(er, nr, effects):
     """Critical hits with bows. Elden Ring forbids them: its table only has empty rows, replaced by Nightreign's."""
@@ -109,7 +110,7 @@ def attack(n, model, er, nr, effects):
     new[438:446] = model[438:446]; new[454:456] = model[454:456]
     for o in range(24, 44, 4):
         if struct.unpack_from("<i", new, o)[0] not in effects: struct.pack_into("<i", new, o, -1)
-    for o in range(44, 60, 2): v, = struct.unpack_from("<h", new, o); struct.pack_into("<h", new, o, TIPS.get(v, v)); assert v < 1000 or v in TIPS or v >= 10000, (n, v)
+    for o in range(44, 60, 2): v, = struct.unpack_from("<h", new, o); struct.pack_into("<h", new, o, TIPS.get(v, v) + 10000 * (v in TIPS and n in OFF_HAND)); assert v < 1000 or v in TIPS or v >= 10000, (n, v)
 
 def moves(table, er, nr, effects):
     """Copies a hero's hit table. `er` and `nr`: BehaviorParam_PC and AtkParam_Pc. Hits missing from the table
@@ -127,7 +128,7 @@ def moves(table, er, nr, effects):
 
 # skill objects attached to the weapon: {weapon: (free row of WepAbsorpPosParam, {piece: body point})}, see convert.GRAFTS
 HELD = {3750000: (3, {1: 450, 2: 451}), 41750000: (4, {1: 21, 2: 21, 3: 470}), 1750000: (5, {2: 21, 3: 20}), 23750000: (6, {1: 20}),
-        33750000: (7, {1: 453}), 9750000: (8, {2: 2454}), 5750000: (9, {2: 454}), 11750000: (10, {1: 20}), 21750000: (11, {2: 454})}
+        33750000: (7, {1: 453}), 9750000: (8, {2: 2454}), 5750000: (9, {2: 454}), 11750000: (10, {1: 20}), 21750000: (11, {2: 454, 3: 20})}
 
 def weapon(new, old, er, nr):
     """`er` and `nr`: tables EquipParamWeapon, SwordArtsParam, WepAbsorpPosParam, AttackElementCorrectParam of each game."""
