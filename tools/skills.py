@@ -17,6 +17,7 @@ import regulation as reg
 import relics
 import skilldata as sd
 import skillgraph as sg
+from classes import TIPS
 from convert import read_bnd, write_bnd, compressor
 from beast import CARRY, decode
 from moveset import Tae, convert_tae, declare, leaf, selectors
@@ -169,7 +170,8 @@ def main():
     for anim in t.anims:
         for _, kind, p in t.events(anim):
             fxr, poly = struct.unpack_from("<2i", t.d, p)
-            if kind == 96 and port.effect_file(fxr): struct.pack_into("<i", t.d, p + 4, port.point(poly))
+            # 35000 to 35999: the claws are the left weapon, their points are then its own
+            if kind == 96 and port.effect_file(fxr): struct.pack_into("<i", t.d, p + 4, port.point(poly) + 10000 * (poly in TIPS and anim // 1000 == 35))
     claws[2] = bytes(t.d)
     # Third Volume (the Guardian's relic): his charged halberd attacks raise a tornado, under the condition of a state
     port.hero = 2; hall = known[f"a{HALBERD}.tae"]; t, src_t, storms = Tae(hall[2]), Tae(nr[f"a{HALBERD}.tae"][2]), 0
@@ -250,17 +252,12 @@ def script(root):
     text += Path(__file__).with_name("nightfarer.lua").read_text("utf-8") + "\nend)\n"
     dest = root / "mod/action/script/c0000.hks"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(text.encode("latin1"))
 
-# Point of the hand: (added point, meters); see classes.TIPS. In Nightreign it is the middle one of the five points at the tips of the spectral claws the
-# Revenant holds in two extra slots (models wp_a_5050 and 5053, point 303), 1.49 m from the hand.
-CLAW_TIPS = {1: (335, 1.49), 2: (336, 1.49)}
-
 def body(load, dcx, src, mod):
     """Player body: adds the attachment points of Nightreign's skill objects."""
     path = src / "er/chr/c0000.chrbnd.dcx"; head, files = load(path); model = files[0][2]
     files[0][2], _ = flver.add_points(model, load(src / "nr/chr/c0000.chrbnd.dcx")[1][0][2])
     beast = next(f[2] for f in load(src / "nr/chr/c0010.chrbnd.dcx")[1] if f[1].endswith(".flver"))
     files[0][2] = flver.add_points(files[0][2], beast, sd.BEAST_POINTS, CARRY)[0]          # impact points of the beast
-    files[0][2] = flver.reach(files[0][2], CLAW_TIPS)               # tip of the Revenant's claws, right hand and left hand
     assert flver.bone_names(files[0][2]) == flver.bone_names(model)
     (mod / "c0000.chrbnd.dcx").write_bytes(dcx(path.read_bytes(), write_bnd(head, files)))
 

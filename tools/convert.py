@@ -23,6 +23,9 @@ WEAPON_ANIMS = {5020: "1410"}
 # Skill models: Nightreign keeps them in three weapon slots Elden Ring does not have. Here, they become extra
 # pieces of the character's weapon (Elden Ring accepts four, each with its own animations).
 GRAFTS = {5000: (5002, 5003), 5020: (5024, 5022, 5023), 5030: (5031, 5032), 5040: (5041,), 5052: (5051,), 5060: (5061,), 5070: (5071,), 5080: (5082,), 5090: (5092,)}
+# Two objects without any mesh, one for each hand, that only carry moving points: here they share the last free piece of the weapon.
+# {weapon: ((model, body point, added to the numbers of its points), ...)}, see flver.points_only
+PAIRED = {5052: ((5050, 20, 0), (5053, 21, 10))}
 HUNG = {5051: (8, 454)}      # object attached to a weapon welded to the skeleton (the claws): (last useful bone, body point), see flver.hang
 ASIDE = {5024, 5031, 5032, 5041, 5051, 5082, 5092}   # objects invisible at rest, even if they have their own rest animation (Nightreign hides them another way)
 # animation -> frames where the object is visible, [(start, end)] in seconds; None = from start to end, [] = never
@@ -36,6 +39,7 @@ MOVED = {525 + k: 382 + k for k in range(14)}      # the Recluse's spells (see s
 # Elden Ring plays the weapon animation with the same full number (category included) as the character's, provided all the pieces
 # have one, the main one included. Nightreign's categories a900-a909 (one per hero) are a290-a299 here (see skillgraph.py).
 MOTION = {5000: 290, 5010: 291, 5020: 292, 5030: 293, 5040: 294, 5052: 295, 5060: 296, 5070: 297, 5080: 298, 5090: 299}
+OWN_MOVES = (275,)   # Nightreign move categories kept as they are, that also move an object: the Revenant's claws
 STILL = (5080,)  # skeleton without any animation: useless in Elden Ring
 
 def read_bnd(b):
@@ -57,6 +61,16 @@ def path_hash(p):
 
 def is_prime(n):
     return n > 1 and all(n % d for d in range(2, int(n ** .5) + 1))
+
+def resampled(anim, bones, seconds, frames):
+    """Positions and rotations of every bone of a decoded animation, over `frames` evenly spread images; held on its last one if it is shorter."""
+    long, moving, t, r, _ = anim; T, R = (np.repeat(np.array([b[k] for b in bones], float)[None], len(t), 0) for k in (2, 3))
+    for i, k in enumerate(moving):                                # the bones it does not move stay at rest; -1: tied to none
+        if k >= 0: T[:, k], R[:, k] = t[:, i], r[:, i]
+    at = np.clip(np.linspace(0, seconds, frames) / long * (len(T) - 1), 0, len(T) - 1) if len(T) > 1 else np.zeros(frames)
+    a_ = at.astype(int); b = np.minimum(a_ + 1, len(T) - 1); w = (at - a_)[:, None, None]
+    q = np.where((R[a_] * R[b]).sum(2, keepdims=True) < 0, -R[b], R[b]); R = R[a_] * (1 - w) + q * w
+    return T[a_] * (1 - w) + T[b] * w, R / np.linalg.norm(R, axis=2, keepdims=True)
 
 def pad(buf, n):
     buf.extend(b"\0" * (-len(buf) % n))
@@ -450,7 +464,29 @@ def main():
                 new.append([i, f"{folder}\\{name}", d])
             assert len({f[0] for f in new}) == len(new)
             out.append([400 + k, f"{stem}_{k}.anibnd", write_bnd(ahead, sorted(new, key=lambda f: f[0]))])
+        if n in PAIRED: out += paired(first + len(GRAFTS.get(n, ())), PAIRED[n], suffix, stem)
         return out
+    def paired(k, hands, suffix, stem):
+        """Piece `k`: the points of both hands' objects, hung from the character's hands, with the animations of both."""
+        import beast                               # it imports this file
+        assert k < 4
+        body = next(f[2] for f in load(src / "chr/c0000.chrbnd.dcx")[1] if f[2][:5] == b"FLVER"); frame, points, packs = [], [], []
+        for m, code, more in hands:
+            files = {f[0]: f[2] for f in load(src / f"parts/wp_a_{m:04}{suffix}.partsbnd.dcx")[1]}; ahead, anims = read_bnd(files[400]); anims = {f[0]: f[2] for f in anims}
+            bone, move, turn = flver.hold_place(body, code); at = len(frame); own = hkx.bones(anims[1000000]); still = (0, 0, 0), (0, 0, 0, 1), (1, 1, 1)
+            frame += [(bone, -1, *still), (f"NF_Hold_{bone[0]}", at, tuple(move), hkx.quaternion(turn.tolist()), (1, 1, 1))] + [(b, up + at + 2 if up >= 0 else at + 1, *rest) for b, up, *rest in own]
+            points += [(ref + more, name, *place) for ref, name, *place in flver.points_of(files[200])]
+            packs.append((at + 2, own, anims))
+        out = [[200 + k, f"{stem}_{k}{suffix.upper()}.flver", flver.points_only(files[200], frame, points)]]
+        lexicon = packs[0][2][7000000]; assert all(p[2][7000000] == lexicon for p in packs), "different Havok types"
+        folder, base = stem.rsplit("\\", 1); tracks = [at + i for at, own, _ in packs for i in range(len(own))]
+        new = [[1000000, f"{folder}\\hkx_compendium\\skeleton_{k}.hkx", hkx.skeleton(packs[0][2][1000000], f"{base}_{k}", frame)], [7000000, f"{folder}\\hkx_compendium\\{base}_{k}.compendium", lexicon]]
+        for i in sorted({i for _, _, anims in packs for i in anims if i >= 1000000000}):
+            moves = [beast.decode(anims.get(i, anims[1999000000]), True) for _, _, anims in packs]     # a hand that does not strike rests
+            seconds = max(x[0] for x in moves); frames = min(256, max(2, round(seconds * 60) + 1))      # as many images as Nightreign, up to what bake() can hold
+            T, R = zip(*(resampled(x, own, seconds, frames) for x, (_, own, _) in zip(moves, packs)))
+            new.append([i, f"{folder}\\hkx_compendium\\a{i // 1000000 - 1000:03}_{i % 1000000:06}_{k}.hkx", hkx.bake(next(anims[i] for _, _, anims in packs if i in anims), seconds, np.concatenate(T, 1), np.concatenate(R, 1), None, tracks)])
+        return out + [[400 + k, f"{stem}_{k}.anibnd", write_bnd(ahead, new)]]
     def show(m, files):
         """Animation file of an object, with what it takes to show and hide it."""
         ahead, anims = read_bnd(files[400]) if 400 in files else (0, [])
@@ -490,7 +526,7 @@ def main():
     def together(out, stem, away):
         """Gives each piece all the animations of the others: failing its own, its rest animation. `away`: those that hide the weapon itself."""
         packs = {f[0] - 400: (f, *read_bnd(f[2])) for f in out if 400 <= f[0] < 404}
-        wanted = {x[0] for _, _, anims in packs.values() for x in anims if 1290000000 <= x[0] < 1400000000}
+        wanted = {x[0] for _, _, anims in packs.values() for x in anims if 1290000000 <= x[0] < 1400000000 or x[0] // 1000000 - 1000 in OWN_MOVES}
         for k, (f, ahead, anims) in packs.items():
             have = {x[0]: x for x in anims}; tag = f"_{k}" if k else ""
             if 1999000000 not in have:

@@ -10,6 +10,7 @@ import analyze as a
 import fxr
 import outfits
 import regulation as reg
+from classes import TIPS
 from convert import SFX_MODELS, read_bnd, write_bnd
 from moveset import BLADE, GLOW, SAFE, SHARED
 
@@ -46,6 +47,7 @@ BOW = 130
 def limb(hero, code):
     """Elden Ring attachment point for a skill object's Nightreign one."""
     if not 5000 <= code < 8000: return code
+    if hero == 6 and code in TIPS: return TIPS[code]
     slot, part = code // 1000, SLOTS.get(hero, {}).get(code // 1000)
     return 10000 + 1000 * part + code % 1000 if part else HAND[slot]
 

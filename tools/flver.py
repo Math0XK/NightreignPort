@@ -69,6 +69,36 @@ def hold_place(d, code):
     x = np.cross(y, z); x /= np.linalg.norm(x); y = np.cross(z, x)
     return bone_names(d)[struct.unpack_from("<h", d, p + 44)[0]], move, np.column_stack((x, y, z))
 
+def points_of(d):
+    """Attachment points of a model: [(number, name of the bone that carries it, position, forward, up)], in that bone's frame."""
+    d = own_space(d); count, at = tables(d)["dummy"]; names = bone_names(d)
+    return [(struct.unpack_from("<h", d, p + 28)[0], names[struct.unpack_from("<h", d, p + 44)[0]], *(struct.unpack_from("<3f", d, p + o) for o in (0, 16, 32))) for p in range(at, at + 64 * count, 64)]
+
+def points_only(model, frame, points):
+    """Model without mesh: the bones `frame` [(name, parent, translation, quaternion, scale)] and the points `points` (see points_of). `model`, one of the same kind, gives the headers."""
+    import numpy as np
+    t = tables(model); assert not t["mesh"][0] and not t["material"][0]; names = [b[0] for b in frame]
+    out = bytearray(model[:0x80]); at = 0x80 + 64 * len(points); end = at + 128 * len(frame)
+    for ref, bone, *axes in points:
+        r = bytearray(model[t["dummy"][1]:t["dummy"][1] + 64]); i = names.index(bone)
+        for o, v in zip((0, 16, 32), axes): struct.pack_into("<3f", r, o, *v)
+        struct.pack_into("<2h", r, 28, ref, i); struct.pack_into("<h", r, 44, i); out += r
+    ups = [b[1] for b in frame]; links = []
+    for i, (_, up, move, (x, y, z, w), scale) in enumerate(frame):
+        family = [k for k, v in enumerate(ups) if v == up]; j = family.index(i); child = next((k for k, v in enumerate(ups) if v == i), -1)
+        after, before = family[j + 1] if j + 1 < len(family) else -1, family[j - 1] if j else -1
+        m10, m11, m12, m20, m00 = 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 1 - 2 * (y * y + z * z)
+        r = bytearray(model[t["bone"][1]:t["bone"][1] + 128])                                       # rotation X, then Z, then Y
+        struct.pack_into("<3f", r, 0, *move); struct.pack_into("<3f", r, 16, np.arctan2(-m12, m11), np.arctan2(-m20, m00), np.arcsin(np.clip(m10, -1, 1))); struct.pack_into("<2h", r, 28, up, child)
+        struct.pack_into("<3f", r, 32, *scale); struct.pack_into("<2h", r, 44, after, before); out += r; links.append((up, child, after, before, i, 0))
+    table = b"".join(struct.pack("<4h2i", *x) for x in links); first = end + 32
+    out += struct.pack("<2h2i", len(frame), len(frame), first, first + len(table)) + bytes(20) + table * 2
+    for i, name in enumerate(names):
+        struct.pack_into("<i", out, at + 128 * i + 12, len(out)); out += name.encode("utf-16le") + b"\0\0"
+    out += bytes(-len(out) % 16)
+    for o, v in ((8, 0x2001A), (12, len(out)), (0x14, len(points)), (0x1C, len(frame)), (0x68, 4), (0x74, 0)): struct.pack_into("<i", out, o, v)      # see to_elden_ring
+    return bytes(out)
+
 def hang(d, last, bone, move, turn):
     """Hangs from bone `bone` of the character a model attached to a weapon "welded to the skeleton" (WepAbsorpPosParam, isSkeletonBind). For these weapons
     the game ignores attachment points: each bone follows the character's bone of the same name, and a model that has none stays at their feet.
@@ -135,16 +165,6 @@ def add_points(d, other, points=None, carry={}):
     shift_skeleton(out, t["end"][1], len(new))
     struct.pack_into("<i", out, 12, struct.unpack_from("<i", d, 12)[0] + len(new)); struct.pack_into("<i", out, 0x14, count + len(ids))
     return bytes(out[:end] + new + out[end:]), ids
-
-def reach(d, points):
-    """Adds points at the end of a bone to a skeleton: {existing point at the bone's origin: (number, length)}, along the bone (its x axis)."""
-    import hkx
-    other = bytearray(own_space(d)); count, at = tables(other)["dummy"]
-    for i in range(count):
-        p = at + 64 * i; ref, = struct.unpack_from("<h", other, p + 28)
-        if ref in points: struct.pack_into("<3f", other, p, points[ref][1], 0, 0)
-    # own_space put each point in the frame of its bone: the reference bone is thus already the right one
-    return add_points(d, bytes(other), {k: v[0] for k, v in points.items()})[0]
 
 def streams(d, t, mesh):
     """Attributes of a mesh: list of (semantic, index, type, size, data)."""
