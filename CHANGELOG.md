@@ -18,7 +18,8 @@ In co-op, every player must have the same version.
 - Executor: a parry with the cursed sword is perfect during a third of a second, each time the guard is raised. This window was shorter, and shrank down to nothing when the guard was
   raised again and again: good parries counted as missed, and cost the stamina of an ordinary guard. A perfect parry lets no damage through any more, instead of a quarter.
 - Every character: the skill's keys pressed during an attack are remembered until the next move can start, as in Nightreign, also on the keyboard. Once released, only the trigger
-  was left: with the cursed sword drawn, sheathing it struck instead ([#34](https://github.com/Math0XK/NightreignPort/issues/34)). **Not confirmed in game yet.**
+  was left: with the cursed sword drawn, sheathing it struck instead. In beast form, these keys were often lost, and never worked on the keyboard: they now give the final blow, or end the form for the
+  ultimate art ([#34](https://github.com/Math0XK/NightreignPort/issues/34)). **Not confirmed in game yet.**
 - The Executor's Blade guards as in Nightreign: physical damage blocked entirely (45% before), and slightly less stamina lost.
 - Undertaker, Confluence: rolling through an enemy's grab now offers an ultimate art, as an ally's does ([#19](https://github.com/Math0XK/NightreignPort/issues/19)). **Not confirmed in game yet.**
   The offer lasts 4 s, as in Nightreign's files, instead of 3. The ultimate art of another Undertaker counts too, unless it was itself offered.
