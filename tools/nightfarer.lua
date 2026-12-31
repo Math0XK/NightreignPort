@@ -68,7 +68,15 @@ local function held(a)          -- how long it is held; the action key no longer
   if t <= 0 then latch[a] = nil; return 0 end
   return (latch[a] or 0 < d or 0 < env0(1108, ACTION_ARM_ACTION)) and t or 0
 end
-local function asked(a) return direct(9541, a) > 0 or env0(1106, button[a]) == TRUE and 0 < env0(1108, ACTION_ARM_ACTION) end
+-- During an attack, the press waits for the next move to be allowed (122), as in Nightreign. The game remembers a press on the trigger, but not that the
+-- action key went with it: once both are released, only the DLL knows (2). Without this, the trigger alone would strike or use the weapon art
+local function other()           -- the player has asked for something else since
+  for _, k in ipairs({ACTION_ARM_R1, ACTION_ARM_L1, ACTION_ARM_ROLLING, ACTION_ARM_USE_ITEM}) do if env0(1106, k) == TRUE then return true end end
+end
+local function asked(a)
+  if direct(9541, a) > 0 or env0(122) == TRUE and direct(9541, a, 4) > 0 and not other() then return true end
+  return env0(1106, button[a]) == TRUE and (0 < env0(1108, ACTION_ARM_ACTION) or direct(9541, a, 2) > 0)
+end
 -- Scholar's Analyse, Nightreign's keys: L2 weakens the enemies, R2 supports their own side, the skill again closes the view without doing anything.
 -- L2 may be what just opened it: the triggers only count once released
 local watching = N.PhotoShootCommonFunction
@@ -104,8 +112,9 @@ local FALL, CLIMB, RESCUE, SPIRITS, ARROWS, GAUGE, SPRINT = 0, 1, 2, 3, 4, 5, 6
 local SAFE, SLOTS, RELICS, ARMOR, REST, SPELLS = 8, 9, 10, 11, 12, 13
 local dll = env0(9500) == 1
 function direct(id, a, used) return dll and env0(id, a == SKILL and 0 or 1, used or 0) or 0 end
-for _, k in ipairs({"ResetRequest", "SetAIActionState"}) do      -- an action starts, or the requests are erased: the press has been used
-  local ours = ER[k]; ER[k] = function(...) direct(9541, SKILL, 1); direct(9541, ULTRA, 1); return ours(...) end
+-- the requests are erased (1): the press has been used. An action is under way (3), at each frame of an attack: it waits for its end
+for k, way in pairs({ResetRequest = 1, SetAIActionState = 3}) do
+  local ours = ER[k]; ER[k] = function(...) direct(9541, SKILL, way); direct(9541, ULTRA, way); return ours(...) end
 end
 local options = {[FALL] = 0, [CLIMB] = 0, [RESCUE] = 1, [SPIRITS] = 0, [ARROWS] = 1, [GAUGE] = 1, [SPRINT] = 1, [SAFE] = 0, [SLOTS] = 0, [RELICS] = 0, [ARMOR] = 0, [REST] = 0, [SPELLS] = 0}
 local function choose() if env0(9500) == 1 then dll = true; for k in pairs(options) do options[k] = env0(9501, k) end end end
@@ -218,7 +227,7 @@ local function unpaid()
   end
 end
 local function spend(a)
-  latch[a] = true; NF.last = NF.time
+  latch[a] = true; NF.last = NF.time; direct(9541, a, 1)
   if a == ULTRA then
     NF.bonus = NF.free()                                                                       -- the one offered by an ally costs nothing
     if NF.bonus then NF.freed = NF.time; NF.boon("ult") elseif dll then NF.due = NF.time else NF.gauge = 0 end
@@ -260,11 +269,12 @@ local function launch(blend)
   if a == ULTRA and NF.hero == 10 and NF.bonus and not NF.free() then          -- pressed again during the offered art: it must not cast the hero's own
     local n = env0(9531, 5); if NF.time - NF.freed < 1 or n >= 690000 and n < 700000 then return FALSE end
   end
-  if has(102065) or not go or not (a == ULTRA and NF.ult_ready() or a == SKILL and NF.skill_ready()) then return FALSE end
+  if has(102065) or not go or not (a == ULTRA and NF.ult_ready() or a == SKILL and NF.skill_ready()) then ResetRequest(); return FALSE end
   if env0(1001) <= 0 then ResetRequest(); return FALSE end
   g_ComboReset = FALSE; act0(2006, 0)
   if a == ULTRA and NF.hero == 9 then NF.linked = NF.time + 22 end
   if dll and c_Style == HAND_LEFT_BOTH then env0(9542) end          -- otherwise the right weapon is put away, and the skill object with it
+  ResetRequest()                                                   -- the trigger the game remembers must not strike, or cast again, right after
   spend(a); go(blend)
   SetAIActionState()
   return TRUE
@@ -1002,7 +1012,7 @@ local function beast_attack(n)
   local next = FOLLOW[n] or FOLLOW[0]; SetAIActionState()
   if AIR[n] then if r1 or r2 then play(3015); return true end return false end
   if r1 then play(next[1])
-  elseif r2 then play(0 < env0(1108, ACTION_ARM_ACTION) and 20010 or next[2])       -- the ultimate art, again: end of the form
+  elseif r2 then play((0 < env0(1108, ACTION_ARM_ACTION) or direct(9541, ULTRA, 2) > 0) and 20010 or next[2])       -- the ultimate art, again: end of the form
   elseif l1 then play(3030)
   else play(3035) end
   return true

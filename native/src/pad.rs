@@ -38,6 +38,7 @@ unsafe fn learn(s: &mut State, now: Instant) {
 }
 const PULLED: u8 = 60;
 const BUFFER: Duration = Duration::from_millis(350);      // a press slightly too early still counts, as for the game's attacks
+const QUEUE: Duration = Duration::from_millis(800);       // during an attack, until the next move may start: the longest wait in Nightreign's animations
 pub static KEYS: [AtomicI32; 2] = [AtomicI32::new(b'T' as i32), AtomicI32::new(b'G' as i32)];
 static READ: AtomicUsize = AtomicUsize::new(0);
 
@@ -52,6 +53,7 @@ pub unsafe fn pulse(blows: i32) {
 }
 /// At every frame: the game also sets the motors, so ours is repeated as long as it lasts, then stopped once.
 pub unsafe fn tick() {
+    if let Ok(mut s) = STATE.lock() { poll(&mut s) }          // no press is missed, even when the script asks for none
     let Ok(mut p) = PULSE.lock() else { return }; let Some((end, power)) = *p else { return };
     let port = STATE.lock().ok().and_then(|s| s.port); let over = Instant::now() >= end; if over { *p = None }
     let name: Vec<u16> = "XINPUT1_4.dll\0".encode_utf16().collect(); let module = GetModuleHandleW(name.as_ptr()); if module.is_null() { return }
@@ -59,8 +61,9 @@ pub unsafe fn tick() {
     let motors = if over { [0, 0] } else { [power, power] }; std::mem::transmute::<*mut c_void, Shake>(shake)(port, &motors);
 }
 
-struct State { learnt: Option<Instant>, polled: Option<Instant>, sought: Option<Instant>, port: Option<u32>, since: [Option<Instant>; 2], fresh: [Option<Instant>; 2] }
-static STATE: Mutex<State> = Mutex::new(State { learnt: None, polled: None, sought: None, port: None, since: [None; 2], fresh: [None; 2] });
+struct State { learnt: Option<Instant>, polled: Option<Instant>, sought: Option<Instant>, port: Option<u32>, since: [Option<Instant>; 2], fresh: [Option<Instant>; 2],
+    queued: [Option<Instant>; 2], pulled: [bool; 2], paired: [bool; 2] }
+static STATE: Mutex<State> = Mutex::new(State { learnt: None, polled: None, sought: None, port: None, since: [None; 2], fresh: [None; 2], queued: [None; 2], pulled: [false; 2], paired: [false; 2] });
 
 unsafe fn focused() -> bool {
     let mut id = 0; GetWindowThreadProcessId(GetForegroundWindow(), &mut id); id == GetCurrentProcessId()
@@ -94,8 +97,9 @@ unsafe fn poll(s: &mut State) {
         let trigger = bits & chosen(k + 1) != 0; let key = KEYS[k].load(Relaxed);
         // action held, then the trigger; action may be released afterwards
         let down = trigger && (action || s.since[k].is_some()) || front && key > 0 && GetAsyncKeyState(key) < 0;
+        if trigger && !s.pulled[k] { s.paired[k] = action } s.pulled[k] = trigger;
         match (down, s.since[k]) {
-            (true, None) => { s.since[k] = Some(now); s.fresh[k] = Some(now) }
+            (true, None) => { s.since[k] = Some(now); s.fresh[k] = Some(now); s.queued[k] = Some(now); if trigger { s.paired[k] = true } }
             (false, Some(_)) => s.since[k] = None,
             _ => {}
         }
@@ -107,10 +111,17 @@ pub unsafe fn held(k: i32) -> i32 {
     let Ok(mut s) = STATE.lock() else { return 0 }; poll(&mut s);
     s.since[(k & 1) as usize].map_or(0, |t| (t.elapsed().as_millis() as i32).max(1))
 }
-/// 1 if a recent press is waiting for an answer; `used` removes it.
-pub unsafe fn asked(k: i32, used: bool) -> i32 {
+/// 1 if a recent press is waiting for an answer. `way`: 1 removes it; 3 removes it too, except for the end of the attack under way; 4 asks for that one.
+/// 2: was the last pull of the trigger made with the action button? The game remembers the trigger alone, and would take it for a strong attack.
+pub unsafe fn asked(k: i32, way: i32) -> i32 {
     let Ok(mut s) = STATE.lock() else { return 0 }; poll(&mut s); let k = (k & 1) as usize;
-    if used { s.fresh[k] = None }
+    match way {
+        1 => { s.fresh[k] = None; s.queued[k] = None }
+        2 => return s.paired[k] as i32,
+        3 => s.fresh[k] = None,
+        4 => return s.queued[k].map_or(0, |t| (t.elapsed() < QUEUE) as i32),
+        _ => {}
+    }
     s.fresh[k].map_or(0, |t| (t.elapsed() < BUFFER) as i32)
 }
 

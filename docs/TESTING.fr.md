@@ -37,6 +37,8 @@ Refaire ces sept contrôles pour Rôdeur, Gardien, Œil perçant, Duchesse, Forb
 Points particuliers :
 - [ ] B8. Revenante : Helen, Frederick et Sebastian arrivent, attaquent, repartent ; la case d'un esprit tombé devient grise et garde son propre portrait ; un ennemi tué se relève parfois.
 - [ ] B8a. Griffes de la Revenante : les traînées passent loin des mains et touchent un ennemi à environ deux mètres ; chaque attaque inflige toujours des dégâts : légère, lourde, en course, sautée, à deux mains, griffes en main gauche.
+- [ ] B8b. Exécuteur, épée maudite sortie : attaquer, appuyer sur les touches de la compétence avant la fin et les relâcher. L'épée retourne au fourreau, sans frappe. La gâchette gauche seule frappe toujours. Pareil avec la compétence des autres personnages : elle suit l'attaque, une seule fois.
+- [ ] B8c. Exécuteur : sortir l'épée maudite juste avant qu'un coup porte. Il est paré : presque pas d'endurance perdue, et la parade compte pour révéler la lame.
 - [ ] B9. Duchesse : Répétition montre un fantôme des ennemis touchés, qui revivent leurs dernières secondes ; pendant le Grand final, les ennemis ne se tournent plus vers elle.
 - [ ] B10. Érudit : dans la vue d'Analyse, le héros marche et fait face à la cible verrouillée ; la lentille et les cadrans s'affichent sans clignoter, même pleins ; la compétence referme la vue sans rien coûter. L2 affaiblit les ennemis observés et lance la recharge.
 - [ ] B10b. Érudit : cadran plein, R2, puis encaisser un coup : aucun dégât, aucun recul, une onde blesse les ennemis autour et entame leur posture.
