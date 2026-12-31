@@ -384,7 +384,7 @@ pub unsafe fn air(push: f32, angle: f32) {
     a.own[0] += ((at[0] - was[0]) / dt - a.own[0]) * part; a.own[1] += ((at[2] - was[2]) / dt - a.own[1]) * part; a.sink += ((was[1] - at[1]) / dt - a.sink) * part;
     a.push = steer(a.own, a.push, push, angle, facing(b), dt); let [dx, dz] = a.push;
     a.fall = if !falls || a.sink < 0.3 { 0.0 } else if a.fall == 0.0 { a.sink } else { (a.fall + PULL * dt).min(FASTEST) };
-    let mut down = (a.fall - a.sink).max(0.0) * dt; let (sx, sz) = (dx * dt, dz * dt); let step = sx.hypot(sz); let mut to = at;
+    let mut down = if a.fall > 0.0 { (a.fall - a.sink).max(0.0) * dt } else { 0.0 }; let (sx, sz) = (dx * dt, dz * dt); let step = sx.hypot(sz); let mut to = at;
     if step > 0.001 {
         let (ux, uz) = (sx / step, sz / step); let next = [at[0] + sx, at[1], at[2] + sz];
         if passes(at, next, 0.35) && !hit([at[0], at[1] + 0.15, at[2]], [ux * (step + 0.35), 0.0, uz * (step + 0.35)]) { to = next } else { a.push = [0.0; 2] }
