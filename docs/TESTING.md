@@ -39,6 +39,7 @@ Particular points:
 - [ ] B8a. Revenant's claws: the trails pass far from the hands, and hit an enemy about two metres away; every attack still deals damage: light, heavy, running, jumping, both hands, claws in the left hand.
 - [ ] B8b. Executor, cursed sword drawn: attack, press the skill's keys before the end and release them. The sword goes back to its sheath, without a strike. The left trigger alone still strikes. Same with a skill of each other character: it follows the attack, once.
 - [ ] B8c. Executor: draw the cursed sword just before a blow lands. It is parried: hardly any stamina lost, and it counts towards revealing the blade.
+- [ ] B8d. Executor, beast form: the skill's keys, at rest, running and during a blow. The final blow comes out each time, once. Same with the ultimate art's keys: the form ends. On the keyboard too.
 - [ ] B9. Duchess: Restage shows a phantom of the enemies hit, which go through their last seconds again; during Finale, enemies no longer turn to her.
 - [ ] B10. Scholar: in Analyse's view, the hero walks and faces the locked target; the lens and the dials show without flickering, even full; the skill closes the view and costs nothing. L2 weakens the enemies observed and starts the recharge.
 - [ ] B10b. Scholar: full dial, R2, then take a hit: no damage, no flinch, a shockwave hurts the enemies around and their stance suffers.

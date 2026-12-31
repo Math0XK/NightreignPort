@@ -1004,14 +1004,28 @@ local function beast_over() NF.beast, NF.leaving = nil, nil; give(BASE + 204); E
 local FOLLOW = {[0] = {3000, 3005}, [2000] = {3000, 3005}, [2100] = {3000, 3005}, [3000] = {3001, 3005}, [3001] = {3002, 3005}, [3002] = {3003, 3005}, [3003] = {3000, 3005},
                 [3005] = {3001, 3007}, [3007] = {3000, 3005}, [3010] = {3001, 3007}, [3015] = {3001, 3005}, [3016] = {3001, 3005}, [3017] = {3001, 3005}, [6000] = {3010, 3005}}
 local JUMP, AIR = {[6110] = true, [6120] = true, [6130] = true}, {[6110] = true, [6120] = true, [6130] = true, [7000] = true}
+-- The keys of the skill and of the ultimate art, read by the DLL: the game's quick access swallows them (action key held), and it knows nothing of the
+-- keyboard's. Kept from the moment a blow takes the next one (0.65 s, 0.17 s for a roll, as in Nightreign) until it may start
+local function beast_wish(n)
+  local since = NF.time - (NF.pose_at or NF.time)
+  local calm = n == 0 or n >= 2000 and n < 3000
+  if n ~= 20000 and not AIR[n] and (calm or since > (n == 6000 and 0.17 or 0.65)) then
+    for _, a in ipairs({SKILL, ULTRA}) do if direct(9541, a) > 0 then NF.wish, NF.wished = a, NF.time; direct(9541, a, 1) end end
+  end
+  if NF.wish and NF.time - NF.wished > 1.5 then NF.wish = nil end
+  return NF.wish and (calm or env0(2000) == TRUE or env0(339, 0) == TRUE) and NF.wish or nil
+end
 local function beast_attack(n)
   local r1, r2 = env0(1106, ACTION_ARM_R1) == TRUE, env0(1106, ACTION_ARM_R2) == TRUE
   local l1, l2 = env0(1106, ACTION_ARM_L1) == TRUE, env0(1106, ACTION_ARM_L2) == TRUE
-  if not (r1 or r2 or l1 or l2) then return false end
-  if env0(1001) <= 0 then ResetRequest(); return false end
+  local wish = beast_wish(n)
+  if not (r1 or r2 or l1 or l2 or wish) then return false end
+  if env0(1001) <= 0 then NF.wish = nil; ResetRequest(); return false end
   local next = FOLLOW[n] or FOLLOW[0]; SetAIActionState()
   if AIR[n] then if r1 or r2 then play(3015); return true end return false end
+  NF.wish = nil
   if r1 then play(next[1])
+  elseif wish == ULTRA then play(20010)
   elseif r2 then play((0 < env0(1108, ACTION_ARM_ACTION) or direct(9541, ULTRA, 2) > 0) and 20010 or next[2])       -- the ultimate art, again: end of the form
   elseif l1 then play(3030)
   else play(3035) end
@@ -1057,7 +1071,7 @@ local function beast_update(n)
   if not JUMP[n] and env0(1106, ACTION_ARM_CHANGE_STYLE) == TRUE then
     local v = GetVariable("MoveSpeedLevel"); SetAIActionState(); play(v >= 0.75 and 6130 or v > 0 and 6120 or 6110); return
   end
-  if env0(1106, ACTION_ARM_ROLLING) == TRUE then SetAIActionState(); play(6000); return end
+  if env0(1106, ACTION_ARM_ROLLING) == TRUE then NF.wish = nil; SetAIActionState(); play(6000); return end
   if n == 0 then beast_move()
   elseif n == 2000 or n == 2100 then
     local v = GetVariable("MoveSpeedLevel")
