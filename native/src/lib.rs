@@ -541,7 +541,9 @@ unsafe fn climb() -> i32 {
     let mix = |a: [f32; 3], b: [f32; 3], up: f32, on: f32| { let m = |k: usize, t: f32| a[k] + (b[k] - a[k]) * t.clamp(0.0, 1.0); [m(0, on), m(1, up), m(2, on)] };
     let ease = |t: f32| { let t = t.clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) };
     if c.kind == 0 {
-        if t < 1.5 { (b.add(0x70) as *mut [f32; 3]).write_unaligned(mix(c.from, c.top, t * 2.0, t * 1.6 - 0.4)) }
+        // the move is a landing: Nightreign bends the legs onto the stone while the body rises, which Elden Ring cannot do. The feet are there at once instead
+        let rise = 0.08 + 0.08 * (c.top[1] - c.from[1]).clamp(0.0, 1.0);
+        if since < 0.9 { (b.add(0x70) as *mut [f32; 3]).write_unaligned(mix(c.from, c.top, ease(since / rise), ease((since - rise * 0.4) / 0.16))) }
         return (t >= 1.0) as i32;
     }
     let pulled = player().and_then(|p| allies::moves(p).into_iter().take(2).find(|m| m.1 == 0 && matches!(m.0, 202471 | 202481))).map(|m| m.3);
