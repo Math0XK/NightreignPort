@@ -7,6 +7,7 @@ import re
 import struct
 from pathlib import Path
 import analyze as a
+import flver
 import fxr
 import outfits
 import regulation as reg
@@ -654,7 +655,7 @@ class Beast:
 def effect_archive(port, er_binders, nr_files, models):
     """Effect archive: the added FXRs, their lists, and the textures and models Elden Ring does not have."""
     have = {leaf(f[1]).lower() for b in er_binders for f in b}
-    moved = {f"s{k:05}": (k, v, (models / f"s{v:05}.flver").read_bytes()) for k, v in SFX_MODELS.items()}
+    moved = {f"s{k:05}": (k, v, flver.true_size((models / f"s{v:05}.flver").read_bytes())) for k, v in SFX_MODELS.items()}
     todo, out = set(port.sfx), {}
     while todo:
         i = todo.pop(); name = f"f{i:09}.fxr"; new = fxr.convert(nr_files[name][2]); out[name] = new
