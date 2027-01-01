@@ -2,7 +2,8 @@
 
 In co-op, every player must have the same version.
 
-## 0.4.0 (not released yet)
+## 0.4.0 (pre-release, 2027-01-01)
+**Pre-release: played solo; not tested in co-op yet.** Every player needs this version, and the mod must be built again.
 
 ### Added
 - Every character can ride a spiritspring on foot, as in Nightreign: jump in the stream, whether standing, walking, running or sprinting. The rise has
