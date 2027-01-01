@@ -166,6 +166,21 @@ def add_points(d, other, points=None, carry={}):
     struct.pack_into("<i", out, 12, struct.unpack_from("<i", d, 12)[0] + len(new)); struct.pack_into("<i", out, 0x14, count + len(ids))
     return bytes(out[:end] + new + out[end:]), ids
 
+def true_size(d):
+    """Effect model whose only size is the scale of its first bone: the scale goes into the vertices. Elden Ring does not read it there, and the shine of the
+    Executor's cursed sword, a hundredth of its size enlarged two hundred times by the effect, filled the screen."""
+    t, out = tables(d), bytearray(d); data, = struct.unpack_from("<i", d, 12); bone = t["bone"][1]; scale = struct.unpack_from("<3f", d, bone + 32)
+    if all(abs(s - 1) < 0.01 for s in scale): return d
+    assert all(d[t["mesh"][1] + 48 * m] == 0 and struct.unpack_from("<i", d, t["mesh"][1] + 48 * m + 16)[0] == 0 for m in range(t["mesh"][0])), "scaled bone under a moving mesh"
+    for k in range(t["buffer"][0]):
+        _, layout, stride, count, _, _, _, off = struct.unpack_from("<8i", d, t["buffer"][1] + k * 32); members, _, _, mo = struct.unpack_from("<4i", d, t["layout"][1] + layout * 16)
+        for _, start, kind, sem, _ in (struct.unpack_from("<5i", d, mo + j * 20) for j in range(members)):
+            if sem != POS: continue
+            assert kind == 2
+            for v in range(data + off + start, data + off + start + count * stride, stride): struct.pack_into("<3f", out, v, *(x * s for x, s in zip(struct.unpack_from("<3f", d, v), scale)))
+    for at in (48, 64): struct.pack_into("<3f", out, bone + at, *(x * s for x, s in zip(struct.unpack_from("<3f", d, bone + at), scale)))
+    struct.pack_into("<3f", out, bone + 32, 1.0, 1.0, 1.0); return bytes(out)
+
 def streams(d, t, mesh):
     """Attributes of a mesh: list of (semantic, index, type, size, data)."""
     data, = struct.unpack_from("<i", d, 12)
