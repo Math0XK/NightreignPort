@@ -8,6 +8,10 @@
 Rôdeur, Gardien, Œil perçant, Duchesse, Forban, Revenante, Anachorète, Exécuteur, Érudit et Fossoyeuse, avec leurs compétences, arts ultimes, enchaînements, tenues et
 reliques, et le sprint et l'escalade de Nightreign.
 
+[![Voir le clip : les dix Nightfarers dans Elden Ring](docs/images/clip.jpg)](https://youtu.be/GojukyTy16g)
+
+**[Voir le clip sur YouTube](https://youtu.be/GojukyTy16g)**
+
 # CONÇU POUR SEAMLESS CO-OP
 **Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
 
