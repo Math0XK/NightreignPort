@@ -921,6 +921,12 @@ local each = {
     if GetVariable("AddFookShotBlend") == 1 then N.ExecFookShot() end
     if GetVariable("TimeActEditor_07") == 1 then SetVariable("AddFookShotBlendSelector", 1) end
     local fire = IsNodeActive("FookShotFire_CMSG00") == TRUE or IsNodeActive("AirFookShotFire_CMSG") == TRUE
+    -- the throw does not go through `all`: a blow taken or blocked before it would leave the wrist bent for the attack that follows
+    if fire then loosen() else
+      for _, k in ipairs({"FookShotMove_CMSG", "FookShotMoveBreak_CMSG", "FookShotPull_CMSG", "AirFookShotMove_CMSG", "AirFookShotMove_Land_CMSG", "AirFookShotPull_CMSG"}) do
+        if IsNodeActive(k) == TRUE then loosen(); break end
+      end
+    end
     if not fire then NF.thrown = nil elseif not NF.thrown then NF.thrown = NF.time; NF.thrown_at = NF.time end
     local since = fire and NF.time - NF.thrown or 0  -- the chain unfolds from 0.17 to 0.47 s
     if since > 0.17 and since < 0.65 and NF.hook == 0 then
