@@ -63,7 +63,7 @@ In co-op, every player must have the same version.
   blows stopped at a fixed 1.5 m ([#32](https://github.com/Math0XK/NightreignPort/issues/32)).
 - Recluse: an enemy hit by a cocktail holds the cocktail's own affinity, whatever weapon is held. A torch in the other hand left its fire there instead
   ([#28](https://github.com/Math0XK/NightreignPort/issues/28)).
-- Recluse: affinities can still be collected from an enemy that just died, for six seconds, the time it takes to fall
+- Recluse: affinities can still be collected from an enemy that just died, for four seconds, the time to react
   ([#29](https://github.com/Math0XK/NightreignPort/issues/29)).
 - Guardian and Raider: a locked enemy is faced again while moving, also behind the shield, and a fight no longer empties their stamina. The game multiplies the tilt of the stick by
   the size of the body: these two, the tallest, kept starting to run fast, back turned.
