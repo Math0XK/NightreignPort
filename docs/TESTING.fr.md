@@ -56,6 +56,7 @@ Points particuliers :
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 - [ ] B13. Gardien : l'ultime décolle, plonge et frappe le sol ; la hallebarde reste en main ; les ailes durent autant que la jauge. Bouclier levé, une esquive de côté plante la garde lourde. *(vu)*
 - [ ] B14. Exécuteur : l'épée maudite se voit et blesse avant d'être révélée. La bête dure 15 s, sprinte et saute haut ; arrêtée plus tôt, le reste de la jauge est gardé. La liste des parties montre le visage du héros. *(vu)*
+- [ ] B13b. Gardien, puis Forban : verrouiller un ennemi et tourner autour, en arrière, à gauche et à droite, bouclier levé ou non : le héros reste face à lui, et l'endurance ne baisse que sur un coup paré. *(vu)*
 - [ ] B14b. Exécuteur, épée maudite dégainée : la garde prend la pose de Nightreign, à l'arrêt comme en marchant. Relevée plusieurs fois de suite, elle pare toujours parfaitement. Avec L2, la lame suit la main gauche jusqu'à son fourreau.
 - [ ] B14a. Exécuteur : frapper sans arrêt en forme de bête : elle finit au bout de 15 s, une fois le dernier coup porté. Pas de coup critique sur un ennemi déséquilibré. Lancé pendant la posture de l'épée maudite, l'ultime met fin à la posture.
 - [ ] B14c. Fossoyeuse : une roulade à travers la saisie d'un ennemi allume la technique ultime pendant 4 secondes, quelle que soit la jauge. Une attaque ordinaire esquivée, non.
@@ -64,6 +65,7 @@ Points particuliers :
 - [ ] B14g. Tous les héros : courir et sprinter près d'un ennemi ordinaire : l'endurance remonte lentement. Contre un boss déjà blessé, elle baisse.
 - [ ] B14h. Tous les héros : sauter contre le corps d'un grand ennemi, puis appuyer de nouveau sur saut : le héros prend appui dessus.
 - [ ] B14i. Tous les héros : compétence en recharge, appuyer sur ses touches pendant une attaque : rien d'autre ne sort.
+- [ ] B14f. Fossoyeuse : pendant la transe, elle court vite dès que le stick est poussé. Les 14 secondes de sa compétence ne commencent qu'une fois la transe finie. *(vu)*
 - [ ] B14d. Érudit : il peut porter plus de 10 graisses ou viandes identiques (20) et plus de 40 dagues de lancer (60). Un autre héros garde les limites ordinaires.
 - [ ] B15. Chaque héros se tient à sa façon, pieds compris, avec une arme, à deux mains et avec un bouclier.
 - [ ] B16. Tailles : la Revenante est nettement la plus petite, le Gardien le plus grand. Les pieds restent au sol, les armes dans les mains, et les coups portent là où on les voit.
