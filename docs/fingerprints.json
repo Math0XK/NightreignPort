@@ -5,7 +5,7 @@
  },
  "files": {
   "action/eventnameid.txt": "3d4e39e0760ee94f06f9e75b2a9f77d5e2549cb7ad2ea19d5b2d0923b44a706f",
-  "action/script/c0000.hks": "446de5b477f85c2520a481589e58eb4ad4f58a1fd31b306ec0b9591f5faf3a89",
+  "action/script/c0000.hks": "32bca7a9db281c626f4b25902d5824be72d761f66f2008e29e5486adaee3df4d",
   "action/script/c3709.hks": "2e688058bccef6e29b42f09488d5ab8f6368929c5dd02578db81d7fb7d349b69",
   "action/script/c4349.hks": "a7fbe08992e3c939341e8b0ef2f590a274a9bf80e4aa2b08b03161b620052a97",
   "action/script/c4961.hks": "c46dc94efa8229a023d8a53f8097e5af73dfc62fd62b2781114e3cff6d614438",
@@ -238,7 +238,7 @@
   "script/496090_battle.luabnd.dcx": "47562f77cc3a6365edb18b513d9602455ad9e4e3137603fac6f4e0b262ad881f",
   "sd/enus/cs_main.bnk": "91bb7d0555b3bfd2add01d05770345f1c04b7f0db01aaef44755f1c511b91685",
   "sd/enus/vcmain.bnk": "1ce1f7b8fc9e97372f75b2dc0ca3c5578e7841fde4f0e22f7e8fa78a1a88ba85",
-  "sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx": "ed8318d15a11ed76c49f1338b7303854ce4f6d75a53bedfcf32435d7fe0dad71",
+  "sfx/sfxbnd_commoneffects_dlc01.ffxbnd.dcx": "90dead55d4863016dc894dc874414da661805a15884cf95e25f8825019228875",
   "title_music/sd/cs_smain.bnk": "251fe9e6d4d4cb3bd0e2cead4122338617ce5d536131622bc32d6d49a54673e8",
   "title_music/sd/wem/94/947926121.wem": "c89854c1417b28092e1063fb600331bdf1eb04bd201f638661b498c831cc67e1"
  },
