@@ -65,7 +65,7 @@ unsafe fn hold(c: *mut u8, at: Option<[f32; 3]>, turn: Option<[f32; 4]>, seen: b
     if let Some(h) = vitality(c) { *h = *h.add(1) }
     if let Some(b) = physics(c) { if let Some(p) = at { (b.add(0x70) as *mut [f32; 3]).write_unaligned(p); *(b.add(0x154) as *mut f32) = p[1] } if let Some(t) = turn { (b.add(0x50) as *mut [f32; 4]).write_unaligned(t) } }
 }
-unsafe fn fade(c: *mut u8, from: f32, seconds: f32) { let o = c.add(OPACITY) as *mut f32; *o = from; *o.add(1) = if from < 0.5 { 1.0 / seconds } else { -1.0 / seconds } }
+pub unsafe fn fade(c: *mut u8, from: f32, seconds: f32) { let o = c.add(OPACITY) as *mut f32; *o = from; *o.add(1) = if from < 0.5 { 1.0 / seconds } else { -1.0 / seconds } }
 unsafe fn request(c: *mut u8, code: i32) { let m = *((*(c.add(0x190) as *const *mut u8)).add(0x58) as *const *mut u8); if !m.is_null() { (m.add(REQUEST) as *mut i32).write_unaligned(code) } }
 /// The game only turns a requested number into an event of the W_Event series, where enemies have their attacks. The other moves have an event
 /// of their own: `utter`, placed where the request is turned, sends it. All enemies share this behavior, with the same numbers.
