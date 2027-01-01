@@ -57,15 +57,24 @@ Ce qu'il faut, sous Windows :
 | Elden Ring Nightreign avec The Forsaken Hollows, sur Steam | à jour (exécutable 1.3.3.0) |
 | [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 ou plus récent |
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | la dernière ; nécessaire pour jouer ensemble, facultatif en solo |
-| [Python](https://www.python.org) | 3.12 ou plus récent ; cocher « Add Python to PATH » |
+| [Python](https://www.python.org/downloads/windows/) | 3.12 ou plus récent ; [une étape de plus après son installation](#installer-python) |
 | [Node.js](https://nodejs.org) | 22.15 ou plus récent |
 | Place libre | 20 Go sur le disque où se trouve le mod |
+| Connexion Internet | pour installer ces programmes et les compléments de Python ; fabriquer le mod n'en demande pas |
+
+#### Installer Python
+Le site de Python propose maintenant d'abord le **Python install manager**. Il ne contient pas Python lui-même : il le télécharge à sa première utilisation.
+1. L'installer, puis ouvrir un terminal (clic droit sur le bouton Démarrer, puis *Terminal*).
+2. Taper `py` et appuyer sur Entrée. S'il pose une question, la réponse proposée convient.
+3. Attendre que `>>>` s'affiche, puis fermer le terminal. Python est prêt.
+
+Avec l'ancien programme d'installation (« standalone installer »), cocher plutôt « Add python.exe to PATH » dans sa première fenêtre ; les étapes ci-dessus sont alors inutiles.
 
 1. Extraire le mod dans un dossier à part, **en dehors des dossiers des jeux**.
 2. Double-cliquer `NightreignPort.bat`. Une fenêtre s'ouvre, en français ou en anglais selon la langue de Windows (elle se change en haut à droite), et guide jusqu'au bout :
    - **Préparer** : elle trouve les deux jeux par Steam et montre ce qui manque, avec un bouton pour chaque chose : le site du programme, les compléments
      de Python, Seamless Co-op et son mot de passe. Elle n'installe aucun de ces programmes d'elle-même.
-   - **Fabriquer le mod** : 14 minutes sur l'ordinateur de l'auteur. La fenêtre montre l'étape, le fichier lu ou écrit et le temps restant. Les dossiers des jeux sont seulement lus. À la fin, le résultat est comparé à celui
+   - **Fabriquer le mod** : 14 minutes sur l'ordinateur de l'auteur ; prévoir une demi-heure ou plus sur un ordinateur moins rapide. La fenêtre montre l'étape, le fichier lu ou écrit et le temps restant. Les dossiers des jeux sont seulement lus. À la fin, le résultat est comparé à celui
      des autres joueurs : en coop, tout le monde doit avoir exactement les mêmes fichiers.
    - **Réglages** : toutes les options du mod, chacune expliquée au survol.
    - **Jouer** : en coop ou en solo.
@@ -92,7 +101,7 @@ Tout ce que fait la fenêtre peut se faire avec les fichiers qu'elle utilise ell
 
 | Pour | Faire ceci |
 |---|---|
-| Fabriquer le mod | Une fois `python -m pip install cryptography pillow numpy`, puis double-cliquer `scripts/1-install.bat` ; ou lancer `python tools/install.py` dans le dossier du mod, avec `--er "<dossier Game>" --nr "<dossier Game>"` si un jeu n'est pas trouvé |
+| Fabriquer le mod | Une fois `py -m pip install cryptography pillow numpy`, puis double-cliquer `scripts/1-install.bat` ; ou lancer `py tools/install.py` dans le dossier du mod, avec `--er "<dossier Game>" --nr "<dossier Game>"` si un jeu n'est pas trouvé |
 | Jouer | Double-cliquer `scripts/2-play.bat` ; en coop si Seamless Co-op est dans `natives/`, en solo sinon |
 | Jouer en solo avec Seamless Co-op installé | `.\launch.ps1 -Solo` |
 | Tout contrôler sans lancer le jeu | `.\launch.ps1 -CheckOnly` |
@@ -104,7 +113,7 @@ Seamless Co-op se met alors en place à la main : copier son dossier `SeamlessCo
 ## En jeu
 - **Compétence** : maintenir la touche d'action et presser la gâchette gauche (A + LT), ou **T** au clavier.
 - **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
-- **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
+- **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin. Comme dans Nightreign, courir et sprinter n'usent pas d'endurance, sauf contre un boss.
 - Les jauges rondes de Nightreign montrent ce qui est prêt. La jauge d'ultime se remplit à chaque coup, quels que soient ses dégâts : environ 85 à l'épée,
   45 avec une arme colossale. Comme dans Nightreign, elle monte aussi toute seule en combat (0,3 % par seconde) et à chaque ennemi vaincu :
   1,5 %, ou 0,5 % quand c'est un allié qui l'achève.
@@ -128,7 +137,10 @@ Seamless Co-op se met alors en place à la main : copier son dossier `SeamlessCo
 - **Sorts** : un bâton ou un sceau porte ses deux sorts, comme dans Nightreign : attaque légère pour le premier, lourde pour le second. Rien à
   mémoriser. La [soluce](docs/GUIDE.fr.md#bâtons-sceaux-et-sorts) les donne tous.
 - **Escalade** : sauter, puis presser encore saut contre n'importe quel mur pour y courir, sur 5 mètres environ. Un rebord à portée est
-  agrippé et franchi ; sinon, le héros retombe.
+  agrippé et franchi ; sinon, le héros retombe. Le saut mural marche aussi contre le corps d'un ennemi.
+- **En l'air** : le stick dirige le héros, qui tombe aussi vite que dans Nightreign. À partir de 8 mètres, la réception est lourde : un héros en mouvement
+  fait une roulade, ou continue de sprinter, au lieu de s'arrêter.
+- **Sources spirituelles** : pas besoin de Torrent : sauter dans le courant, et se diriger au stick.
 - **Chutes** : comme dans Nightreign, aucune ne fait mal sur un sol normal, à toute hauteur ; les gouffres du jeu restent mortels. Avec
   `fall_damage = yes`, elles blessent et tuent comme dans Elden Ring.
 - Le personnage est reconnu à sa classe de départ : une partie créée avant l'ajout des armes de Nightreign garde ses anciennes armes.
@@ -193,7 +205,8 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
 ### Bon à savoir
 - **Rôdeur** : une fois par repos, un coup mortel déclenche sa vraie esquive de Nightreign, et il garde la vie qu'il avait.
 - **Grappin du Rôdeur** : il attire les petits ennemis, et emmène le Rôdeur vers ceux qui sont trop gros, si la voie est libre.
-  Sauter pendant le trajet prolonge l'élan ; garder le stick en avant fait atterrir en sprint.
+  Sauter pendant le trajet prolonge l'élan ; garder le stick en avant fait atterrir en sprint. Il s'accroche aussi aux murs et au sol.
+  Pendant la visée, les viseurs de Nightreign montrent l'ennemi ou l'endroit qu'il atteindrait, en rouge si rien n'est à portée.
 - **Œil perçant** : flèches illimitées, tirs rapides en visée verrouillée. L'attaque lourde tire trois flèches en éventail : de près, toutes touchent. Sa marque est la croix rouge ; elle retient les dégâts reçus, puis
   se brise. Son ultime frappe deux fois.
 - **Duchesse** : Répétition inflige de nouveau la moitié de ce que les ennemis à moins de 15 m ont perdu depuis trois secondes, quel qu'en
@@ -257,7 +270,8 @@ Si cela arrive :
 ## En cas de problème
 | Ce qui s'affiche | Que faire |
 |---|---|
-| « Python was not found », ou `python` ouvre le Microsoft Store | Installer Python depuis python.org en cochant « Add Python to PATH », puis ouvrir une nouvelle fenêtre |
+| « Python was not found », ou `python` ouvre le Microsoft Store | Suivre [Installer Python](#installer-python), puis rouvrir la fenêtre |
+| La fenêtre reste sur « Vérification en cours… » la première fois | Python se télécharge peut-être sans le montrer : attendre quelques minutes. Pour le voir faire, fermer la fenêtre et suivre [Installer Python](#installer-python) |
 | « A Python module is missing » | Lancer la commande affichée à l'écran, ou utiliser le bouton « Installer… » de la fenêtre |
 | Le « Contrôle intelligent des applications » de Windows 11 bloque le mod | Il refuse les programmes sans signature payante, comme ceux de ce mod, et n'a pas de bouton pour continuer. Le mod ne peut pas fonctionner tant qu'il est actif |
 | La fenêtre ne s'ouvre pas | Utiliser [les scripts](#sans-la-fenêtre--les-scripts) : ils font le même travail, en texte |

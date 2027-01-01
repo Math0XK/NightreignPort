@@ -56,15 +56,24 @@ What you need, on Windows:
 | Elden Ring Nightreign with The Forsaken Hollows, on Steam | up to date (executable 1.3.3.0) |
 | [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 or later |
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | latest; needed to play together, optional to play solo |
-| [Python](https://www.python.org) | 3.12 or later; tick "Add Python to PATH" |
+| [Python](https://www.python.org/downloads/windows/) | 3.12 or later; [one more step after installing it](#installing-python) |
 | [Node.js](https://nodejs.org) | 22.15 or later |
 | Free space | 20 GB on the drive that holds the mod |
+| Internet connection | to install these programs and the Python add-ons; building the mod needs none |
+
+#### Installing Python
+Python's website now offers the **Python install manager** first. It does not contain Python itself, which it downloads the first time it is used:
+1. Install it, then open a terminal (right-click the Start button, then *Terminal*).
+2. Type `py` and press Enter. If it asks a question, the answer it suggests is fine.
+3. Wait until `>>>` shows, then close the terminal. Python is ready.
+
+If you take the older "standalone installer" instead, tick "Add python.exe to PATH" in its first window; the steps above are then not needed.
 
 1. Extract the mod in a folder of its own, **outside the game folders**.
 2. Double-click `NightreignPort.bat`. A window opens, in English or French like your Windows (you can change it at the top right), and guides you to the end:
    - **Get ready**: it finds both games through Steam and shows what is missing, with a button for each thing: the program's website, the Python add-ons,
      Seamless Co-op and its password. It installs none of these programs by itself.
-   - **Build the mod**: it took 14 minutes on the author's computer. The window shows the step, the file being read or written, and the time left. The game folders are only read. At the end, the result is compared with the one
+   - **Build the mod**: it took 14 minutes on the author's computer; allow half an hour or more on a slower one. The window shows the step, the file being read or written, and the time left. The game folders are only read. At the end, the result is compared with the one
      other players get: in co-op, everyone must have exactly the same files.
    - **Settings**: all the mod's options, each explained when you point at it.
    - **Play**: in co-op or solo.
@@ -91,7 +100,7 @@ Everything the window does can be done with the files it uses itself:
 
 | To | Do this |
 |---|---|
-| Build the mod | `python -m pip install cryptography pillow numpy` once, then double-click `scripts/1-install.bat`; or run `python tools/install.py` in the mod's folder, with `--er "<Game folder>" --nr "<Game folder>"` if a game is not found |
+| Build the mod | `py -m pip install cryptography pillow numpy` once, then double-click `scripts/1-install.bat`; or run `py tools/install.py` in the mod's folder, with `--er "<Game folder>" --nr "<Game folder>"` if a game is not found |
 | Play | Double-click `scripts/2-play.bat`; it is co-op if Seamless Co-op is in `natives/`, solo otherwise |
 | Play solo with Seamless Co-op installed | `.\launch.ps1 -Solo` |
 | Check everything without starting the game | `.\launch.ps1 -CheckOnly` |
@@ -103,7 +112,7 @@ Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` fold
 ## In game
 - **Skill**: hold the action button and press the left trigger (A + LT), or **T** on the keyboard.
 - **Ultimate art**: hold the action button and press the right trigger (A + RT), or **G** on the keyboard.
-- **Sprint**: click the left stick while running; click again, or stop, to end it.
+- **Sprint**: click the left stick while running; click again, or stop, to end it. As in Nightreign, running and sprinting use no stamina, except in boss fights.
 - Nightreign's round gauges show what is ready. The ultimate gauge fills with each blow, whatever its damage: about 85 with a sword,
   45 with a colossal weapon. As in Nightreign, it also fills by itself in combat (0.3% per second), and with each enemy killed: 1.5%, or 0.5% when an ally kills it.
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. As in Nightreign, the gauge holds 40 points
@@ -124,7 +133,9 @@ Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` fold
 - **Spells**: a staff or a seal carries two spells of its own, as in Nightreign: light attack for the first, heavy attack for the second.
   Nothing to memorize. The [guide](docs/GUIDE.md#staffs-seals-and-spells) lists them all.
 - **Climbing**: jump, then press jump again against any wall to run up it, about 5 metres. A ledge within reach is grabbed and climbed;
-  if there is none, the hero falls back.
+  if there is none, the hero falls back. Wall jumps also work against the body of an enemy.
+- **In the air**: the stick steers the hero, who falls as fast as in Nightreign. Landing from 8 metres or more is heavy: a hero on the move rolls, or
+  keeps sprinting, instead of stopping.
 - **Spiritsprings**: no need for Torrent: jump in the stream, and steer with the stick.
 - **Falls**: as in Nightreign, falling is harmless on normal ground from any height; the game's bottomless pits are still deadly. With
   `fall_damage = yes`, falls hurt and kill as in Elden Ring.
@@ -190,7 +201,8 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 ### Good to know
 - **Wylder**: once per rest, a fatal blow triggers his real Nightreign dodge, and he keeps the health he had.
 - **Wylder's hook** brings small enemies to him, and takes him to those too big to be pulled, if the way is clear. Jump during the flight to leap
-  on; keep the stick forward to land sprinting.
+  on; keep the stick forward to land sprinting. It also grips walls and the ground. While aiming, Nightreign's reticles show the enemy or the place it would
+  reach, in red if nothing is within reach.
 - **Ironeye**: unlimited arrows and fast locked-on shots. The heavy attack looses three arrows in a fan: up close, all three hit. The mark is the red cross; it stores the damage dealt, then breaks. The ultimate
   hits twice.
 - **Duchess**: Restage deals again half of what enemies within 15 m lost in the last three seconds, whoever dealt it: a phantom of each enemy
@@ -253,7 +265,8 @@ If it happens to you:
 ## If something goes wrong
 | What you see | What to do |
 |---|---|
-| "Python was not found", or `python` opens the Microsoft Store | Install Python from python.org with "Add Python to PATH" ticked, then open a new window |
+| "Python was not found", or `python` opens the Microsoft Store | Follow [Installing Python](#installing-python), then open the window again |
+| The window stays on "Checking…" the first time | Python may be downloading itself, without showing it: wait a few minutes. To see it happen, close the window and follow [Installing Python](#installing-python) |
 | "A Python module is missing" | Run the command shown on screen, or use the "Install…" button of the window |
 | "Smart App Control" of Windows 11 blocks the mod | It refuses programs without a paid signature, like this mod's, and has no button to go on. The mod cannot run while it is on |
 | The window does not open | Use [the scripts](#without-the-window-the-scripts): they do the same work, as text |
