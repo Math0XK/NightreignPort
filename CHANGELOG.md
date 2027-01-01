@@ -7,8 +7,8 @@ In co-op, every player must have the same version.
 ### Added
 - Every character can ride a spiritspring on foot, as in Nightreign: jump in the stream, whether standing, walking, running or sprinting. The rise has
   Nightreign's animations, the stick steers it, and the landing never hurts. Torrent still uses them as before ([#23](https://github.com/Math0XK/NightreignPort/issues/23)).
-- Every character: the wall jump also works against the body of an enemy ([#40](https://github.com/Math0XK/NightreignPort/issues/40)). **Not confirmed in game yet.**
-- Wylder: while aiming the claw shot, Nightreign's other reticle shows where it would grip the walls or the ground, in red if nothing is within reach. **Not confirmed in game yet.**
+- Every character: the wall jump also works against the body of an enemy ([#40](https://github.com/Math0XK/NightreignPort/issues/40)).
+- Wylder: while aiming the claw shot, Nightreign's other reticle shows where it would grip the walls or the ground, in red if nothing is within reach.
 
 ### Fixed
 - Executor: striking without a pause kept the beast form forever. When its time is up, the blow under way lands and the form ends, whatever is pressed, as in Nightreign.
@@ -31,23 +31,23 @@ In co-op, every player must have the same version.
 - Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
   of drifting away, and can catch the ledge above.
 - Wylder: the claw shot starts to recharge when it is fired, on releasing the keys, not on pressing them: aiming and giving up costs nothing. While aiming, Nightreign's reticle
-  surrounds the enemy the chain would reach ([#31](https://github.com/Math0XK/NightreignPort/issues/31)). **Not confirmed in game yet.**
+  surrounds the enemy the chain would reach ([#31](https://github.com/Math0XK/NightreignPort/issues/31)).
 - Wylder: the claw shot grips the ground again, as well as walls, and pulls the hero to that place. It looks for it as Nightreign does: 20 m ahead, tilted like the camera, then
-  downwards. Only what stood straight ahead counted, so that on open ground nothing did but enemies. **Not confirmed in game yet.**
+  downwards. Only what stood straight ahead counted, so that on open ground nothing did but enemies.
 - Wylder: the flaming attack after the claw shot holds the greatsword the right way round. After a blow received or guarded, the wrist stayed in its resting grip, and the blade
   pointed backwards until the next ordinary attack. This concerned the moves of every character.
 - Every character: running and sprinting no longer use stamina, which even comes back slowly, as in Nightreign. Only the fight against a boss makes them tiring
-  ([#38](https://github.com/Math0XK/NightreignPort/issues/38)). **Not confirmed in game yet.**
+  ([#38](https://github.com/Math0XK/NightreignPort/issues/38)).
 - Undertaker, Loathsome Hex: the charge stops at the locked enemy, or at the first one straight ahead, and she leaps backwards. It always went on for its 27 m
-  ([#41](https://github.com/Math0XK/NightreignPort/issues/41)). **Not confirmed in game yet.**
-- Executor: the shine of the cursed sword no longer fills the screen. It was a hundred times too big ([#33](https://github.com/Math0XK/NightreignPort/issues/33)). **Not confirmed in game yet.**
+  ([#41](https://github.com/Math0XK/NightreignPort/issues/41)).
+- Executor: the shine of the cursed sword no longer fills the screen. It was a hundred times too big ([#33](https://github.com/Math0XK/NightreignPort/issues/33)).
 - Every character: the skill's keys pressed while it recharges do nothing, as in Nightreign. During an attack, the weapon's own skill came out instead
   ([#35](https://github.com/Math0XK/NightreignPort/issues/35)).
 - Building the mod under Wine gives the same files as under Windows: one of them differed by the last digit of a few numbers ([#37](https://github.com/Math0XK/NightreignPort/issues/37)). **Not confirmed there yet.**
 - Every character: in mid-air, after a jump or off an edge, the stick moves the hero, and they fall as fast as in Nightreign, nearly three times faster than in Elden Ring
-  ([#30](https://github.com/Math0XK/NightreignPort/issues/30)). **Not confirmed in game yet.**
+  ([#30](https://github.com/Math0XK/NightreignPort/issues/30)).
 - Every character: the heavy landing starts at 8 m, as in Nightreign. Elden Ring also has a middle one from 4 m, which stopped the hero. From 8 m, a hero on the move rolls instead of
-  stopping, and a sprinting one keeps sprinting, with a roll beyond 10 m ([#30](https://github.com/Math0XK/NightreignPort/issues/30)). **Not confirmed in game yet.**
+  stopping, and a sprinting one keeps sprinting, with a roll beyond 10 m ([#30](https://github.com/Math0XK/NightreignPort/issues/30)).
 - Every character: the ultimate gauge gains 0.3% per second in combat instead of 0.1%, and each enemy killed brings 1.5%, or 0.5% when an ally kills it, as in Nightreign.
 - Undertaker, Loathsome Hex: the great spear of bones she throws herself forward with can be seen. Only its trail was, and she held nothing.
 - Undertaker: black flashes across the screen and stutter, above all during Loathsome Hex, but whenever her hammer was in hand. The model of the bone
@@ -61,11 +61,20 @@ In co-op, every player must have the same version.
 - Wylder: jump attacks right after the leap of the claw shot. The heavy one with both hands did nothing, nor did any with a good part of Elden Ring's weapons.
 - Ironeye: Marking is given back when something, such as a blow, prevents its dash from starting. Its cooldown ran for nothing ([#27](https://github.com/Math0XK/NightreignPort/issues/27)).
 - Revenant: the trails of her spectral claws and the blows themselves follow the tips of Nightreign's own claws, up to 2.7 m from the hand. The trails started at the hand, and the
-  blows stopped at a fixed 1.5 m ([#32](https://github.com/Math0XK/NightreignPort/issues/32)). **Not confirmed in game yet.**
+  blows stopped at a fixed 1.5 m ([#32](https://github.com/Math0XK/NightreignPort/issues/32)).
 - Recluse: an enemy hit by a cocktail holds the cocktail's own affinity, whatever weapon is held. A torch in the other hand left its fire there instead
-  ([#28](https://github.com/Math0XK/NightreignPort/issues/28)). **Not confirmed in game yet.**
-- Recluse: affinities can still be collected from an enemy that just died, for three seconds, the time it takes to fall
-  ([#29](https://github.com/Math0XK/NightreignPort/issues/29)). **Not confirmed in game yet.**
+  ([#28](https://github.com/Math0XK/NightreignPort/issues/28)).
+- Recluse: affinities can still be collected from an enemy that just died, for six seconds, the time it takes to fall
+  ([#29](https://github.com/Math0XK/NightreignPort/issues/29)).
+- Guardian and Raider: a locked enemy is faced again while moving, also behind the shield, and a fight no longer empties their stamina. The game multiplies the tilt of the stick by
+  the size of the body: these two, the tallest, kept starting to run fast, back turned ([#38](https://github.com/Math0XK/NightreignPort/issues/38)).
+- Undertaker: her skill starts to recharge when the trance ends, as in Nightreign. It did so when it started, and half of the wait was over by the end
+  ([#42](https://github.com/Math0XK/NightreignPort/issues/42)). The Raider's waits for the end of his move too.
+- Undertaker: during the trance, she runs fast as soon as she moves, as in Nightreign ([#43](https://github.com/Math0XK/NightreignPort/issues/43)).
+- Executor: the shine of the cursed sword lies along its blade. It was a quarter turn off.
+- Executor: the end of the beast form no longer shows the body untwisting for a moment.
+- Every character: climbing a low ledge, the feet reach the stone at once. The hero floated up to it in the posture of a landing.
+- Wylder: an attack right after the leap of the claw shot uses the current grip. It used that of the last jump.
 
 ## 0.3.5 (pre-release, 2026-12-29)
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.

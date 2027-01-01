@@ -58,6 +58,7 @@ Particular points:
 - [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too. Aiming (left bumper held), then shooting, sends an arrow.
 - [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*
 - [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
+- [ ] B13b. Guardian, then Raider: lock an enemy and walk around it, back, left and right, shield up or not: the hero keeps facing it, and stamina only drops on a blocked blow. *(checked)*
 - [ ] B14b. Executor, cursed sword drawn: the guard takes Nightreign's pose, standing and walking. Raised again and again, it still parries perfectly. With L2, the blade follows the left hand to its sheath.
 - [ ] B14a. Executor: strike without a pause in beast form: it ends after 15 s, once the last blow has landed. No critical hit on a staggered enemy. Used during the cursed sword's stance, the ultimate ends the stance.
 - [ ] B14c. Undertaker: a roll through an enemy's grab lights the ultimate art for 4 seconds, whatever the gauge. An ordinary attack dodged does not.
@@ -66,6 +67,7 @@ Particular points:
 - [ ] B14g. Every hero: run and sprint next to an ordinary enemy: the stamina rises slowly. Against a boss already hurt, it goes down.
 - [ ] B14h. Every hero: jump against the body of a large enemy, then press jump again: the hero kicks off from it.
 - [ ] B14i. Every hero: with the skill recharging, press its keys during an attack: nothing more comes out.
+- [ ] B14f. Undertaker: during the trance, she runs fast as soon as the stick is pushed. The 14 seconds of her skill only start once the trance is over. *(checked)*
 - [ ] B14d. Scholar: more than 10 of the same grease or meat can be carried (20), more than 40 throwing daggers (60). Another hero keeps the ordinary limits.
 - [ ] B15. Each hero stands in their own way, feet included, with one weapon, with both hands and with a shield.
 - [ ] B16. Sizes: the Revenant is clearly the smallest, the Guardian the tallest. Feet stay on the ground, weapons in the hands, and blows land where they are seen.
