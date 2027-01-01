@@ -1159,11 +1159,16 @@ NF.limbs = {}
 -- under it keep the tenth of it that walking has
 local WALK, walking = 0.1, Move_onUpdate
 function Move_onUpdate(...) NF.legs = 2; return walking(...) end
+-- Hanging from a ledge: Nightreign's moves ask for the whole standing posture there too, and the hero stood with both feet flat on nothing. Their legs are
+-- left to the move; pulling oneself up then brings the posture back by itself, once the feet are on the stone
+for _, k in ipairs({"Climb_Middle_Start_onUpdate", "Climb_High_Start_onUpdate"}) do
+  local old = rawget(ER, k); ER[k] = function(...) NF.hangs = 2; return old(...) end
+end
 function NF.posture(h, dt)
-  local walks = (NF.legs or 0) > 0; if walks then NF.legs = NF.legs - 1 end
+  local walks, hangs = (NF.legs or 0) > 0, (NF.hangs or 0) > 0; if walks then NF.legs = NF.legs - 1 end; if hangs then NF.hangs = NF.hangs - 1 end
   for k, source in pairs(LIMBS) do
     local goal, now = h > 0 and GetVariable(source) or 0, NF.limbs[k] or 0
-    if walks and k ~= "PoseAnime_Addtive_UpperBody" then goal = math.min(goal, WALK) end
+    if (walks or hangs) and k ~= "PoseAnime_Addtive_UpperBody" then goal = hangs and 0 or math.min(goal, WALK) end
     now = now < goal and math.min(goal, now + dt * 6) or math.max(goal, now - dt * 6)
     NF.limbs[k] = now; SetVariable(k, now)
   end
