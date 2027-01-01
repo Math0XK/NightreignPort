@@ -34,9 +34,12 @@ function N.SetAttackHand() SetAttackHand(HAND_RIGHT) end
 for k, v in pairs(extra) do ER[k] = v end          -- the engine looks these functions up by name
 -- reading a variable Elden Ring's graph does not have silently aborts the function: it is then worth 0
 local read, absent = GetVariable, {}
+-- how far the stick is, from 0 to 1, or 2 to run fast. The game multiplies it by the size of the body, one frame in two: above 1.1, the Guardian (1.15) and the
+-- Raider (1.12) kept starting to run fast, which costs stamina in a fight and turns their back to the locked enemy, even behind the shield
+local function tilt(v) return v > 1 and v < 1.6 and 1 or v end
 function N.GetVariable(k)
   if absent[k] then return 0 end
-  local ok, v = pcall(read, k); if ok then return v end
+  local ok, v = pcall(read, k); if ok then return k == "MoveSpeedLevel" and tilt(v) or v end
   absent[k] = true; return 0
 end
 for _, k in ipairs({"ExecGroundNonCombatAreaEnter", "ExecGroundNonCombatAreaLeave"}) do N[k] = function() return FALSE end end   -- Nightreign's areas
@@ -361,7 +364,7 @@ setmetatable(N, {__index = ER, __newindex = ER})   -- from now on, the script's 
 local function steel() return NF.hero == 2 and has(701530) end          -- the Guardian behind his planted shield, see part 4
 local function runs() return NF.hero > 0 and on(SPRINT) and c_IsStealth ~= TRUE and not NF.beast end
 function GetVariable(k)          -- Elden Ring only knows three gaits: for its functions, sprinting is running fast
-  local v = read(k); if v == 3 and k == "MoveSpeedIndex" then return 2 end; return v
+  local v = read(k); if v == 3 and k == "MoveSpeedIndex" then return 2 end; if k == "MoveSpeedLevel" then return tilt(v) end; return v
 end
 for k, theirs in pairs(pace) do
   local ours = ER[k]
@@ -1261,6 +1264,7 @@ function NF.hud(h)
 end
 local update = Update
 function Update()
+  if NF.hero > 0 then local v = read("MoveSpeedLevel"); if tilt(v) ~= v then SetVariable("MoveSpeedLevel", 1) end end
   update()
   local h = 0
   for i = 1, 10 do if has(BASE + i) then h = i; break end end
