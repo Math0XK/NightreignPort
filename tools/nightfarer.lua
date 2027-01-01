@@ -1014,7 +1014,12 @@ NF.each = each
 -- takes its body, and these controls are reproduced: R1 chains four hits, R2 hits hard, L1 roars, L2 throws the final blow.
 local BEAST = BASE + 370
 local function play(n) if n == 20000 or n == 3030 then NF.boon("roar") end; if n ~= 20010 and n ~= 3035 then NF.leaving = nil end; NF.pose, NF.pose_at = n, NF.time; act0(154, HAND_RIGHT); ExecEventAllBody("W_NfBeast" .. n) end
-local function beast_over() NF.beast, NF.leaving = nil, nil; give(BASE + 204); ExecEventAllBody("W_Idle") end
+-- The hero's body comes back in the beast's posture, and takes a third of a second to stand up, all limbs twisted: nobody sees them until then
+local function beast_over() NF.beast, NF.leaving = nil, nil; NF.veil = NF.time; give(BASE + 204); ExecEventAllBody("W_Idle") end
+local function unveil()
+  if not NF.veil or not dll then return end
+  local since = NF.time - NF.veil; env0(9562, since < 0.3 and 1000 or 20); if since >= 0.3 then NF.veil = nil end
+end
 local FOLLOW = {[0] = {3000, 3005}, [2000] = {3000, 3005}, [2100] = {3000, 3005}, [3000] = {3001, 3005}, [3001] = {3002, 3005}, [3002] = {3003, 3005}, [3003] = {3000, 3005},
                 [3005] = {3001, 3007}, [3007] = {3000, 3005}, [3010] = {3001, 3007}, [3015] = {3001, 3005}, [3016] = {3001, 3005}, [3017] = {3001, 3005}, [6000] = {3010, 3005}}
 local JUMP, AIR = {[6110] = true, [6120] = true, [6130] = true}, {[6110] = true, [6120] = true, [6130] = true, [7000] = true}
@@ -1101,6 +1106,7 @@ end
 function DemonBeastIdle_onUpdate() ExecEventAllBody("W_Idle") end
 local WILD = 15                                       -- seconds in this form; the gauge drains over that time, and leaving early keeps the rest
 function NF.beast_watch()
+  unveil()
   if NF.beast_at then
     if IsNodeActive("DemonBeastStart_CMSG") ~= TRUE and NF.time - NF.beast_at > 0.3 then NF.beast_at = nil             -- interrupted
     elseif NF.time - NF.beast_at > 0.65 then                                   -- the beast appears in the middle of the roar
