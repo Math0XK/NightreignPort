@@ -7,6 +7,8 @@ In co-op, every player must have the same version.
 ### Added
 - Every character can ride a spiritspring on foot, as in Nightreign: jump in the stream, whether standing, walking, running or sprinting. The rise has
   Nightreign's animations, the stick steers it, and the landing never hurts. Torrent still uses them as before ([#23](https://github.com/Math0XK/NightreignPort/issues/23)).
+- Every character: the wall jump also works against the body of an enemy ([#40](https://github.com/Math0XK/NightreignPort/issues/40)). **Not confirmed in game yet.**
+- Wylder: while aiming the claw shot, Nightreign's other reticle shows where it would grip the walls or the ground, in red if nothing is within reach. **Not confirmed in game yet.**
 
 ### Fixed
 - Executor: striking without a pause kept the beast form forever. When its time is up, the blow under way lands and the form ends, whatever is pressed, as in Nightreign.
@@ -30,6 +32,18 @@ In co-op, every player must have the same version.
   of drifting away, and can catch the ledge above.
 - Wylder: the claw shot starts to recharge when it is fired, on releasing the keys, not on pressing them: aiming and giving up costs nothing. While aiming, Nightreign's reticle
   surrounds the enemy the chain would reach ([#31](https://github.com/Math0XK/NightreignPort/issues/31)). **Not confirmed in game yet.**
+- Wylder: the claw shot grips the ground again, as well as walls, and pulls the hero to that place. It looks for it as Nightreign does: 20 m ahead, tilted like the camera, then
+  downwards. Only what stood straight ahead counted, so that on open ground nothing did but enemies. **Not confirmed in game yet.**
+- Wylder: the flaming attack after the claw shot holds the greatsword the right way round. After a blow received or guarded, the wrist stayed in its resting grip, and the blade
+  pointed backwards until the next ordinary attack. This concerned the moves of every character.
+- Every character: running and sprinting no longer use stamina, which even comes back slowly, as in Nightreign. Only the fight against a boss makes them tiring
+  ([#38](https://github.com/Math0XK/NightreignPort/issues/38)). **Not confirmed in game yet.**
+- Undertaker, Loathsome Hex: the charge stops at the locked enemy, or at the first one straight ahead, and she leaps backwards. It always went on for its 27 m
+  ([#41](https://github.com/Math0XK/NightreignPort/issues/41)). **Not confirmed in game yet.**
+- Executor: the shine of the cursed sword no longer fills the screen. It was a hundred times too big ([#33](https://github.com/Math0XK/NightreignPort/issues/33)). **Not confirmed in game yet.**
+- Every character: the skill's keys pressed while it recharges do nothing, as in Nightreign. During an attack, the weapon's own skill came out instead
+  ([#35](https://github.com/Math0XK/NightreignPort/issues/35)).
+- Building the mod under Wine gives the same files as under Windows: one of them differed by the last digit of a few numbers ([#37](https://github.com/Math0XK/NightreignPort/issues/37)). **Not confirmed there yet.**
 - Every character: in mid-air, after a jump or off an edge, the stick moves the hero, and they fall as fast as in Nightreign, nearly three times faster than in Elden Ring
   ([#30](https://github.com/Math0XK/NightreignPort/issues/30)). **Not confirmed in game yet.**
 - Every character: the heavy landing starts at 8 m, as in Nightreign. Elden Ring also has a middle one from 4 m, which stopped the hero. From 8 m, a hero on the move rolls instead of
