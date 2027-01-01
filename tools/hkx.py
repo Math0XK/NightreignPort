@@ -192,7 +192,8 @@ def pose(d):
     for i, name in enumerate(names):
         o = t["bone"][1] + 128 * i
         move, (x, y, z), scale = (struct.unpack_from("<3f", d, o + k) for k in (0, 16, 32)); parent, = struct.unpack_from("<h", d, o + 28)
-        turn = lambda v, k: tuple(sin(v / 2) if j == k else 0.0 for j in range(3)) + (cos(v / 2),)
+        # rounded: the last digit of a sine depends on the system's library, Wine's is not Windows', and the files must come out the same
+        turn = lambda v, k: tuple(round(sin(v / 2), 12) if j == k else 0.0 for j in range(3)) + (round(cos(v / 2), 12),)
         out.append((name, parent, move, times(turn(y, 1), times(turn(z, 2), turn(x, 0))), scale))       # X, then Z, then Y
     return out
 
