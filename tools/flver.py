@@ -167,19 +167,25 @@ def add_points(d, other, points=None, carry={}):
     return bytes(out[:end] + new + out[end:]), ids
 
 def true_size(d):
-    """Effect model whose only size is the scale of its first bone: the scale goes into the vertices. Elden Ring does not read it there, and the shine of the
-    Executor's cursed sword, a hundredth of its size enlarged two hundred times by the effect, filled the screen."""
-    t, out = tables(d), bytearray(d); data, = struct.unpack_from("<i", d, 12); bone = t["bone"][1]; scale = struct.unpack_from("<3f", d, bone + 32)
-    if all(abs(s - 1) < 0.01 for s in scale): return d
-    assert all(d[t["mesh"][1] + 48 * m] == 0 and struct.unpack_from("<i", d, t["mesh"][1] + 48 * m + 16)[0] == 0 for m in range(t["mesh"][0])), "scaled bone under a moving mesh"
+    """Effect model sized and turned by its first bone only: the bone goes into the vertices. Elden Ring does not read it there: the shine of the Executor's
+    cursed sword, a hundredth of its size enlarged two hundred times by the effect, filled the screen, then stood at a right angle to the blade."""
+    from math import cos, sin
+    t, out = tables(d), bytearray(d); data, = struct.unpack_from("<i", d, 12); bone = t["bone"][1]; scale, turn = (struct.unpack_from("<3f", d, bone + o) for o in (32, 16))
+    if all(abs(s - 1) < 0.01 for s in scale) and all(abs(a) < 0.001 for a in turn): return d
+    assert all(d[t["mesh"][1] + 48 * m] == 0 and struct.unpack_from("<i", d, t["mesh"][1] + 48 * m + 16)[0] == 0 for m in range(t["mesh"][0])), "moved bone under a moving mesh"
+    assert not any(struct.unpack_from("<3f", d, bone)) and abs(turn[1]) < 0.001 and abs(turn[2]) < 0.001, "only a turn around X is known"
+    c, s = round(cos(turn[0]), 6), round(sin(turn[0]), 6); spin = lambda v: (v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c)
     for k in range(t["buffer"][0]):
         _, layout, stride, count, _, _, _, off = struct.unpack_from("<8i", d, t["buffer"][1] + k * 32); members, _, _, mo = struct.unpack_from("<4i", d, t["layout"][1] + layout * 16)
         for _, start, kind, sem, _ in (struct.unpack_from("<5i", d, mo + j * 20) for j in range(members)):
-            if sem != POS: continue
-            assert kind == 2
-            for v in range(data + off + start, data + off + start + count * stride, stride): struct.pack_into("<3f", out, v, *(x * s for x, s in zip(struct.unpack_from("<3f", d, v), scale)))
-    for at in (48, 64): struct.pack_into("<3f", out, bone + at, *(x * s for x, s in zip(struct.unpack_from("<3f", d, bone + at), scale)))
-    struct.pack_into("<3f", out, bone + 32, 1.0, 1.0, 1.0); return bytes(out)
+            if sem not in (POS, 3, 6): continue                        # position, normal, tangent
+            assert kind == (2 if sem == POS else 17)
+            for v in range(data + off + start, data + off + start + count * stride, stride):
+                if sem == POS: struct.pack_into("<3f", out, v, *spin([x * m for x, m in zip(struct.unpack_from("<3f", d, v), scale)]))
+                else: out[v:v + 3] = bytes(min(max(round(x) + 127, 0), 255) for x in spin([b - 127 for b in d[v:v + 3]]))
+    low, high = (spin([x * m for x, m in zip(struct.unpack_from("<3f", d, bone + o), scale)]) for o in (48, 64))
+    for o, pick in ((48, min), (64, max)): struct.pack_into("<3f", out, bone + o, *map(pick, low, high))
+    struct.pack_into("<3f", out, bone + 16, 0, 0, 0); struct.pack_into("<3f", out, bone + 32, 1, 1, 1); return bytes(out)
 
 def streams(d, t, mesh):
     """Attributes of a mesh: list of (semantic, index, type, size, data)."""
