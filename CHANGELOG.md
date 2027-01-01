@@ -2,6 +2,11 @@
 
 In co-op, every player must have the same version.
 
+## Unreleased
+### Fixed
+- Installation: the window and `scripts/1-install.bat` explain how to install Python with its new install manager, which has no "Add Python to PATH" box.
+- Installation: the window announces 14 to 30 minutes for the build, instead of the 14 it took on the author's computer.
+
 ## 0.4.0 (pre-release, 2027-01-01)
 **Pre-release: played solo; not tested in co-op yet.** Every player needs this version, and the mod must be built again.
 
