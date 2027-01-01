@@ -59,6 +59,16 @@ pub unsafe fn aim(at: [f32; 3]) -> Option<(f64, f64)> {
     Some((960.0 + 960.0 * x as f64, 540.0 - 540.0 * y as f64))
 }
 
+/// Where the camera is, and the way it looks.
+pub unsafe fn gaze() -> Option<([f32; 3], [f32; 3])> {
+    let all = *(CAMERA.load(Relaxed) as *const *const u8).as_ref()?; if all.is_null() { return None }
+    let camera = *(all.add(8) as *const *const u8); if camera.is_null() { return None }
+    let m = (camera.add(0x10) as *const [[f32; 4]; 4]).read_unaligned(); Some(([m[3][0], m[3][1], m[3][2]], [m[2][0], m[2][1], m[2][2]]))
+}
+
+/// Pixels per meter at that point of the world, on the 1920 x 1080 screen.
+unsafe fn scale(at: [f32; 3]) -> Option<f64> { let (a, b) = (aim(at)?, aim([at[0], at[1] + 0.5, at[2]])?); Some(2.0 * (a.0 - b.0).hypot(a.1 - b.1)).filter(|s| *s > 1.0) }
+
 /// Horizontal direction the camera looks in.
 pub unsafe fn heading() -> Option<(f32, f32)> {
     let all = *(CAMERA.load(Relaxed) as *const *const u8).as_ref()?; if all.is_null() { return None }
@@ -249,8 +259,12 @@ unsafe fn draw(screen: *mut u8, m: &mut Memory) {
     let mut p = Pen { screen, memory: m };
     p.brands(hero != 0); p.dials(hero == 9); p.allies(hero != 0); p.bonds(hero != 0);
     // the claw shot being aimed: Nightreign's three points around the enemy the chain would reach
-    let prey = if hero == 1 && get(19) != 0 { allies::sighted().and_then(|c| chest(c)).and_then(|at| project(at)) } else { None };
+    let prey = if hero == 1 && get(19) == 1 { allies::sighted().and_then(|c| chest(c)).and_then(|at| project(at)) } else { None };
     p.visible("NF/Hook", prey.is_some()); if let Some(at) = prey { p.place("NF/Hook", at) }
+    // no enemy: the place it would grip, or red if there is none. Nightreign's picture is 124 pixels per meter
+    let spot = if hero == 1 && get(19) > 1 { allies::spotted().and_then(|at| Some((project(at)?, scale(at)? / 124.0))) } else { None };
+    p.visible("NF/Claw", spot.is_some());
+    if let Some((at, big)) = spot { p.frame("NF/Claw", get(19) - 1); let big = 100.0 * big.clamp(0.3, 1.5); with(p.screen, "NF/Claw", |v| arrange(v, &[at.0, at.1, 0.0, big, big], 0x1B)); }
     // ultimate art
     p.visible("NF/Ult", hero != 0); p.visible("NF/Skill", hero != 0 && hero != 7); p.visible("NF/Mix", hero == 7);
     p.visible("PlayerHUD/ItemPanel", hero != 6 || get(12) == 0);                            // lyre in hand: the spirits' names take the place of the items

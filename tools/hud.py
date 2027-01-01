@@ -37,6 +37,7 @@ LENS, LENS_IMAGE = 690, "MENU_FE_AnalyzeGauge_07"                    # the Analy
 SMALLER = {LENS_IMAGE: 0.7, "MENU_In_bg_05": 0.25}                   # images shown much smaller than they are, stored smaller: the lens, the shadow behind the key guide
 RESCUE, ALLIES = 439, 4                                              # the downed hero's gauge again, smaller, one per downed ally
 HOOK = 372                                                           # DestinyHitCursor, the three points around the enemy the claw shot aims at
+CLAW = ("s60801_a", "s60811_a")                                       # the claw shot without an enemy: where it would grip, and nothing within reach (pictures of effects 460050 and 460051)
 BOND, BONDS = "StatusIcon_20497", 8                                 # Communion's symbol, one per linked enemy
 GUIDE, GUIDES = 654, 3                                               # ActionGuide: one line of the key guide, on the right of the screen
 
@@ -164,6 +165,8 @@ def screen(er, nr, sizes):
     bond = g.icon([BOND], sizes)
     for k in range(BONDS): parts[150 + k] = place(150 + k, bond, matrix(0.3, 0.3, 0, 0), f"Bond_{k}")
     parts[160] = place(160, g.copy(HOOK, {}), matrix(1, 1, 0, 0), "Hook")
+    claw = [{1: place(1, g.image("MENU_" + n, sizes["MENU_" + n]), matrix(1, 1, -31, -128), image=True)} for n in CLAW]          # its dot is the place
+    parts[161] = place(161, g.sprite(claw), matrix(1, 1, 0, 0), "Claw")
     ally = g.copy(RESCUE, {})
     for k in range(ALLIES): parts[140 + k] = place(140 + k, ally, matrix(0.7, 0.7, 0, 0), f"Ally_{k}")
     root = g.sprite([parts]); start = rect(er, 8) + 4; out, done = bytearray(er[:start]), False
@@ -184,6 +187,9 @@ def atlas(nr, undo):
         for _, path, d in read_bnd(a.undcx(undo, (nr / f"menu/{name}.sblytbnd.dcx").read_bytes()))[1]:
             for m in re.finditer(r'<SubTexture name="(MENU_[^".]+)\.[^>]*>', d.decode("utf-8-sig")):
                 where.setdefault(m[1], ((name, path.rsplit("\\", 1)[-1].rsplit(".", 1)[0]), *(int(re.search(rf' {k}="(\d+)"', m[0])[1]) for k in ("x", "y", "width", "height"))))
+    for f in read_bnd(a.undcx(undo, (nr / "sfx/sfxbnd_commoneffects.ffxbnd.dcx").read_bytes()))[1]:
+        n = f[1].replace("/", "\\").rsplit("\\", 1)[-1].rsplit(".", 1)
+        if n[0] in CLAW and n[1] == "tpf": pages["effect", n[0]] = tpf_read(f[2])[1][0][-1]; where["MENU_" + n[0]] = (("effect", n[0]), 0, 54, 64, 150)
     return where, pages
 
 def pack(names, where, pages):
