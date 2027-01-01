@@ -137,8 +137,9 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
     match what {
         0 => near(100.0).filter(|c| vitality(*c).is_some_and(|h| *h > 1)).count() as i32,           // allies standing
         1 => { let n = player().map_or(0, |p| blows(p, &session(), 0)); if n > 0 { pad::pulse(n) } n }      // hits that revive me: the controller shakes
-        2 => near(45.0).filter(|c| crossing(*c, 3, 0.1, 3.0, |n, _| (600000..690000).contains(&n)).is_some()).count() as i32,       // an ally's ultimate art
+        2 => near(45.0).filter(|c| crossing(*c, 3, 0.1, 3.0, |n, _| (600000..690000).contains(&n) || n == 690000 || n == 695000).is_some()).count() as i32,       // an ally's ultimate art; not the one another Undertaker was offered (690010)
         3 => near(30.0).filter(|c| crossing(*c, 4, 1.4, 3.0, |n, _| (650000..660000).contains(&n)).is_some()).count() as i32,       // Immortal March
+        4 => grabs::dodged() as i32,                                                                    // a grab dodged (Confluence)
         5 => player().map_or(0, |p| moves(p)[0].0),                                                     // my move
         6 => player().map_or(0, |p| (moves(p)[0].3 * 1000.0) as i32),                                   // for how long (ms)
         7 => session().len() as i32,
@@ -203,6 +204,14 @@ pub unsafe fn girth(c: *mut u8) -> (f32, f32) { physics(c).map_or((1.5, 0.4), |b
 pub unsafe fn team(c: *mut u8) -> u8 { *c.add(0x6C) }
 pub unsafe fn foe(c: *mut u8) -> bool { !matches!(team(c), 0 | 1 | 2 | 26 | 47) && !FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 unsafe fn large(c: *mut u8) -> bool { let (tall, wide) = girth(c); tall > 2.65 || wide > 0.75 || team(c) == 7 }
+/// An enemy's body right next to the hero who jumps, as high as their feet at least: where it is from them (x, z). In Nightreign it is a wall like any other.
+pub unsafe fn body_near() -> Option<(f32, f32)> {
+    let me = player()?; let p = place(me)?;
+    crowd().into_iter().filter(|c| *c != me && foe(*c)).filter_map(|c| {
+        let q = place(c)?; let (tall, wide) = girth(c); let (x, z) = (q[0] - p[0], q[2] - p[2]); let gap = x.hypot(z) - wide;
+        (gap < 0.75 && x.hypot(z) > 0.05 && p[1] + 0.3 < q[1] + tall && p[1] + 1.6 > q[1]).then_some((gap, (x, z)))
+    }).min_by(|a, b| a.0.total_cmp(&b.0)).map(|n| n.1)
+}
 /// The enemy in front of `hero`, within reach of the chain: 21 m, like the scenery (skilldata.hook), and as high as one can aim.
 const CHAIN: f32 = 21.0;
 unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> { sought(hero, false) }
@@ -222,6 +231,22 @@ unsafe fn aim(c: *mut u8, most: f32) {
     let (Some(p), Some(q), Some(b)) = (player().and_then(|p| place(p)), place(c), body()) else { return }; let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]);
     let gap = x.atan2(z) - dx.atan2(dz); let most = most.to_radians(); let gap = gap.sin().atan2(gap.cos()).clamp(-most, most);
     let half = (-dx).atan2(-dz) / 2.0 + gap / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]);
+}
+/// The Undertaker's charge: 1 once she is within 1.5 m of the enemy it is meant for, where Nightreign stops it and throws her backwards. The locked enemy,
+/// whoever stands in between; otherwise the first one straight ahead. Chosen just before she leaves, 0.93 s into the move (0.63 s in the air).
+/// `t`: time into the move (ms).
+static STAKED: AtomicUsize = AtomicUsize::new(0);
+pub unsafe fn stake(t: i32, air: bool) -> i32 {
+    let Some(me) = player() else { return 0 }; let (Some(p), Some(b)) = (place(me), physics(me)) else { return 0 }; let leaves = if air { 630 } else { 930 };
+    if t < leaves {
+        let locked = crowd().into_iter().find(|c| *c.add(0xC9) != 0 && foe(*c) && place(*c).is_some_and(|q| apart(p, q) < 45.0));
+        STAKED.store(locked.or_else(|| hooked(me)).map_or(0, |c| c as usize), Relaxed); return 0
+    }
+    if t > leaves + 800 { return 0 } let c = STAKED.load(Relaxed) as *mut u8;
+    if c.is_null() || !crowd().contains(&c) { return 0 } let Some(q) = place(c) else { return 0 };
+    let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]); let wide = girth(c).1;
+    // beside or behind her already: one frame of the charge is up to 1.5 m
+    (x.hypot(z) - wide < 1.5 || x * dx + z * dz < 0.0 && x.hypot(z) - wide < 4.0) as i32
 }
 #[cfg(feature = "trial")]
 pub static WAY: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
@@ -243,8 +268,77 @@ unsafe fn touched(t: i32) -> Option<*mut u8> {
 /// `sure`: the script has seen the blow land.
 pub unsafe fn hook(t: i32, sure: bool) -> i32 {
     let near = |c: &*mut u8| player().and_then(|p| Some((place(p)?, place(*c)?))).is_some_and(|(p, q)| (q[0] - p[0]).hypot(q[2] - p[2]) - girth(*c).1 <= (t - 170) as f32 / 300.0 * CHAIN + 0.5);
-    let Some(c) = touched(t).or_else(|| player().and_then(|p| sought(p, sure)).filter(|c| sure || near(c))) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
+    let Some(c) = touched(t).or_else(|| player().and_then(|p| sought(p, sure)).filter(|c| sure || near(c))) else { PREY.store(0, Relaxed); return gripped(t) };
+    PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
 }
+
+/// Where the chain grips when it meets no enemy, as Nightreign's own code looks for it: a ray of 20 m from the chest, the way the hero faces, tilted
+/// towards what the camera looks at (40 degrees down, 50 up). If it meets nothing, 5 m downwards, every 2 m, from its end back to the hero: on open ground the claw
+/// bites far ahead. `wall`: met by the first ray. The second value is false if there is nothing to grip.
+#[derive(Clone, Copy)]
+struct Grip { at: [f32; 3], wall: bool }
+const REACH: f32 = 20.0;
+const VIEW: f32 = 60.0;
+const DOWN: f32 = 5.0;
+const STEP: f32 = 2.0;
+const CHEST: f32 = 1.2;
+/// How far along `way` the scenery is, from 0 to 1.
+unsafe fn first(from: [f32; 3], way: [f32; 3]) -> Option<f32> {
+    if !hit(from, way) { return None } let (mut a, mut b) = (0.0f32, 1.0f32);
+    for _ in 0..9 { let m = (a + b) / 2.0; if hit(from, way.map(|w| w * m)) { b = m } else { a = m } } Some(b)
+}
+unsafe fn grip(hero: *mut u8) -> Option<(Grip, bool)> {
+    if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 { return None }
+    let (p, b) = (place(hero)?, physics(hero)?); let (dx, dz) = facing(b); let from = [p[0], p[1] + CHEST, p[2]];
+    let tilt = hud::gaze().map_or(0.0, |(eye, look)| {                 // what stands between the camera and the hero does not count
+        let gap = (0..3).map(|k| (from[k] - eye[k]) * look[k]).sum::<f32>().max(0.0); let start = [0, 1, 2].map(|k| eye[k] + look[k] * gap); let far = look.map(|v| v * VIEW);
+        let part = first(start, far).unwrap_or(1.0); let to = [0, 1, 2].map(|k| start[k] + far[k] * part - from[k]); to[1].atan2(to[0].hypot(to[2]))
+    }).clamp(-40f32.to_radians(), 50f32.to_radians());
+    let way = [dx * tilt.cos(), tilt.sin(), dz * tilt.cos()]; let along = |m: f32| [0, 1, 2].map(|k| from[k] + way[k] * m);
+    if let Some(part) = first(from, way.map(|w| w * REACH)) { return Some((Grip { at: along(REACH * part), wall: true }, true)) }
+    let mut m = REACH;
+    while m > 0.0 { let q = along(m); if let Some(part) = first(q, [0.0, -DOWN, 0.0]) { return Some((Grip { at: [q[0], q[1] - DOWN * part, q[2]], wall: false }, true)) } m -= STEP }
+    Some((Grip { at: along(REACH), wall: false }, false))
+}
+/// The grip of the throw in progress: where, the drift of the coordinates back then, when it was chosen.
+static GRIP: Mutex<Option<(Grip, [f32; 3], Instant)>> = Mutex::new(None);
+/// 1 once the chain has reached the scenery. The place is chosen as it leaves the hand; an enemy within reach comes first.
+unsafe fn gripped(t: i32) -> i32 {
+    let (Some(me), Ok(mut g)) = (player(), GRIP.lock()) else { return 0 }; let now = drift();
+    if g.is_none_or(|g| g.2.elapsed().as_millis() > t.max(0) as u128) {
+        *g = grip(me).filter(|g| g.1).map(|(g, _)| (g, now, Instant::now()));
+    }
+    let (Some((g, base, _)), Some(p)) = (*g, place(me)) else { return 0 }; if hooked(me).is_some() { return 0 }
+    let at = moved(g.at, base, now); let far = (at[0] - p[0]).hypot(at[2] - p[2]).hypot(at[1] - p[1] - CHEST); (far <= (t - 170) as f32 / 300.0 * CHAIN + 0.5) as i32
+}
+/// The hero follows the chain to the place it grips: the move carries them straight ahead, this bends it up or down and stops it there.
+/// `t`: time into the move (ms), `dt`: 0 while paused. Returns 1 once arrived.
+pub unsafe fn pull(t: i32, dt: f32) -> i32 {
+    let Some((g, base, _)) = GRIP.lock().ok().and_then(|g| *g) else { return 0 }; let (Some(p), Some(b)) = (player().and_then(|p| place(p)), body()) else { return 0 };
+    if !(150..=1100).contains(&t) || dt <= 0.0 { return 0 }
+    let at = moved(g.at, base, drift()); let (x, z) = (at[0] - p[0], at[2] - p[2]); let flat = x.hypot(z); let near = if g.wall { 0.7 } else { 0.3 };
+    let left = flat - near; let (dx, dz) = facing(b); if left < 0.15 || x * dx + z * dz < 0.0 { return 1 }
+    // in front of a wall, the ground at its foot if the chain bit that low; otherwise as high as the chest was aimed
+    let (sx, sz) = (p[0] + x / flat * left, p[2] + z / flat * left);
+    let foot = if g.wall { first([sx, at[1] + 0.6, sz], [0.0, -0.6 - CHEST - 0.3, 0.0]).map_or(at[1] - CHEST, |k| at[1] + 0.6 - k * (0.9 + CHEST)) } else { at[1] };
+    let stop = [sx, foot, sz]; if !floor(stop, 25.0) { return 0 }                                           // over a chasm: the move alone, as the game allows it
+    let now = t as f32 / 1000.0; let own = rush(now) - rush(now - dt); let far = left / (17.0 - rush(now)).max(1.0);
+    let step = (own * far.clamp(1.0, 1.6)).min(left);
+    let to = [p[0] + x / flat * step - dx * own, p[1] + (stop[1] - p[1]) * step / left, p[2] + z / flat * step - dz * own];
+    let over = [0.0, 0.5, 1.0, 1.5].into_iter().find(|up| passes([p[0], p[1] + up, p[2]], [stop[0], stop[1] + up, stop[2]], 0.3));
+    if let Some(up) = over { (b.add(0x70) as *mut [f32; 3]).write_unaligned([to[0], to[1] + f32::min(up, 6.0 * dt), to[2]]); risk() } 0
+}
+
+/// While the claw shot is aimed: the enemy the chain would reach from here, 1 if there is one. The display surrounds it (hud.rs).
+static SIGHT: AtomicUsize = AtomicUsize::new(0);
+/// 2: no enemy, but something to grip; 3: nothing within reach. The place is then that of the other reticle.
+static LANDING: Mutex<Option<[f32; 3]>> = Mutex::new(None);
+pub unsafe fn aiming() -> i32 {
+    let Some(me) = player() else { return 0 }; let c = hooked(me); SIGHT.store(c.map_or(0, |c| c as usize), Relaxed); let g = if c.is_none() { grip(me) } else { None };
+    if let Ok(mut s) = LANDING.lock() { *s = g.map(|g| g.0.at) } if c.is_some() { 1 } else { g.map_or(0, |g| if g.1 { 2 } else { 3 }) }
+}
+pub fn spotted() -> Option<[f32; 3]> { LANDING.lock().ok().and_then(|s| *s) }
+pub unsafe fn sighted() -> Option<*mut u8> { let c = SIGHT.load(Relaxed) as *mut u8; (!c.is_null() && crowd().contains(&c) && foe(c)).then_some(c) }
 
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.
 unsafe fn passes(a: [f32; 3], b: [f32; 3], wide: f32) -> bool {
@@ -333,6 +427,73 @@ unsafe fn vault(dt: f32) {
     if free && !met { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); l.last = to; risk() }
 }
 
+/// Carried up by a spiritspring, the hero steers. Nightreign's engine pushes the body where the stick points (FallControlParam: row 201 going up, 202
+/// afterwards) and lets the momentum go on; Elden Ring's only moves it as the animation says, which here is straight up. Same rule as `vault`: only what the
+/// game does not cover by itself is added, and nothing against a wall. `push`: how far the stick is, `angle`: where it points, in degrees from the gaze.
+struct Glide { base: [f32; 3], last: [f32; 3], speed: [f32; 2], seen: Instant }
+static GLIDE: Mutex<Option<Glide>> = Mutex::new(None);
+const STREAM: [(f32, f32); 2] = [(20.0, 15.0), (10.0, 8.0)];     // acceleration (m/s2), highest speed (m/s)
+pub unsafe fn glide(push: f32, angle: f32) {
+    let (Ok(mut own), Some(me)) = (GLIDE.lock(), player()) else { return }; let (Some(at), Some(b)) = (place(me), physics(me)) else { return }; let now = drift();
+    let list: Vec<i32> = moves(me).iter().take(2).map(|m| m.0).collect(); let rising = matches!(list.first(), Some(202070..=202079));
+    if own.as_ref().is_none_or(|g| g.seen.elapsed().as_secs_f32() > 0.3) { *own = Some(Glide { base: now, last: at, speed: [0.0; 2], seen: Instant::now() }); return }
+    let Some(g) = own.as_mut() else { return }; let dt = g.seen.elapsed().as_secs_f32(); g.seen = Instant::now();
+    let was = moved(g.last, g.base, now); g.base = now; g.last = at; if dt <= 0.0 || rising && moves(me).first().is_some_and(|m| m.3 < 0.63) { return }          // feet still on the ground
+    let (gain, top) = STREAM[!rising as usize]; let (fx, fz) = facing(b); let (s, c) = angle.to_radians().sin_cos();
+    if push > 0.1 { let step = gain * push.min(1.0) * dt; g.speed[0] += (fx * c + fz * s) * step; g.speed[1] += (fz * c - fx * s) * step }
+    let v = g.speed[0].hypot(g.speed[1]); if v < 0.05 { return } if v > top { let k = (v - 2.0 * gain * dt).max(top) / v; g.speed = g.speed.map(|x| x * k) }
+    let v = g.speed[0].hypot(g.speed[1]); let (dx, dz) = (g.speed[0] / v, g.speed[1] / v);
+    let step = v * dt - ((at[0] - was[0]) * dx + (at[2] - was[2]) * dz).max(0.0); if step < 0.002 { return }
+    let to = [at[0] + dx * step, at[1], at[2] + dz * step];
+    if passes(at, to, 0.35) && !hit([at[0], at[1] + 0.15, at[2]], [dx * (step + 0.35), 0.0, dz * (step + 0.35)]) { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); g.last = to; risk() }
+    else { g.speed = [0.0; 2] }
+}
+
+/// In mid-air, after a jump or off an edge. Nightreign's engine pulls the body down harder, 16.5 m/s2 on top of the ordinary 9.8, and lets the stick push it,
+/// by 10 m/s2, up to 2 m/s in its direction (FallControlParam, row 100). Elden Ring's leaves it to the animation, then to gravity alone: a slower fall, and no
+/// control. Only what the game does not cover by itself is added: the way it moves the body is measured from one frame to the next (`own`, `sink`).
+/// The take-off itself is the same in both games, and already falls that fast.
+struct Air { base: [f32; 3], last: [f32; 3], own: [f32; 2], sink: f32, push: [f32; 2], fall: f32, new: bool, seen: Instant }
+static AIR: Mutex<Option<Air>> = Mutex::new(None);
+const PULL: f32 = 9.8 + 16.5;
+const FASTEST: f32 = 40.0;
+const STICK: (f32, f32) = (10.0, 2.0);
+pub unsafe fn air(push: f32, angle: f32) {
+    let (Ok(mut own), Some(me)) = (AIR.lock(), player()) else { return }; let (Some(at), Some(b)) = (place(me), physics(me)) else { return }; let now = drift();
+    let Some(&(n, _, _, t)) = moves(me).first() else { return }; let falls = matches!(n, 4000 | 4050 | 202040);
+    let aloft = falls || matches!(n, 202000..=202039) && t > 0.2 || matches!(n, 202410..=202439) && t > 0.07;
+    // the leap out of the claw shot has its own rule (vault)
+    if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 || !aloft || LEAP.lock().is_ok_and(|l| l.as_ref().is_some_and(|l| l.since.is_some())) { *own = None; return }
+    if own.as_ref().is_none_or(|a| a.seen.elapsed().as_secs_f32() > 0.15) {
+        *own = Some(Air { base: now, last: at, own: [0.0; 2], sink: 0.0, push: [0.0; 2], fall: 0.0, new: true, seen: Instant::now() }); return
+    }
+    let Some(a) = own.as_mut() else { return }; let dt = a.seen.elapsed().as_secs_f32(); if dt < 0.002 { return } a.seen = Instant::now();
+    let was = moved(a.last, a.base, now); a.base = now; a.last = at; let part = if a.new { 1.0 } else { 0.4 }; a.new = false;
+    a.own[0] += ((at[0] - was[0]) / dt - a.own[0]) * part; a.own[1] += ((at[2] - was[2]) / dt - a.own[1]) * part; a.sink += ((was[1] - at[1]) / dt - a.sink) * part;
+    a.push = steer(a.own, a.push, push, angle, facing(b), dt); let [dx, dz] = a.push;
+    a.fall = if !falls || a.sink < 0.3 { 0.0 } else if a.fall == 0.0 { a.sink } else { (a.fall + PULL * dt).min(FASTEST) };
+    let mut down = if a.fall > 0.0 { (a.fall - a.sink).max(0.0) * dt } else { 0.0 }; let (sx, sz) = (dx * dt, dz * dt); let step = sx.hypot(sz); let mut to = at;
+    if step > 0.001 {
+        let (ux, uz) = (sx / step, sz / step); let next = [at[0] + sx, at[1], at[2] + sz];
+        if passes(at, next, 0.35) && !hit([at[0], at[1] + 0.15, at[2]], [ux * (step + 0.35), 0.0, uz * (step + 0.35)]) { to = next } else { a.push = [0.0; 2] }
+    }
+    // the last stretch belongs to the game: it is the one that lands
+    if down > 0.0 && [(0.0, 0.0), (0.25, 0.0), (-0.25, 0.0), (0.0, 0.25), (0.0, -0.25)].iter().any(|(x, z)| hit([to[0] + x, to[1] + 0.5, to[2] + z], [0.0, -0.7 - down, 0.0])) { down = 0.0 }
+    to[1] -= down; if to != at { (b.add(0x70) as *mut [f32; 3]).write_unaligned(to); a.last = to }
+}
+/// Speed the stick adds to the body's `own`, given what it had already added.
+fn steer(own: [f32; 2], had: [f32; 2], push: f32, angle: f32, (fx, fz): (f32, f32), dt: f32) -> [f32; 2] {
+    let mut p = had;
+    if push > 0.1 {
+        let (s, c) = angle.to_radians().sin_cos(); let way = [fx * c + fz * s, fz * c - fx * s];
+        let along = (own[0] + p[0]) * way[0] + (own[1] + p[1]) * way[1]; let gain = (STICK.0 * push.min(1.0) * dt).min((STICK.1 - along).max(0.0));
+        p = [p[0] + way[0] * gain, p[1] + way[1] * gain];
+    }
+    // the body's own speed changes under it: together, never more than the stick can give
+    let long = p[0].hypot(p[1]); if long < 0.001 { return [0.0; 2] }
+    let most = (STICK.1 - (own[0] * p[0] + own[1] * p[1]) / long).max(0.0); if long > most { p.map(|x| x * most / long) } else { p }
+}
+
 // ---- the Revenant's family ------------------------------------------------------------------------------------------
 unsafe fn kin(c: *mut u8) -> bool { FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 /// Puts spirit `s` next to `goal`, facing it, on the side `from` comes from.
@@ -373,7 +534,7 @@ pub unsafe fn duty(down: bool, blow: bool) -> i32 {
 /// Restage: half of what nearby enemies took over the last three seconds, whatever the source, is dealt to them again,
 /// hit after hit (powers::echo).
 const AGAIN: (f32, f32, f32) = (3.0, 0.5, 15.0);          // seconds, share, distance to the Duchess (m)
-struct Past { mine: bool, life: i32, poise: f32, build: [i32; 7], hurts: Vec<powers::Hurt> }
+struct Past { mine: Option<Instant>, life: i32, poise: f32, build: [i32; 7], hurts: Vec<powers::Hurt> }
 static LOSSES: Mutex<Option<HashMap<usize, Past>>> = Mutex::new(None);
 /// The number the game gives to a character.
 pub unsafe fn mark(c: *mut u8) -> u64 { (c.add(8) as *const u64).read_unaligned() }
@@ -393,28 +554,40 @@ pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
     if !mine && ghost() != Some(from) { return }
     if let Ok(mut s) = STRUCK.lock() { if s.len() < 64 { s.push((*(part.add(8) as *const usize), lost)) } }
 }
+/// Enemies that just died: (character, its number, when). The Recluse still absorbs the affinity left on them while they fall.
+static FALLING: Mutex<Vec<(usize, u64, Instant)>> = Mutex::new(vec![]);
+const FALL: f32 = 4.0;             // seconds: the time to fall, and to react. Our own choice: Nightreign's files give no duration for an enemy that died
+pub unsafe fn falling(c: *mut u8) -> bool { let own = mark(c); FALLING.lock().is_ok_and(|f| f.iter().any(|(who, n, t)| *who == c as usize && *n == own && t.elapsed().as_secs_f32() < FALL)) }
 unsafe fn remember() {
     let Ok(mut all) = LOSSES.lock() else { return }; let mut before = all.take().unwrap_or_default(); let mut now = HashMap::new();
     let struck = STRUCK.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default();
     for c in crowd() {
         let Some(h) = vitality(c) else { continue }; let known = before.remove(&(c as usize));
         if !foe(c) && !(*h <= 0 && known.is_some()) { continue } let (poise, build) = powers::state(c);
-        let mut past = known.unwrap_or(Past { mine: false, life: *h, poise, build, hurts: vec![] }); let was = past.life;
+        let mut past = known.unwrap_or(Past { mine: None, life: *h, poise, build, hurts: vec![] }); let was = past.life;
         past.hurts.retain(|l| l.at.elapsed().as_secs_f32() < AGAIN.0);
         let hurt = powers::Hurt { at: Instant::now(), life: (was - *h).max(0), poise: (past.poise - poise).max(0.0), build: std::array::from_fn(|k| (past.build[k] - build[k]).max(0)) };
         if hurt.life > 0 || hurt.poise > 0.0 || hurt.build.iter().any(|b| *b > 0) { past.hurts.push(hurt); phantom::hurt(c) }
         let mine: i32 = struck.iter().filter(|(who, _)| *who == c as usize).map(|(_, lost)| *lost).sum();
         if mine > 0 && was > 0 { if let Some(me) = player() { powers::struck(me, c) } }
-        let mine = mine > 0 || past.mine; if *h <= 0 { if was > 0 { bosses::fell(c); risen::slain(c, mine); } continue }
+        let mine = if mine > 0 { Some(Instant::now()) } else { past.mine }; if *h <= 0 { if was > 0 { if let Ok(mut f) = FALLING.lock() { f.retain(|x| x.2.elapsed().as_secs_f32() < FALL); f.push((c as usize, mark(c), Instant::now())) } bosses::fell(c); risen::slain(c, mine.is_some()); reward(c, mine); } continue }
         now.insert(c as usize, Past { mine, life: *h, poise, build, hurts: past.hurts });
     }
     *all = Some(now)
 }
 /// What the hero's blows add to the ultimate gauge, in hundredths of a percent, as in Nightreign: its gauge holds 1000 points (HeroParam, position 112) and a
-/// blow brings weapon x attack x 0.9 of them, whatever the damage and the enemy (see weight). A kill brings nothing by itself. Reset at each request.
+/// blow brings weapon x attack x 0.9 of them, whatever the damage and the enemy (see weight). Reset at each request.
 static DEALT: AtomicI32 = AtomicI32::new(0);
 pub fn earn(points: i32) { DEALT.fetch_add(points * 100, Relaxed); }
 pub fn earned() -> i32 { DEALT.swap(0, Relaxed) }
+/// An enemy just died. In Nightreign, every Nightfarer's outfit carries effect 602990: 15 points for an enemy they kill (602991), 5 for one an ally kills
+/// (602992). The last blow decides; without one (poison, a fall), whoever wounded it, unless an ally stands near.
+unsafe fn reward(c: *mut u8, mine: Option<Instant>) {
+    let Some(at) = place(c) else { return };
+    let ally = session().into_iter().any(|a| vitality(a).is_some_and(|h| *h > 1) && place(a).is_some_and(|p| apart(p, at) < 100.0));
+    let points = if mine.is_some_and(|t| !ally || t.elapsed().as_secs_f32() < 0.3) { 15 } else if ally { 5 } else { return };
+    DEALT.fetch_add(points * 10, Relaxed);
+}
 /// Is the hero fighting? The gauge only fills by itself in combat. Nightreign asks its enemies; here, a blow given or taken in the last ten seconds, or a boss.
 static FOUGHT: Mutex<Option<Instant>> = Mutex::new(None);
 unsafe fn battle() -> bool { bosses::fight() == 1 || FOUGHT.lock().is_ok_and(|f| f.is_some_and(|t| t.elapsed().as_secs_f32() < 10.0)) }

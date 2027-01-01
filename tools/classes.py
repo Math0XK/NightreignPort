@@ -68,7 +68,7 @@ MOVES = {3750000: (270, 350), 18750000: (271, 1850), 1750000: (273, 150), 237500
 BOW = 41750000
 CRITICAL = range(500, 600)     # critical hits: backstab, riposte, enemy whose stance is broken
 COPY = [(16, 4), (36, 16), (412, 4), (188, 4)]        # weight, scaling, model and icon
-GUARD = [(52, 16), (392, 4), (216, 2)]                # damage reductions and stability
+GUARD = [(52, 16), (392, 4), (216, 2)]                # damage reductions and stability: shields, and the Executor's Blade, made for parrying
 ORIGIN = [*range(96, 160, 4), *range(592, 632, 4)]   # original weapon of each reinforcement level
 
 CUTS = [*range(12, 16, 2), *range(196, 204, 2), 304]     # resistances (u16)
@@ -90,7 +90,8 @@ def beast(prot, hero):
         row = prot.rows[BEAST + 100 * k] = bytearray(prot.rows[naked or ARMOR + 10000 * (hero - 1)])
         if naked is None: struct.pack_into("<H", row, 164, BEAST_MODEL)
 
-TIPS = {6303: 335, 7303: 336}       # tip of the Revenant's claws: body points added by skills.py (CLAW_TIPS)
+TIPS = {6303: 13303, 7303: 13313}   # tips of the Revenant's spectral claws, right hand and left hand: points of the weapon's last piece (convert.PAIRED)
+OFF_HAND = range(2150400, 2150440)  # her claws' hits when they are the left weapon: the same points, but on that weapon
 
 def criticals(er, nr, effects):
     """Critical hits with bows. Elden Ring forbids them: its table only has empty rows, replaced by Nightreign's."""
@@ -109,7 +110,7 @@ def attack(n, model, er, nr, effects):
     new[438:446] = model[438:446]; new[454:456] = model[454:456]
     for o in range(24, 44, 4):
         if struct.unpack_from("<i", new, o)[0] not in effects: struct.pack_into("<i", new, o, -1)
-    for o in range(44, 60, 2): v, = struct.unpack_from("<h", new, o); struct.pack_into("<h", new, o, TIPS.get(v, v)); assert v < 1000 or v in TIPS or v >= 10000, (n, v)
+    for o in range(44, 60, 2): v, = struct.unpack_from("<h", new, o); struct.pack_into("<h", new, o, TIPS.get(v, v) + 10000 * (v in TIPS and n in OFF_HAND)); assert v < 1000 or v in TIPS or v >= 10000, (n, v)
 
 def moves(table, er, nr, effects):
     """Copies a hero's hit table. `er` and `nr`: BehaviorParam_PC and AtkParam_Pc. Hits missing from the table
@@ -127,14 +128,14 @@ def moves(table, er, nr, effects):
 
 # skill objects attached to the weapon: {weapon: (free row of WepAbsorpPosParam, {piece: body point})}, see convert.GRAFTS
 HELD = {3750000: (3, {1: 450, 2: 451}), 41750000: (4, {1: 21, 2: 21, 3: 470}), 1750000: (5, {2: 21, 3: 20}), 23750000: (6, {1: 20}),
-        33750000: (7, {1: 453}), 9750000: (8, {2: 2454}), 5750000: (9, {2: 454}), 11750000: (10, {1: 20}), 21750000: (11, {2: 454})}
+        33750000: (7, {1: 453}), 9750000: (8, {2: 2454}), 5750000: (9, {2: 454}), 11750000: (10, {1: 20}), 21750000: (11, {2: 454, 3: 20})}
 
 def weapon(new, old, er, nr):
     """`er` and `nr`: tables EquipParamWeapon, SwordArtsParam, WepAbsorpPosParam, AttackElementCorrectParam of each game."""
     assert not any(new <= k < new + 10000 for k in er[0].rows), f"weapon {new}: ID already in use"
     known = {struct.unpack_from("<iH", bytes(r[4:8] + r[238:240])) for r in er[0].rows.values()}   # (hits, special hits)
     row, src = er[0].add(new, old), nr[0].rows[new]
-    for o, size in COPY + GUARD * (new in SHIELDS): row[o:o + size] = src[o:o + size]
+    for o, size in COPY + GUARD * (new in SHIELDS or new == 9750000): row[o:o + size] = src[o:o + size]
     row[242:246], row[405] = bytes(4), 0                               # no requirements
     for o in ORIGIN: struct.pack_into("<i", row, o, new)
     row[265] |= 0x80; row[577] = 0                                     # fixed skill, as in Nightreign

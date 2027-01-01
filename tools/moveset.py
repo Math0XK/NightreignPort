@@ -50,6 +50,16 @@ class Tae:
         if kind == 0: return 0, struct.unpack_from("<i", self.d, p + 12)[0] if self.d[p + 9] else None
         return kind, struct.unpack_from("<i", self.d, p + 8)[0]
 
+    def shorten(self, hero):
+        """An animation that borrows the file of another one, itself without a file, borrows it straight from the owner: Elden Ring only follows one step."""
+        for anim in self.anims:
+            kind, other = self.source(anim)
+            if kind or not other or other // 1000000 != hero or other % 1000000 not in self.anims: continue
+            kind, owner = self.source(other % 1000000)
+            if kind == 0 and owner:
+                head, = struct.unpack_from("<q", self.d, self.anims[anim] + 24); p, = struct.unpack_from("<q", self.d, head + 8)
+                struct.pack_into("<i", self.d, p + 12, owner)
+
     def remove(self, anim, gone):
         """Removes events (header positions) by compacting the list and the groups in place."""
         d, o, events = self.d, self.anims[anim], self.events(anim)
@@ -135,6 +145,7 @@ SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 10
 GLOW = 8883011, 8883012, 8883013          # shine of a fully drawn bow; brought by skilldata.Port.arrows
 FEINT = 708200                             # the Scholar's thrusts may be cut short by a step back (nightfarer.lua); brought by skilldata.Port.markers
 DRAWN, BLADE = 609, 8200    # state of the Executor whose cursed sword is out of its sheath; its strikes: number of the katana's + 8200
+NIGHT = 627          # state Nightreign gives during the fights that end a night
 SAFE = 2400          # state (stateInfo) the script gives the hero if the ultimate_invincibility option is on; free in both games
 
 STEPS = {100001000: 1001, 100002000: 2001, 100003000: 3001, 100003100: 3101}        # walk, run, landing and dodge
@@ -167,6 +178,13 @@ def convert_tae(raw, version, kinds, effects, port=None):
                 # the Executor's strikes with his cursed sword drawn: their own numbers, that of the blade (skilldata.Port.blade), not of the katana left at the hip
                 if kind == 1 and struct.unpack_from("<h", t.d, p + 14)[0] == DRAWN: struct.pack_into("<i", t.d, p + 8, BLADE + struct.unpack_from("<i", t.d, p + 8)[0])
             if kind not in kinds: continue
+            # recovery of stamina while sprinting: a quarter, or none "at night" (627), a condition Elden Ring does not read here. None where the script gives
+            # the quarter (moves with effect 100002), a quarter elsewhere
+            if kind == 225 and struct.unpack_from("<H", t.d, p + 2)[0] == NIGHT:
+                if any(k in (66, 67) and struct.unpack_from("<i", t.d, q)[0] == 100002 for _, k, q in t.events(anim)):
+                    struct.pack_into("<i", t.d, p, 0)
+                    gone |= {o for o, k, q in t.events(anim) if k == 225 and q != p and struct.unpack_from("<i", t.d, q)[0] == 25}
+                else: gone.add(at)
             # footsteps: same moments, other numbers (measured on the moves both games share)
             if kind == 129 and struct.unpack_from("<i", t.d, p)[0] == 15 and struct.unpack_from("<i", t.d, p + 4)[0] in STEPS:
                 struct.pack_into("<2i", t.d, p, 8, STEPS[struct.unpack_from("<i", t.d, p + 4)[0]])
@@ -216,6 +234,16 @@ def behaviour(er, nr, taes, lost):
         if not new: continue
         if name not in ours or ours[name][1:3] != (anim, hand) or not ours[name][3]: missing.add((name, anim)); continue
         added[name] = {k: clips[k][1] for k in new}
+    # Elden Ring's selectors that Nightreign renamed, or reads with the other hand: the bow's aimed shots, some jump attacks. As soon as the events
+    # of an animation exist for a weapon, the game looks for it there, and plays nothing if it is missing: no arrow, arms spread
+    modes = {k: v[1] for _, _, _, clips in theirs.values() for k, v in clips.items()}
+    for name, (_, anim, _, clips) in ours.items():
+        if not clips: continue
+        for h in HEROES:
+            k = f"a{h}_{anim:06}"
+            if k in modes and anim in taes[h].anims and (h, anim) not in lost and k not in clips and ("AttackArrow" not in name or h == 272):
+                added.setdefault(name, {}).setdefault(k, modes[k])
+    missing = {(n, anim) for n, anim in missing if n not in added}
     declare(er, ours, added)
     return added, missing
 
@@ -272,7 +300,7 @@ def main():
     for h in HEROES:
         fid, _, d = theirs[f"a{h}.tae"]
         assert f"a{h}.tae" not in known and all(f[0] != fid for f in files), f"category {h} already taken"
-        taes[h], n = convert_tae(d, version, kinds, effects); dropped += n
+        taes[h], n = convert_tae(d, version, kinds, effects); dropped += n; taes[h].shorten(h)
         files.append([fid, f"{folder}\\a{h}.tae", bytes(taes[h].d)])
     # standing, moving and guarding, with any weapon (the attacks of Elden Ring's weapons stay as they are)
     stood = 0

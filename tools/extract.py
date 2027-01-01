@@ -1,9 +1,11 @@
 """Extracts files from the .bhd/.bdt archives of Elden Ring or Nightreign.
 Read-only on the game folder: everything is written to the output folder.
 
-  python extract.py nr "<Game folder>" <output> <path regex> [--list]
+  python extract.py nr "<Game folder>" <output> <path regex> [--list] [--fresh]
+
+--fresh reads the drive itself, not the copy Windows keeps in memory: for a file that came out damaged the first time.
 """
-import argparse, os, re, struct, sys
+import argparse, ctypes, mmap, os, re, struct, sys
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
@@ -24,12 +26,31 @@ def keys(gamedir):
     exe = next(p for p in (Path(gamedir) / "eldenring.exe", Path(gamedir) / "nightreign.exe") if p.exists()).read_bytes()
     return [m.group() for m in re.finditer(rb"-----BEGIN RSA PUBLIC KEY-----.{200,700}?-----END RSA PUBLIC KEY-----", exe, re.S)]
 
-def archive(gamedir, name, pems=None):
+class Fresh:
+    """File read straight from the drive (FILE_FLAG_NO_BUFFERING), by whole pages into aligned memory, as Windows requires."""
+    PAGE = 4096
+    def __init__(self, path):
+        k = self.k = ctypes.WinDLL("kernel32", use_last_error=True); k.CreateFileW.restype = ctypes.c_void_p
+        self.h = ctypes.c_void_p(k.CreateFileW(str(path), 0x80000000, 7, None, 3, 0x20000000, None)); self.at = 0
+        if self.h.value in (None, ctypes.c_void_p(-1).value): raise ctypes.WinError(ctypes.get_last_error())
+    def seek(self, at): self.at = at
+    def read(self, size):
+        first = self.at // self.PAGE * self.PAGE; whole = -(-(self.at + size - first) // self.PAGE) * self.PAGE; got = ctypes.c_uint32()
+        with mmap.mmap(-1, whole) as m:
+            page = (ctypes.c_char * whole).from_buffer(m)
+            try:
+                if not self.k.SetFilePointerEx(self.h, ctypes.c_int64(first), None, 0) or not self.k.ReadFile(self.h, page, whole, ctypes.byref(got), None): raise ctypes.WinError(ctypes.get_last_error())
+            finally: del page
+            return m[self.at - first:min(self.at - first + size, got.value)]
+    def __enter__(self): return self
+    def __exit__(self, *_): self.k.CloseHandle(self.h)
+
+def archive(gamedir, name, pems=None, fresh=False):
     """(decrypted header, {path hash: entry}, open file) of archive `name` ("data0", "sd/sd"...)."""
     raw = (Path(gamedir) / f"{name}.bhd").read_bytes()
     pem = next(k for k in pems or keys(gamedir) if decrypt_header(raw[:512], k)[:4] == b"BHD5")
     bhd = decrypt_header(raw, pem)
-    return bhd, read_entries(bhd), open(Path(gamedir) / f"{name}.bdt", "rb")
+    return bhd, read_entries(bhd), (Fresh if fresh else lambda p: open(p, "rb"))(Path(gamedir) / f"{name}.bdt")
 
 def listing(game, name, short=False):
     """Known paths of an archive; `short`: only those distributed with the mod."""
@@ -76,7 +97,7 @@ def main():
     p.add_argument("gamedir", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("pattern")
-    p.add_argument("--list", action="store_true"); p.add_argument("--short", action="store_true")
+    p.add_argument("--list", action="store_true"); p.add_argument("--short", action="store_true"); p.add_argument("--fresh", action="store_true")
     a = p.parse_args()
     out = a.out.resolve()
     if out.is_relative_to(a.gamedir.resolve()):
@@ -87,7 +108,7 @@ def main():
         wanted = sorted({l.strip() for l in listing(a.game, name, a.short) if l.startswith("/") and rx.search(l)})
         if not wanted:
             continue
-        bhd, entries, file = archive(a.gamedir, name, pems)
+        bhd, entries, file = archive(a.gamedir, name, pems, a.fresh)
         with file as bdt:
             for w in wanted:
                 e = entries.get(path_hash(w))

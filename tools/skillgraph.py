@@ -4,18 +4,19 @@ Both graphs have the same structure: states are copied as they are, with their s
 settings. Only the numbers change (events, variables, animations), specific to each file.
 Nightreign's animations a900-a909 take categories 290-299, free in Elden Ring (a900 is used for dialogues there).
 """
-import struct
+import re, struct
 from tagfile import Tagfile
 
 SHIFT = {900 + k: 290 + k for k in range(10)}
 DAGGER = 857                   # The Duchess's Magical Dagger (856 in Nightreign, taken in Elden Ring)
 # common animations (a000) specific to Nightreign: the Duchess's backstep, claw shot jump, dodges,
-# cursed sword parries, the Guardian's heavy guard -> category 289
+# cursed sword guard and parries, the Guardian's heavy guard -> category 289
 HEAVY = {160, 19160, 19450, 19460, 19470, 19560, 19570, 20440, 20441, 20442, 20443, 23080}
-COMMON = {27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(27150, 27314), *range(19480, 19497), *HEAVY}
-# movement specific to Nightreign, absent from Elden Ring: they keep their number (sprint, wall jump, climbing, downed hero)
+SWORD = {170, 19070, 19170, 23070}
+COMMON = {*SWORD, 27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(27150, 27314), *range(19480, 19497), *HEAVY}
+# movement specific to Nightreign, absent from Elden Ring: they keep their number (sprint, wall jump, climbing, downed hero, spiritsprings)
 NATIVE = {20300, 20301, 20302, 20310, 20320, 20330, 22300, 26260, 202155, 202165, 202175, 202156, 202166, 202176, 202185, *range(202400, 202404), 202410, 202411, 202420,
-          202450, 202460, 202470, 202471, 202480, 202481, 202490, 17302, 17022, 17032, 17342, 17013, 17023, 17033, 17043, *range(17350, 17354), 17360, 17370, 17430, 17440,
+          *range(202070, 202081), 202450, 202460, 202470, 202471, 202480, 202481, 202490, 17302, 17022, 17032, 17342, 17013, 17023, 17033, 17043, *range(17350, 17354), 17360, 17370, 17430, 17440,
           17460, 17470, 17600, 17650, 17651, 18300, 20500, 70020, 70021,
           5, *(n + k for n in range(99200, 99300, 10) for k in (0, 5, 6)), 99350, 99355, 99356}        # standing posture of each hero, laid over the ordinary one: body, left leg, right leg
 # the Recluse's cocktails: casts a525-a538 -> 382-395, in the order of COCKTAILS (skilldata.py)
@@ -37,7 +38,8 @@ STATES = {
     "AttackRight_SM": ["AttackRightBackStepCancel"], "AttackBoth_SM": ["AttackBothBackStepCancel"], "AttackLeft_SM": ["AttackLeftBackStepCancel"],
     "BackStep StateMachine": ["LadyBackStep", "LadyBackStep2"],
     "NewJump StateMachine": ["Jump_FookShot", "WallJumpReady", "WallJumpStart", "WallJumpCancelEarly", "WallJumpCancelLate", "Climb_High_Start", "Climb_High_End",
-                             "Climb_Middle_Start", "Climb_Middle_End", "Climb_Low_Start", "Jump_Land_To_Sprint"],
+                             "Climb_Middle_Start", "Climb_Middle_End", "Climb_Low_Start", "Jump_Land_To_Sprint",
+                             "SuperJump", "SuperJumpLoop"],
 }
 # layers added over the whole body ("weight" field tied to the variable)
 BLENDS = ("AddFookShotBlend", "AddDemonSwordModeBlend", "AddDejavuBlend", "AddTranceBlend")
@@ -72,6 +74,17 @@ class Graph:
         rows, o, size = self.ptr(b, "bindings"), self.offsets(BIND), self.t.size(self.t.items[self.ptr(b, "bindings")][0] & 0xFFFFFF)
         return [(self.t.text(self.t.pointer(self.t.at(rows, k * size + o["memberPath"]))),
                  self.vars[struct.unpack_from("<i", self.t.data, self.t.at(rows, k * size + o["variableIndex"]))[0]]) for k in range(self.t.items[rows][2])]
+
+TOWARDS = 202430        # kick off a wall with the stick held towards it: move 202420, whose path steers back to the wall (see leap in skills.py)
+def towards(nr):
+    """Nightreign plays 202420 whether the stick is released or held towards the wall, as its engine steers the body: here, two moves."""
+    t = nr.t; name = lambda c: t.text(nr.ptr(c, "animationName")); o, c = nr.offsets(CMSG), nr.offsets(CLIP)
+    held = [i for i in t.objects(CMSG) if re.match(r"WallJumpStart_(F_F|B_B|L_L|R_R)_CMSG", nr.name(i))]; assert len(held) == 4 and all(nr.int(i, "animId") == 202420 for i in held)
+    clip = t.pointers(nr.ptr(next(i for i in held if "F_F" in nr.name(i)), "generators"))[0]
+    assert name(clip) == "a000_202420" and sum(clip in t.pointers(nr.ptr(i, "generators")) for i in t.objects(CMSG)) == 1
+    struct.pack_into("<Q", t.data, t.at(clip, c["animationName"]), t.string(f"a000_{TOWARDS}", nr.ptr(clip, "animationName")))
+    for i in held:
+        struct.pack_into("<i", t.data, t.at(i, o["animId"]), TOWARDS); struct.pack_into("<Q", t.data, t.at(nr.ptr(i, "generators")), clip)
 
 class Fix:
     """Adapts each copied object to Elden Ring's numbers."""
@@ -177,23 +190,28 @@ def parries(t, er, nr, fix):
 BEHIND = (30900, 30901, 30902, 30903, 30904)       # attack from behind the shield: Nightreign gives it to halberds too (a038)
 
 def heavy(t, er, nr, fix):
-    """The Guardian's heavy guard (Steel Guard): index 5 of the guard selectors, 4 of the attack behind the shield, 6 of the stance walks."""
+    """The Guardian's heavy guard (Steel Guard): index 5 of the guard selectors, 4 of the attack behind the shield, 6 of the stance walks.
+    The guard of the Executor's cursed sword: index 6 of the guard selectors, 7 of the stance walks."""
     kind = "hkbManualSelectorGenerator"; o = er.offsets(kind)["generators"]
     theirs = {}
     for i in nr.t.objects(kind): theirs.setdefault(nr.name(i), i)
     kids = lambda name: nr.t.pointers(nr.ptr(theirs[name], "generators"))
-    high = lambda i: "High" in nr.name(i)
+    high = lambda i: "High" in nr.name(i); sword = lambda i: "DemonSword" in nr.name(i)
+    def blade(name):          # Nightreign has none for running, which the stance forbids: the walk's
+        for n in (name, name.replace("Run", "Walk").replace("Dash", "Walk")):
+            if n in theirs and len(kids(n)) > 4 and sword(kids(n)[4]): return kids(n)[4]
     first, er.vars = er.vars, er.vars + fix.new_vars          # the steps before this one have added some
-    own = [(i, er.name(i), {v for _, v in er.bindings(i)}) for i in t.objects(kind)]; done = []; er.vars = first
+    own = [(i, er.name(i), {v for _, v in er.bindings(i)}) for i in t.objects(kind)]; done, swords = [], 0; er.vars = first
     for i, name, tied in own:
         field = t.at(i, o); mine = t.pointers(t.pointer(field)); new = None
         if "IndexGuardStyle" in tied and len(mine) < 6:       # elsewhere, the ordinary pose stands in: an index beyond the end would crash
             more = kids(name)[5] if name in theirs and len(kids(name)) > 5 else 0
-            new = mine[:1] * (5 - len(mine)) + [t.graft(nr.t, [more], fix)[0] if more else mine[0]]; done += [name] if more else []
+            drawn = blade(name)
+            new = mine[:1] * (5 - len(mine)) + [t.graft(nr.t, [i], fix)[0] if i else mine[0] for i in (more, drawn)]; done += [name] if more else []; swords += bool(drawn)
         elif "IndexGuard" in tied and name == "GuardBreak_Selector":
             assert len(mine) == 4 and high(kids(name)[3]); new = t.graft(nr.t, [kids(name)[4], kids(name)[3]], fix); done.append(name)
         elif "StanceMoveType" in tied and name == "StanceMove_Selector":
-            assert len(mine) == 6 and high(kids(name)[8]); new = t.graft(nr.t, [kids(name)[8]], fix); done.append(name)
+            assert len(mine) == 6 and high(kids(name)[8]) and sword(kids(name)[9]); new = t.graft(nr.t, kids(name)[8:10], fix); done.append(name)
         elif "IndexAttackWhileGuard" in tied and name in theirs:
             assert len(mine) == 4 and high(kids(name)[3]); new = t.graft(nr.t, [kids(name)[3]], fix); done.append(name)
         if new: t.extend(field, new)
@@ -203,6 +221,7 @@ def heavy(t, er, nr, fix):
         for state in (name + "_JustGuard", name):
             field = t.at(er.ptr(ours[state], "generator"), o); assert len(t.pointers(t.pointer(field))) == 5      # after parries()
             t.extend(field, t.graft(nr.t, [source], fix))
+    assert swords == 17, swords
     text = lambda g, c: g.t.text(g.ptr(c, "animationName")); og = er.offsets(CMSG)["generators"]
     clips = {nr.int(i, "animId"): c for i in nr.t.objects(CMSG) if nr.name(i).startswith("AttackRightWhileGuard")
              for c in nr.t.pointers(nr.ptr(i, "generators")) if c and text(nr, c).startswith("a038")}
@@ -249,8 +268,8 @@ def casts(t, er, fix):
 
 def graft(er_tag, nr_tag, known):
     """Returns (report). `known`: playable animations (already in Elden Ring or added)."""
-    er, nr = Graph(er_tag), Graph(nr_tag); t, fix = er.t, Fix(er, nr, known)
-    own = {er.name(i): t.pointers(er.ptr(i, "generators")) for i in t.objects(CMSG)}          # Elden Ring selectors, before any addition
+    er, nr = Graph(er_tag), Graph(nr_tag); towards(nr); t, fix = er.t, Fix(er, nr, known)
+    own = {(er.name(i), er.int(i, "animId")): t.pointers(er.ptr(i, "generators")) for i in t.objects(CMSG)}          # Elden Ring selectors, before any addition
     report = []
     for machine, names in STATES.items():
         theirs, ours, target = nr.states(machine), er.states(machine), er.machines[machine]
@@ -291,7 +310,9 @@ def graft(er_tag, nr_tag, known):
     oc, empty = er.offsets(CMSG), []
     for i in fix.selectors:
         field = t.at(i, oc["generators"]); arr = t.pointer(field); all_ = t.pointers(arr); keep = [p for p in all_ if p]
-        ours = own.get(er.name(i), []) if er.name(i).startswith("JumpAttack") else []            # jump attacks: the same as after an ordinary jump
+        # jump attacks, after a wall jump or the claw shot: the same as after an ordinary jump, found by their number, since the names differ
+        name, n = er.name(i), er.int(i, "animId")
+        ours = (own.get((name, n)) or max((g for (k, x), g in own.items() if x == n and k.startswith("JumpAttack")), key=len, default=[])) if name.startswith("JumpAttack") else []
         if ours: keep = [t.clone(p) for p in ours]
         elif len(keep) == len(all_): continue
         if not keep:       # state without animation, unused in Nightreign: rest pose

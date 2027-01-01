@@ -14,6 +14,7 @@ mod allies;
 mod bosses;
 mod creation;
 mod figure;
+mod grabs;
 mod grail;
 #[cfg(feature = "trial")]
 mod trial;
@@ -250,21 +251,26 @@ unsafe fn worn(c: *mut u8, wanted: impl Fn(i32) -> bool) -> Option<(*mut u8, i32
 }
 
 /// Recluse: element (1 magic, 2 fire, 3 lightning, 4 holy) whose trace the enemy in front of the hero carries; `take` erases it.
+/// In Nightreign the element is that of the damage dealt last. Here an attack leaves one trace (1 to 4), the weapon held another (5 to 8), on every hit,
+/// a cocktail's included: the most recent counts, and on the same hit, the attack's own. An enemy that just died can still be absorbed from, while it falls.
 const TRACES: i32 = 9700480;
 unsafe fn residue(take: bool) -> i32 {
     let (Some(me), Some((at, dx, dz))) = (player(), stance()) else { return 0 };
     let mut best: Option<(f32, *mut u8, i32)> = None;
     for c in crowd() {
-        if c == me || !vitality(c).is_some_and(|h| *h > 0) { continue }
-        let Some((node, id)) = worn(c, |id| (TRACES + 1..=TRACES + 4).contains(&id)) else { continue };
+        if c == me || !vitality(c).is_some_and(|h| *h > 0) && !allies::falling(c) { continue }
+        let mark = |first: i32| worn(c, |id| (TRACES + first..TRACES + first + 4).contains(&id)).map(|(e, id)| (e, id - TRACES - first + 1, (e.add(0x44) as *const f32).read_unaligned()));
+        let Some((_, id, _)) = (match (mark(1), mark(5)) { (Some(a), Some(w)) => Some(if w.2 > a.2 + 0.1 { w } else { a }), (a, w) => a.or(w) }) else { continue };
         let body = *((*(c.add(0x190) as *const *mut u8)).add(0x68) as *const *mut u8); if body.is_null() { continue }
         let p = (body.add(0x70) as *const [f32; 3]).read_unaligned(); let (x, y, z) = (p[0] - at.0[0], p[1] - at.0[1], p[2] - at.0[2]);
         let far = (x * x + y * y + z * z).sqrt(); let flat = (x * x + z * z).sqrt().max(0.01); let facing = (x * dx + z * dz) / flat;
         if far > 25.0 || (facing < 0.5 && far > 2.0) { continue }
-        let rank = far * (2.0 - facing); if best.map_or(true, |b| rank < b.0) { best = Some((rank, node, id - TRACES)) }
+        let rank = far * (2.0 - facing); if best.map_or(true, |b| rank < b.0) { best = Some((rank, c, id)) }
     }
-    let Some((_, node, element)) = best else { return 0 };
-    if take { for o in [0x40, 0x44] { (node.add(o) as *mut f32).write_unaligned(0.001) } }           // remaining time: +0x44 decides, +0x40 copies it
+    let Some((_, c, element)) = best else { return 0 };
+    if take { for first in [1, 5] { if let Some((node, _)) = worn(c, |id| (TRACES + first..TRACES + first + 4).contains(&id)) {
+        for o in [0x40, 0x44] { (node.add(o) as *mut f32).write_unaligned(0.001) }                   // remaining time: +0x44 decides, +0x40 copies it
+    } } }
     element
 }
 
@@ -373,7 +379,8 @@ unsafe fn quiver(state: i32) -> i32 {
 /// player's memory only. `state`: 0 another hero (everything goes back to normal), 1 nothing, 2 an item was just used.
 const LEVELS: i32 = 90_000_000;
 static TABLES: AtomicUsize = AtomicUsize::new(0);
-struct Craft { row: usize, steps: [(i32, i32); 3], uses: i32, held: Option<i32> }
+/// `room`: how many can be carried, by the other heroes and by the Scholar (+58).
+struct Craft { row: usize, steps: [(i32, i32); 3], room: [i16; 2], uses: i32, held: Option<i32> }
 static CRAFT: Mutex<Option<(usize, HashMap<i32, Craft>)>> = Mutex::new(None);
 /// Item table (the fourth). Seamless Co-op adds its own during play: it can move.
 unsafe fn stock() -> Option<*const u8> { rows(3) }
@@ -388,7 +395,8 @@ unsafe fn goods(t: *const u8) -> HashMap<i32, Craft> {
     let read = |row: usize, o: usize| ((row + o) as *const i32).read_unaligned();
     rows.iter().filter(|(id, _)| (LEVELS..LEVELS + 1_000_000).contains(*id) && **id % 10 == 1).filter_map(|(id, _)| {
         let own = (id - LEVELS) / 10; let step = |k| rows.get(&(id + k)).map(|r| (read(*r, 4), read(*r, 8)));
-        Some((own, Craft { row: *rows.get(&own)?, steps: [step(0)?, step(1)?, step(2)?], uses: 0, held: None }))
+        let most = |i: i32| rows.get(&i).map(|r| ((r + 58) as *const i16).read_unaligned());
+        Some((own, Craft { row: *rows.get(&own)?, steps: [step(0)?, step(1)?, step(2)?], room: [most(id + 1)?, most(*id)?], uses: 0, held: None }))
     }).collect()
 }
 unsafe fn bagcraft(state: i32) -> i32 {
@@ -400,7 +408,7 @@ unsafe fn bagcraft(state: i32) -> i32 {
         if let Some((_, old)) = old { for (id, c) in old { if let Some(n) = new.get_mut(&id) { n.uses = c.uses; n.held = c.held } } }
         *craft = Some((t as usize, new));
     }
-    if state == 0 { if let Some((_, all)) = craft.take() { for c in all.values() { ((c.row + 4) as *mut i32).write_unaligned(c.steps[0].0) } } return 0 }
+    if state == 0 { if let Some((_, all)) = craft.take() { for c in all.values() { ((c.row + 4) as *mut i32).write_unaligned(c.steps[0].0); ((c.row + 58) as *mut i16).write_unaligned(c.room[0]) } } return 0 }
     let (Some((_, all)), Some(p)) = (craft.as_mut(), player()) else { return 0 }; let data = *(p.add(0x580) as *const *mut u8); if data.is_null() { return 0 }
     let (list, room) = (*(data.add(0x418) as *const *mut u8), (data.add(0x414) as *const u32).read_unaligned()); if list.is_null() || room > 0x1000 { return 0 }
     let mut counts = HashMap::new();
@@ -414,6 +422,7 @@ unsafe fn bagcraft(state: i32) -> i32 {
         if state == 2 && c.held.is_some_and(|h| h - now == 1) { c.uses += 1 }
         c.held = Some(now); let level = 1 + c.steps[1..].iter().filter(|s| c.uses >= s.1).count(); best = best.max(level as i32);
         let at = (c.row + 4) as *mut i32; let want = c.steps[level - 1].0; if at.read_unaligned() != want { at.write_unaligned(want) }
+        let most = (c.row + 58) as *mut i16; if most.read_unaligned() != c.room[1] { most.write_unaligned(c.room[1]) }
     }
     best
 }
@@ -532,7 +541,9 @@ unsafe fn climb() -> i32 {
     let mix = |a: [f32; 3], b: [f32; 3], up: f32, on: f32| { let m = |k: usize, t: f32| a[k] + (b[k] - a[k]) * t.clamp(0.0, 1.0); [m(0, on), m(1, up), m(2, on)] };
     let ease = |t: f32| { let t = t.clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) };
     if c.kind == 0 {
-        if t < 1.5 { (b.add(0x70) as *mut [f32; 3]).write_unaligned(mix(c.from, c.top, t * 2.0, t * 1.6 - 0.4)) }
+        // the move is a landing: Nightreign bends the legs onto the stone while the body rises, which Elden Ring cannot do. The feet are there at once instead
+        let rise = 0.08 + 0.08 * (c.top[1] - c.from[1]).clamp(0.0, 1.0);
+        if since < 0.9 { (b.add(0x70) as *mut [f32; 3]).write_unaligned(mix(c.from, c.top, ease(since / rise), ease((since - rise * 0.4) / 0.16))) }
         return (t >= 1.0) as i32;
     }
     let pulled = player().and_then(|p| allies::moves(p).into_iter().take(2).find(|m| m.1 == 0 && matches!(m.0, 202471 | 202481))).map(|m| m.3);
@@ -718,10 +729,13 @@ unsafe extern "system" fn freeze(c: *mut u8, on: bool) {
     let flags = c.add(0x1C8); *flags = *flags & 0xFB | (on as u8) << 2;
 }
 
-/// Direction of the wall hit, in degrees from the gaze (0 ahead, 90 to the right), or 999.
+/// Direction of the wall hit, or of the enemy's body, in degrees from the gaze (0 ahead, 90 to the right), or 999.
 unsafe fn wall() -> i32 {
     let near: Vec<i32> = (-7..=8).map(|k| k * 45 / 2).filter(|a| probe(*a, 60, 75) == 1 && probe(*a, 130, 75) == 1).collect();
-    if near.is_empty() { return 999 }
+    if near.is_empty() {
+        let (Some((x, z)), Some((_, sx, sz))) = (allies::body_near(), stance()) else { return 999 };
+        return (x * sz - z * sx).atan2(x * sx + z * sz).to_degrees() as i32
+    }
     let (s, c) = near.iter().map(|a| (*a as f32).to_radians().sin_cos()).fold((0.0, 0.0), |(a, b), (s, c)| (a + s, b + c));
     s.atan2(c).to_degrees() as i32
 }
@@ -734,10 +748,12 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9501 => VALUES.get(arg(2) as usize).map_or(0, |v| v.load(Relaxed)),
         9533 => owner(state).map_or(0, |c| allies::pace(c)),
         9516 => owner(state).map_or(0, |c| relics::remove(c, arg(2))),
-        9503..=9599 if !mine(state) => if matches!(id, 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550..=9556) { 0 } else { 999 },
+        9562 => owner(state).map_or(0, |c| { phantom::fade(c, 0.0, arg(2).max(1) as f32 / 100.0); 1 }),      // invisible, then back within this time (hundredths of a second)
+        9503..=9599 if !mine(state) => if matches!(id, 9517..=9521 | 9525 | 9531 | 9534 | 9540 | 9541 | 9546..=9548 | 9550..=9556 | 9559..=9561) { 0 } else { 999 },
         9531 => { let what = arg(2); allies::ask(what, if what == 9 || what >= 90 { arg(3) } else { 0 }) }
         9532 => allies::gauge(arg(2), arg(3)),
         9534 => allies::hook(arg(2), arg(3) != 0),
+        9559 => allies::aiming(),
         9535 => allies::tick(arg(2)),
         9536 => allies::anchor(arg(2)),
         9537 => allies::restage(arg(2), arg(3)),
@@ -750,7 +766,9 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9553 => bosses::won(),
         9554 => bosses::fight(),
         9555 => powers::brew(arg(2)),
-        9556 => { bosses::cursed(arg(2) == 1); 0 }
+        9557 => { allies::glide(arg(2) as f32 / 100.0, arg(3) as f32); 0 }
+        9558 => { allies::air(arg(2) as f32 / 100.0, arg(3) as f32); 0 }
+        9556 => { bosses::cursed(arg(2)); 0 }
         9544 => spells::carry(arg(2)),
         9545 => spells::ready(arg(2), arg(3) != 0, arg(4)),
         9546 => allies::earned(),
@@ -759,8 +777,10 @@ unsafe extern "system" fn env(state: *mut c_void) -> i32 {
         9550 => risen::necromancy(arg(2)),
         9552 => powers::gaze(arg(2) as f32),
         9538 => allies::fly(arg(2), arg(3) as f32 / 10000.0),
+        9560 => allies::pull(arg(2), arg(3) as f32 / 10000.0),
+        9561 => allies::stake(arg(2), arg(3) != 0),
         9540 => pad::held(arg(2)),
-        9541 => pad::asked(arg(2), arg(3) != 0),
+        9541 => pad::asked(arg(2), arg(3)),
         #[cfg(feature = "trial")]
         9597 => { let t: String = (arg(2)..arg(3)).map(|k| format!("{k} {}\n", hud::icon(k))).collect(); if let Some(d) = DIR.lock().ok().and_then(|d| d.clone()) { let _ = fs::write(d.join("touches.txt"), t); } 1 }
         #[cfg(feature = "trial")]

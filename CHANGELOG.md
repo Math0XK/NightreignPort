@@ -2,6 +2,80 @@
 
 In co-op, every player must have the same version.
 
+## 0.4.0 (pre-release, 2027-01-01)
+**Pre-release: played solo; not tested in co-op yet.** Every player needs this version, and the mod must be built again.
+
+### Added
+- Every character can ride a spiritspring on foot, as in Nightreign: jump in the stream, whether standing, walking, running or sprinting. The rise has
+  Nightreign's animations, the stick steers it, and the landing never hurts. Torrent still uses them as before ([#23](https://github.com/Math0XK/NightreignPort/issues/23)).
+- Every character: the wall jump also works against the body of an enemy ([#40](https://github.com/Math0XK/NightreignPort/issues/40)).
+- Wylder: while aiming the claw shot, Nightreign's other reticle shows where it would grip the walls or the ground, in red if nothing is within reach.
+
+### Fixed
+- Executor: striking without a pause kept the beast form forever. When its time is up, the blow under way lands and the form ends, whatever is pressed, as in Nightreign.
+- Executor: no critical hit any more in beast form, where the hero showed through for a moment. Nightreign's beast has none.
+- Executor: using the ultimate during the cursed sword's stance puts an end to the stance. The hero acted as if it were still there
+  ([#22](https://github.com/Math0XK/NightreignPort/issues/22)).
+- Executor: with the cursed sword drawn, guarding and walking use Nightreign's own poses. They were Elden Ring's ordinary ones.
+- Executor: the cursed sword goes back to its sheath in the left hand. It jumped there at the first instant of the movement.
+- Executor: a parry with the cursed sword is perfect during a third of a second, each time the guard is raised. This window was shorter, and shrank down to nothing when the guard was
+  raised again and again: good parries counted as missed, and cost the stamina of an ordinary guard. A perfect parry lets no damage through any more, instead of a quarter.
+- Every character: the skill's keys pressed during an attack are remembered until the next move can start, as in Nightreign, also on the keyboard. Once released, only the trigger
+  was left: with the cursed sword drawn, sheathing it struck instead. In beast form, these keys were often lost, and never worked on the keyboard: they now give the final blow, or end the form for the
+  ultimate art ([#34](https://github.com/Math0XK/NightreignPort/issues/34)).
+- Executor: a perfect parry with the cursed sword costs a tenth of the stamina, as in Nightreign. It cost as much as an ordinary guard, also when drawing the sword just before a blow
+  ([#33](https://github.com/Math0XK/NightreignPort/issues/33))
+- The Executor's Blade guards as in Nightreign: physical damage blocked entirely (45% before), and slightly less stamina lost.
+- Undertaker, Confluence: rolling through an enemy's grab now offers an ultimate art, as an ally's does ([#19](https://github.com/Math0XK/NightreignPort/issues/19)).
+  The offer lasts 4 s, as in Nightreign's files, instead of 3. The ultimate art of another Undertaker counts too, unless it was itself offered.
+- Scholar, Bagcraft: twice as many of each item with levels can be carried, and half as many more throwing knives, 99 at most. A pot still needs a free cracked pot.
+- Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
+  of drifting away, and can catch the ledge above.
+- Wylder: the claw shot starts to recharge when it is fired, on releasing the keys, not on pressing them: aiming and giving up costs nothing. While aiming, Nightreign's reticle
+  surrounds the enemy the chain would reach ([#31](https://github.com/Math0XK/NightreignPort/issues/31)).
+- Wylder: the claw shot grips the ground again, as well as walls, and pulls the hero to that place. It looks for it as Nightreign does: 20 m ahead, tilted like the camera, then
+  downwards. Only what stood straight ahead counted, so that on open ground nothing did but enemies.
+- Wylder: the flaming attack after the claw shot holds the greatsword the right way round. After a blow received or guarded, the wrist stayed in its resting grip, and the blade
+  pointed backwards until the next ordinary attack. This concerned the moves of every character.
+- Every character: running and sprinting no longer use stamina, which even comes back slowly, as in Nightreign. Only the fight against a boss makes them tiring.
+- Undertaker, Loathsome Hex: the charge stops at the locked enemy, or at the first one straight ahead, and she leaps backwards. It always went on for its 27 m
+  ([#41](https://github.com/Math0XK/NightreignPort/issues/41)).
+- Executor: the shine of the cursed sword no longer fills the screen. It was a hundred times too big ([#33](https://github.com/Math0XK/NightreignPort/issues/33)).
+- Every character: the skill's keys pressed while it recharges do nothing, as in Nightreign. During an attack, the weapon's own skill came out instead
+  ([#35](https://github.com/Math0XK/NightreignPort/issues/35)).
+- Building the mod under Wine gives the same files as under Windows: one of them differed by the last digit of a few numbers ([#37](https://github.com/Math0XK/NightreignPort/issues/37)). **Not confirmed there yet.**
+- Every character: in mid-air, after a jump or off an edge, the stick moves the hero, and they fall as fast as in Nightreign, nearly three times faster than in Elden Ring
+  ([#30](https://github.com/Math0XK/NightreignPort/issues/30)).
+- Every character: the heavy landing starts at 8 m, as in Nightreign. Elden Ring also has a middle one from 4 m, which stopped the hero. From 8 m, a hero on the move rolls instead of
+  stopping, and a sprinting one keeps sprinting, with a roll beyond 10 m ([#30](https://github.com/Math0XK/NightreignPort/issues/30)).
+- Every character: the ultimate gauge gains 0.3% per second in combat instead of 0.1%, and each enemy killed brings 1.5%, or 0.5% when an ally kills it, as in Nightreign.
+- Undertaker, Loathsome Hex: the great spear of bones she throws herself forward with can be seen. Only its trail was, and she held nothing.
+- Undertaker: black flashes across the screen and stutter, above all during Loathsome Hex, but whenever her hammer was in hand. The model of the bone
+  spear, always loaded with it, carried data its Elden Ring material does not know.
+- Every character: neither the skill nor the ultimate art can be used any more while an enemy holds the hero. They freed them from any grab
+  ([#24](https://github.com/Math0XK/NightreignPort/issues/24)).
+- Building the mod: each file read from the games is checked. A damaged one is read again, straight from the drive; if that is not enough, the build stops at once, names the file and says what to do.
+  It used to stop later on "incomplete decompression", without a name ([#25](https://github.com/Math0XK/NightreignPort/issues/25)).
+- Ironeye: shooting while aiming (left bumper, then right) fires again. The hero stood with their arms spread, and no arrow left ([#26](https://github.com/Math0XK/NightreignPort/issues/26)).
+- Duchess and Revenant: attacks from a running jump had the same fault, and so did the heavy one with both hands, for the Duchess from a running jump, for everyone after a wall jump.
+- Wylder: jump attacks right after the leap of the claw shot. The heavy one with both hands did nothing, nor did any with a good part of Elden Ring's weapons.
+- Ironeye: Marking is given back when something, such as a blow, prevents its dash from starting. Its cooldown ran for nothing ([#27](https://github.com/Math0XK/NightreignPort/issues/27)).
+- Revenant: the trails of her spectral claws and the blows themselves follow the tips of Nightreign's own claws, up to 2.7 m from the hand. The trails started at the hand, and the
+  blows stopped at a fixed 1.5 m ([#32](https://github.com/Math0XK/NightreignPort/issues/32)).
+- Recluse: an enemy hit by a cocktail holds the cocktail's own affinity, whatever weapon is held. A torch in the other hand left its fire there instead
+  ([#28](https://github.com/Math0XK/NightreignPort/issues/28)).
+- Recluse: affinities can still be collected from an enemy that just died, for four seconds, the time to react
+  ([#29](https://github.com/Math0XK/NightreignPort/issues/29)).
+- Guardian and Raider: a locked enemy is faced again while moving, also behind the shield, and a fight no longer empties their stamina. The game multiplies the tilt of the stick by
+  the size of the body: these two, the tallest, kept starting to run fast, back turned.
+- Undertaker: her skill starts to recharge when the trance ends, as in Nightreign. It did so when it started, and half of the wait was over by the end
+  ([#42](https://github.com/Math0XK/NightreignPort/issues/42)). The Raider's waits for the end of his move too.
+- Undertaker: during the trance, she runs fast as soon as she moves, as in Nightreign ([#43](https://github.com/Math0XK/NightreignPort/issues/43)).
+- Executor: the shine of the cursed sword lies along its blade. It was a quarter turn off.
+- Executor: the end of the beast form no longer shows the body untwisting for a moment.
+- Every character: climbing a low ledge, the feet reach the stone at once. The hero floated up to it in the posture of a landing.
+- Wylder: an attack right after the leap of the claw shot uses the current grip. It used that of the last jump.
+
 ## 0.3.5 (pre-release, 2026-12-29)
 **Pre-release: played solo; what concerns allies since 0.3.0 is still to be confirmed in co-op.** Every player needs this version, and the mod must be built again.
 Version 0.3.4 was withdrawn: everything it brought is here.

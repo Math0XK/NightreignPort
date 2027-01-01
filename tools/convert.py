@@ -23,16 +23,23 @@ WEAPON_ANIMS = {5020: "1410"}
 # Skill models: Nightreign keeps them in three weapon slots Elden Ring does not have. Here, they become extra
 # pieces of the character's weapon (Elden Ring accepts four, each with its own animations).
 GRAFTS = {5000: (5002, 5003), 5020: (5024, 5022, 5023), 5030: (5031, 5032), 5040: (5041,), 5052: (5051,), 5060: (5061,), 5070: (5071,), 5080: (5082,), 5090: (5092,)}
+# Two objects without any mesh, one for each hand, that only carry moving points: here they share the last free piece of the weapon.
+# {weapon: ((model, body point, added to the numbers of its points), ...)}, see flver.points_only
+PAIRED = {5052: ((5050, 20, 0), (5053, 21, 10))}
 HUNG = {5051: (8, 454)}      # object attached to a weapon welded to the skeleton (the claws): (last useful bone, body point), see flver.hang
 ASIDE = {5024, 5031, 5032, 5041, 5051, 5082, 5092}   # objects invisible at rest, even if they have their own rest animation (Nightreign hides them another way)
 # animation -> frames where the object is visible, [(start, end)] in seconds; None = from start to end, [] = never
 SHOWN = {5024: {520000: [(0, 1.97)], 520005: [(0, 1.87)], 525000: None, 525005: [(0, 1.97)]}, 5031: dict.fromkeys((539000, 539005, 539100, 539105)),
-         5041: {640000: None}, 5023: {620000: [], 620005: []}, 5071: {670000: []}}
+         5041: {640000: None}, 5023: {620000: [], 620005: []}, 5071: {670000: []},
+         5092: {690000: [(0.3, 2.6)], 690001: [(0, 0.93)], 690005: [(0.73, 2.37)], 690010: [(0.3, 2.6)], 690011: [(0, 0.93)], 695000: [(0.23, 2.03)], 695010: [(0.23, 2.03)]}}
+# animations during which the weapon itself is put away, while the object that is part of it stays in the hand
+AWAY = {5090: (690000, 690001, 690010, 690011, 695000, 695010)}
 SMALL = "0550"   # Elden Ring weapon with the smallest animation files, model for ours
 MOVED = {525 + k: 382 + k for k in range(14)}      # the Recluse's spells (see skillgraph.py)
 # Elden Ring plays the weapon animation with the same full number (category included) as the character's, provided all the pieces
 # have one, the main one included. Nightreign's categories a900-a909 (one per hero) are a290-a299 here (see skillgraph.py).
 MOTION = {5000: 290, 5010: 291, 5020: 292, 5030: 293, 5040: 294, 5052: 295, 5060: 296, 5070: 297, 5080: 298, 5090: 299}
+OWN_MOVES = (275,)   # Nightreign move categories kept as they are, that also move an object: the Revenant's claws
 STILL = (5080,)  # skeleton without any animation: useless in Elden Ring
 
 def read_bnd(b):
@@ -54,6 +61,16 @@ def path_hash(p):
 
 def is_prime(n):
     return n > 1 and all(n % d for d in range(2, int(n ** .5) + 1))
+
+def resampled(anim, bones, seconds, frames):
+    """Positions and rotations of every bone of a decoded animation, over `frames` evenly spread images; held on its last one if it is shorter."""
+    long, moving, t, r, _ = anim; T, R = (np.repeat(np.array([b[k] for b in bones], float)[None], len(t), 0) for k in (2, 3))
+    for i, k in enumerate(moving):                                # the bones it does not move stay at rest; -1: tied to none
+        if k >= 0: T[:, k], R[:, k] = t[:, i], r[:, i]
+    at = np.clip(np.linspace(0, seconds, frames) / long * (len(T) - 1), 0, len(T) - 1) if len(T) > 1 else np.zeros(frames)
+    a_ = at.astype(int); b = np.minimum(a_ + 1, len(T) - 1); w = (at - a_)[:, None, None]
+    q = np.where((R[a_] * R[b]).sum(2, keepdims=True) < 0, -R[b], R[b]); R = R[a_] * (1 - w) + q * w
+    return T[a_] * (1 - w) + T[b] * w, R / np.linalg.norm(R, axis=2, keepdims=True)
 
 def pad(buf, n):
     buf.extend(b"\0" * (-len(buf) % n))
@@ -132,6 +149,10 @@ DONORS = {
     "c[detailblend][1_0_0_0]_glow[maskscroll].spx": ("er", "aeg301_020_c[c2050]_fc_eye_blue.matbin", {"Texture2D_2_AlbedoMap_0": "Texture2D_7_AlbedoMap",
         "Texture2D_7_NormalMap_4": "Texture2D_0_NormalMap", "Texture2D_1_EmissiveMap": "Texture2D_2_EmissiveMap"}, {"0_color_0": (1, 1, 1, 1, 1), "0_color_1": (1, 0, 0, 1, 2.5)}),
 }
+# What Elden Ring's most common shaders never get in a vertex (3,413 original meshes for the first one): second tangent, extra
+# texture coordinates, first color. With them, the bones of the Undertaker's spear went wrong in some passes: black flashes, stutter.
+UNREAD = dict.fromkeys(("c[detailblend].spx", "c[detailblend]_cloth.spx"),
+                       {(flver.TANGENT, 4), (flver.UV, 1), (flver.UV, 2), (flver.UV, 3), (flver.COLOR, 0)})
 # Effect models whose number means something else in Elden Ring (Ironeye's arrow is a hammer there): {old: new}.
 SFX_MODELS = {88240: 78240, 88880: 78880}
 SIZES = {0: 1, 4: 4, 5: 8, 8: 4, 9: 8, 10: 12, 11: 16, 12: 20}   # size of a value according to its type
@@ -360,6 +381,8 @@ def main():
         if mine not in models: d = translate(d, models[min(models, key=lambda k: (len(k ^ mine), sorted(k)))])
         return d
 
+    unread = lambda path: UNREAD.get(matbin(material(stem_of(path) + ".matbin"))[0], ())
+
     # shared textures: those Elden Ring does not have are added to each outfit
     tpf = lambda q: tpf_read(a.undcx(undo, q.read_bytes()))[1]
     shared = {t[0].lower() for q in ("parts/common_body", "other/systex") for t in tpf(ref / f"{q}.tpf.dcx")}
@@ -388,7 +411,7 @@ def main():
         textures = [veil(t) if t[0].lower() in VEIL else t for t in textures]
         return tpf_write(head, sorted(textures, key=lambda t: t[0].lower()))
     player = next(f[2] for f in load(ref / "chr/c0000.chrbnd.dcx")[1] if f[2][:5] == b"FLVER")
-    def model(data): return complete_gx(align_textures(unmask(flver.face_rest(flver.to_elden_ring(data), player)), found.get, material), material)
+    def model(data): return complete_gx(align_textures(unmask(flver.face_rest(flver.to_elden_ring(data, unread), player)), found.get, material), material)
     def weapon(n):
         names, jobs = set(), []
         for suffix in ("", "_l"):
@@ -411,7 +434,7 @@ def main():
                 out.append([fid, f"{folder}\\WP_A_{n:04}\\{leaf}", data])
             stem = f"{folder}\\WP_A_{n:04}\\WP_A_{n:04}"
             grafted = graft(n, 1 + max(f[0] - 200 for f in out if 200 <= f[0] < 204), suffix, stem, used)
-            if grafted: grafted += bones(out + grafted, stem); together(out + grafted, stem)
+            if grafted: grafted += bones(out + grafted, stem); together(out + grafted, stem, AWAY.get(n, ()))
             tpf_ = next(f for f in out if f[0] == 100); tpf_[2] = complete(tpf_[2], suffix, used); names |= used
             jobs.append((mod / dest, template.read_bytes(), head, sorted(out + grafted, key=lambda f: f[0])))
         return names, jobs
@@ -441,7 +464,29 @@ def main():
                 new.append([i, f"{folder}\\{name}", d])
             assert len({f[0] for f in new}) == len(new)
             out.append([400 + k, f"{stem}_{k}.anibnd", write_bnd(ahead, sorted(new, key=lambda f: f[0]))])
+        if n in PAIRED: out += paired(first + len(GRAFTS.get(n, ())), PAIRED[n], suffix, stem)
         return out
+    def paired(k, hands, suffix, stem):
+        """Piece `k`: the points of both hands' objects, hung from the character's hands, with the animations of both."""
+        import beast                               # it imports this file
+        assert k < 4
+        body = next(f[2] for f in load(src / "chr/c0000.chrbnd.dcx")[1] if f[2][:5] == b"FLVER"); frame, points, packs = [], [], []
+        for m, code, more in hands:
+            files = {f[0]: f[2] for f in load(src / f"parts/wp_a_{m:04}{suffix}.partsbnd.dcx")[1]}; ahead, anims = read_bnd(files[400]); anims = {f[0]: f[2] for f in anims}
+            bone, move, turn = flver.hold_place(body, code); at = len(frame); own = hkx.bones(anims[1000000]); still = (0, 0, 0), (0, 0, 0, 1), (1, 1, 1)
+            frame += [(bone, -1, *still), (f"NF_Hold_{bone[0]}", at, tuple(move), hkx.quaternion(turn.tolist()), (1, 1, 1))] + [(b, up + at + 2 if up >= 0 else at + 1, *rest) for b, up, *rest in own]
+            points += [(ref + more, name, *place) for ref, name, *place in flver.points_of(files[200])]
+            packs.append((at + 2, own, anims))
+        out = [[200 + k, f"{stem}_{k}{suffix.upper()}.flver", flver.points_only(files[200], frame, points)]]
+        lexicon = packs[0][2][7000000]; assert all(p[2][7000000] == lexicon for p in packs), "different Havok types"
+        folder, base = stem.rsplit("\\", 1); tracks = [at + i for at, own, _ in packs for i in range(len(own))]
+        new = [[1000000, f"{folder}\\hkx_compendium\\skeleton_{k}.hkx", hkx.skeleton(packs[0][2][1000000], f"{base}_{k}", frame)], [7000000, f"{folder}\\hkx_compendium\\{base}_{k}.compendium", lexicon]]
+        for i in sorted({i for _, _, anims in packs for i in anims if i >= 1000000000}):
+            moves = [beast.decode(anims.get(i, anims[1999000000]), True) for _, _, anims in packs]     # a hand that does not strike rests
+            seconds = max(x[0] for x in moves); frames = min(256, max(2, round(seconds * 60) + 1))      # as many images as Nightreign, up to what bake() can hold
+            T, R = zip(*(resampled(x, own, seconds, frames) for x, (_, own, _) in zip(moves, packs)))
+            new.append([i, f"{folder}\\hkx_compendium\\a{i // 1000000 - 1000:03}_{i % 1000000:06}_{k}.hkx", hkx.bake(next(anims[i] for _, _, anims in packs if i in anims), seconds, np.concatenate(T, 1), np.concatenate(R, 1), None, tracks)])
+        return out + [[400 + k, f"{stem}_{k}.anibnd", write_bnd(ahead, new)]]
     def show(m, files):
         """Animation file of an object, with what it takes to show and hide it."""
         ahead, anims = read_bnd(files[400]) if 400 in files else (0, [])
@@ -460,7 +505,10 @@ def main():
             assert len(top) == 1 and (m in ASIDE or 1999000000 not in kept)
             put = lambda i, windows: kept.__setitem__(i, [i, "", hkx.clip(sample, name, top, windows and [(round(a_ * hkx.FPS), round(b * hkx.FPS)) for a_, b in windows], 8.0 if windows else 1.0)])
             put(1999000000, [] if m in ASIDE else None)
-            for anim, windows in SHOWN.get(m, {}).items(): put(1900000000 + anim, windows)
+            for anim, windows in SHOWN.get(m, {}).items():
+                i = next((k for k in kept if 1900000000 <= k < 1910000000 and k % 1000000 == anim), 1900000000 + anim)
+                if i in kept: kept[i] = [i, kept[i][1], hkx.within(kept[i][2], windows)]        # it moves on its own: only the moments when it is seen are added
+                else: put(i, windows)
         return ahead, sorted(kept.values(), key=lambda f: f[0])
     def bones(out, stem):
         """As soon as one piece is animated, all must have a skeleton and a rest animation: otherwise the game animates nothing."""
@@ -475,10 +523,10 @@ def main():
             anims = [(1000000, f"Skeleton{tag}.hkx", frame), (7000000, f"{base[1]}{tag}.compendium", kept[7000000]), (1999000000, f"a999_000000{tag}.hkx", hkx.clip(sample, name, top, None, 1.0))]
             new.append([400 + k, f"{stem}{tag}.anibnd", write_bnd(ahead, [[i, f"{base[0]}\\hkx_compendium\\{leaf}", d] for i, leaf, d in anims])])
         return new
-    def together(out, stem):
-        """Gives each piece all the animations of the others: failing its own, its rest animation."""
+    def together(out, stem, away):
+        """Gives each piece all the animations of the others: failing its own, its rest animation. `away`: those that hide the weapon itself."""
         packs = {f[0] - 400: (f, *read_bnd(f[2])) for f in out if 400 <= f[0] < 404}
-        wanted = {x[0] for _, _, anims in packs.values() for x in anims if 1290000000 <= x[0] < 1400000000}
+        wanted = {x[0] for _, _, anims in packs.values() for x in anims if 1290000000 <= x[0] < 1400000000 or x[0] // 1000000 - 1000 in OWN_MOVES}
         for k, (f, ahead, anims) in packs.items():
             have = {x[0]: x for x in anims}; tag = f"_{k}" if k else ""
             if 1999000000 not in have:
@@ -486,7 +534,8 @@ def main():
                 rest = hkx.clip(sample, name, top, None, 1.0)
             else: rest = have[1999000000][2]
             folder = have[1000000][1].rsplit("\\", 1)[0]
-            anims += [[i, f"{folder}\\a{i // 1000000 - 1000:03}_{i % 1000000:06}{tag}.hkx", rest] for i in wanted - set(have)]
+            if away and not k: top, name = hkx.roots(have[1000000][2]); gone = hkx.clip(min((x[2] for x in anims if x[0] >= 1000000000), key=len), name, top, [], 1.0)
+            anims += [[i, f"{folder}\\a{i // 1000000 - 1000:03}_{i % 1000000:06}{tag}.hkx", gone if not k and i % 1000000 in away else rest] for i in wanted - set(have)]
             f[2] = write_bnd(ahead, sorted(anims, key=lambda x: x[0]))
     def animations(data, model, suffix, fid, n):
         """Animations of an Elden Ring weapon, with the skeleton of the Nightreign weapon."""
@@ -542,7 +591,7 @@ def main():
                 if kind == "flver":
                     used = set(a.flver(data)["materials"]); names |= used
                     # its #NN# labels stay: one body holds the heads and weapons of several enemies, and NpcParam says which ones to show
-                    data = complete_gx(align_textures(flver.to_elden_ring(data), found.get, material), material)
+                    data = complete_gx(align_textures(flver.to_elden_ring(data, unread), found.get, material), material)
                 elif kind == "tpf": data = complete(data, part[:2], used)
                 elif kind == "hkx" and part == ".behbnd": data = renamed(data if leaf.lower() != "c9997.hkx" else graph)
                 elif leaf.lower().endswith("_c.hkx"): data = data.replace(CLOTH_NR, CLOTH_ER)

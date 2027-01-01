@@ -16,7 +16,7 @@ reliques, et le sprint et l'escalade de Nightreign.
 **Jouez les dix Nightfarers entre amis, dans tout Elden Ring.** Le mod marche aussi sans Seamless Co-op, en solo et hors ligne.
 
 > ### ⚠️ Pré-version
-> **La version 0.3.5 est une version de test, pas une version finale.** Elle a été jouée en solo, mais ses changements pour la coop sont encore en
+> **La version 0.4.0 est une version de test, pas une version finale.** Elle a été jouée en solo, mais ses changements pour la coop sont encore en
 > test : attendez-vous à des bugs, et gardez une copie de vos sauvegardes. Un problème ? Cliquez sur *Signaler un problème* dans `NightreignPort.bat` (ou lancez `scripts/3-report.bat`) et ouvrez une
 > [issue](https://github.com/Math0XK/NightreignPort/issues).
 
@@ -25,7 +25,7 @@ reliques, et le sprint et l'escalade de Nightreign.
 > [github.com/Math0XK/NightreignPort](https://github.com/Math0XK/NightreignPort).
 >
 > - **Il faut posséder sa propre copie des deux jeux**, installée sur l'ordinateur : *Elden Ring* (avec *Shadow of the Erdtree*) **et**
->   *Elden Ring Nightreign*. En coop, c'est vrai pour **chaque joueur**.
+>   *Elden Ring Nightreign* (avec *The Forsaken Hollows*). En coop, c'est vrai pour **chaque joueur**.
 > - **Ce dépôt ne contient aucun fichier des jeux** : ni modèle, ni texture, ni son, ni donnée. L'installateur fabrique le mod sur votre
 >   ordinateur, à partir de vos copies, sans modifier les dossiers des jeux et sans rien envoyer.
 > - **Ne partagez pas le dossier `mod/` une fois fabriqué** : il contient des données tirées des jeux. Partagez plutôt le projet ; chacun
@@ -41,7 +41,7 @@ reliques, et le sprint et l'escalade de Nightreign.
 Portage des personnages d'Elden Ring Nightreign vers Elden Ring, avec Mod Engine 3 et Seamless Co-op.
 Les 10 personnages sont des classes de départ supplémentaires, avec leur tenue, leur arme de base, leurs enchaînements, leur
 compétence, leur technique ultime et leur passif. Tous ont été créés et joués en jeu, hors ligne et en solo. Plusieurs sessions de coop ont
-eu lieu, et les problèmes relevés ont été retravaillés. **Ce que changent les versions 0.3.0 à 0.3.5 n'a pas encore été joué en coop**.
+eu lieu, et les problèmes relevés ont été retravaillés. **Ce que changent les versions 0.3.0 à 0.4.0 n'a pas encore été joué en coop**.
 
 En jeu, tout ce que le mod ajoute est traduit dans les 15 langues d'Elden Ring. Les noms et descriptions sont les textes officiels de Nightreign ;
 seuls les descriptions du Graal et des tenues et le message de bienvenue ont été écrits pour ce mod. La fenêtre d'installation existe en anglais et en français ; les autres messages et le fichier de réglages sont en anglais.
@@ -54,7 +54,7 @@ Ce qu'il faut, sous Windows :
 | | Version |
 |---|---|
 | Elden Ring avec Shadow of the Erdtree, sur Steam | à jour (exécutable 2.7.2.0) |
-| Elden Ring Nightreign, sur Steam | à jour (exécutable 1.3.3.0) |
+| Elden Ring Nightreign avec The Forsaken Hollows, sur Steam | à jour (exécutable 1.3.3.0) |
 | [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 ou plus récent |
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | la dernière ; nécessaire pour jouer ensemble, facultatif en solo |
 | [Python](https://www.python.org) | 3.12 ou plus récent ; cocher « Add Python to PATH » |
@@ -106,7 +106,8 @@ Seamless Co-op se met alors en place à la main : copier son dossier `SeamlessCo
 - **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
 - **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin.
 - Les jauges rondes de Nightreign montrent ce qui est prêt. La jauge d'ultime se remplit à chaque coup, quels que soient ses dégâts : environ 85 à l'épée,
-  45 avec une arme colossale. Elle monte aussi lentement toute seule, en combat seulement.
+  45 avec une arme colossale. Comme dans Nightreign, elle monte aussi toute seule en combat (0,3 % par seconde) et à chaque ennemi vaincu :
+  1,5 %, ou 0,5 % quand c'est un allié qui l'achève.
 - **Relève** : un héros sans vie rampe un moment ; ses alliés le relèvent en le frappant. Comme dans Nightreign, la jauge contient
   40 points à la première chute, 90 à la deuxième et 240 à partir de la troisième ; un coup en retire environ 9 (dague, griffes) à 22 (arme colossale),
   davantage avec une attaque lourde ou chargée. Elle remonte si personne ne le frappe pendant 3,5 secondes, et il meurt après 15 secondes sans aide.
@@ -210,9 +211,9 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
   la jauge d'ultime en 15 s ; un nouvel ultime, ou L2, y met fin et garde ce qu'il en reste.
 - **Érudit** : Analyse ouvre une lentille : la gâchette gauche (L2) affaiblit les ennemis observés, la droite (R2) renforce soi et ses alliés, la
   compétence la referme sans rien dépenser. Cadran plein, R2 donne un bref bouclier qui renvoie le prochain coup en onde de choc. Pendant la Communion, les héros liés récupèrent 30 % des dégâts que subissent les ennemis liés. De plus, plus il utilise un objet, plus celui-ci est fort (deux niveaux de plus, visibles à l'effet et non au nom). Le compte repart à
-  zéro à chaque lancement du jeu.
+  zéro à chaque lancement du jeu. Il porte aussi deux fois plus de ces objets, et moitié plus de couteaux de lancer, 99 au plus ; un pot demande toujours un pot fêlé libre.
 - **Fossoyeuse** : transe de 8 s ; avec la jauge pleine, tenir la compétence puis presser la gâchette droite donne une transe améliorée de
-  15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 3 s (45 m), sans vider sa jauge.
+  15 s qui esquive seule. L'ultime d'un allié lui offre le sien pendant 4 s (45 m), sans vider sa jauge. Esquiver la saisie d'un ennemi aussi.
 
 ## Jouer en coop (Seamless Co-op)
 - Tous les joueurs doivent avoir la même version du mod, le même dossier `natives/Nightfarer` (réglages compris) et la même version de

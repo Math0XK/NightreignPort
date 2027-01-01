@@ -34,7 +34,8 @@
   `updates.ps1` (the optional search for a new version). `window.ps1` opens it. `window.ps1 shot page.png 4 en` draws a page into a picture.
   A new option of `nightfarer.ini` needs a line in `Options` and `Groups` of `Program.cs`, and its `set:` and `tip:` texts in both languages.
 - `tools/common.ps1`: finds the games and me3, for the window and `launch.ps1`. The choices made in the window go to `_settings.json`, which git ignores.
-- `tools/install.py`: runs all the others. `--seal` (for the author) records the fingerprints of the result in `docs/fingerprints.json`.
+- `tools/install.py`: runs all the others. `--seal` (for the author) records the fingerprints of the result in `docs/fingerprints.json`,
+  and those of the files read from the games (`read`), which tell a damaged file from the start.
 - `tools/follow.py`: runs one of the other tools and tells the window which file it is on; the tool itself is unchanged.
 - `tools/extract.py`: reads the game archives without writing to them. The keys come from the game executable and the paths from
   `tools/paths.txt`; to explore other files, put the [BinderKeys](https://github.com/JKAnderson/BinderKeys) lists in `tools/keys/`,

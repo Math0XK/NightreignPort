@@ -7,9 +7,11 @@ import re
 import struct
 from pathlib import Path
 import analyze as a
+import flver
 import fxr
 import outfits
 import regulation as reg
+from classes import TIPS
 from convert import SFX_MODELS, read_bnd, write_bnd
 from moveset import BLADE, GLOW, SAFE, SHARED
 
@@ -46,6 +48,7 @@ BOW = 130
 def limb(hero, code):
     """Elden Ring attachment point for a skill object's Nightreign one."""
     if not 5000 <= code < 8000: return code
+    if hero == 6 and code in TIPS: return TIPS[code]
     slot, part = code // 1000, SLOTS.get(hero, {}).get(code // 1000)
     return 10000 + 1000 * part + code % 1000 if part else HAND[slot]
 
@@ -71,6 +74,7 @@ class Vfx:
 # effects of the mod itself, read by nightfarer.lua
 BASE, ARMOR, BEAST, LEVELS = 9700000, 9500100, 9690000, 90000000
 BEAST_VIEW = 1500                                               # LockCamParam row taken from Nightreign: 8.8 m behind, 2.2 m high
+STREAM_VIEW = 1069                                              # likewise, for the take-off from a spiritspring
 STUDY_VIEW = 1071                                               # likewise, for Analyse: a meter closer than usual
 BEAST_POINTS = {n: 320 + k for k, n in enumerate((1, 2, 10, 11, 12, 13, 15, 16, 17, 30, 32, 91, 220, 235, 960))}   # attachment points of the beast: free numbers of the body
 BEAST_ANIMS = (670000, 670010)                                  # Executor: roar, then wait
@@ -383,6 +387,8 @@ class Port:
                     else: self.effect(ref); self.volley(ref)
                 assert ref in er["Bullet" if thrown else "SpEffectParam"].rows, (i, level, ref)
                 row = goods.rows[LEVELS + 10 * i + level] = bytearray(goods.rows[i]); struct.pack_into("<2i", row, 4, ref, -(-points // gain))
+                most = get(row, 56) >> 16                               # the Scholar carries twice as many, half as many more knives (position 58); level 1 tells the DLL
+                if level == 1 and most > 1: struct.pack_into("<h", row, 58, max(most, min(99, most * 3 // 2 if sort == 1 else most * 2)))
             if here > there > 0:                                       # the effect lasts longer in Elden Ring: so do the levels
                 for k in set(effects) - old:
                     t = struct.unpack_from("<f", effects[k], 8)[0]
@@ -430,6 +436,9 @@ class Port:
         for i in SCRIPT_EFFECTS: self.effect(i)
         for i, new in SHARED.items(): self.borrow(i, new)
         for k in (340, 341): add(k, 0.9, source=rows[8541], f220=0.0, H342=464)                                                  # fall without damage, from any height
+        # running fast costs stamina in the fight against a boss only (nightfarer.lua): Elden Ring's "out of combat" state, which makes its run free;
+        # a quarter of the usual recovery (45 points per second); the state Nightreign's sprint asks for
+        add(345, 0.2, H342=499); add(346, 0.5, f12=0.089, i180=-1); add(347, 0.2, H342=627)
         # bosses as tough as Nightreign's with several players (native/src/bosses.rs): posture damage and ailments received, health
         for k in range(15): add(750 + k, f604=0.95 - 0.05 * k)
         for k, v in enumerate((0.85, 0.70)): add(770 + k, **{f"f{o}": v for o in range(864, 892, 4)})
@@ -452,7 +461,7 @@ class Port:
         self.effect(707115); assert rows[707115][16:20] == struct.pack("<f", 2.0)
         r = add(370, 45.0, source=rows[707115], i0=20406, i368=BASE + 370, i372=-1, i396=-1, **{f"f{o}": 0.3 for o in (*range(28, 56, 4), 464)}); group(r, 2)
         views = next(f for f in self.all if leaf(f[1]) == "LockCamParam.param"); table = reg.Param(views[2]); theirs = reg.Param(next(f for f in self.nr_files if leaf(f[1]) == "LockCamParam.param")[2]).rows
-        for view in (BEAST_VIEW, STUDY_VIEW): assert view not in table.rows; table.rows[view] = bytearray(theirs[view][:table.size])   # camera moved back, camera moved closer
+        for view in (BEAST_VIEW, STREAM_VIEW, STUDY_VIEW): assert view not in table.rows; table.rows[view] = bytearray(theirs[view][:table.size])   # camera moved back, camera moved closer
         views[2] = table.pack()
         add(371, 0.0, f156=-100.0)                                                                  # its health is full when it appears
         looks = self.er["SpEffectVfxParam"].rows; r = looks[BASE + 370] = bytearray(looks[21201000])            # like Elden Ring's transformations
@@ -461,7 +470,8 @@ class Port:
             for slot in range(3): group(add(400 + 10 * slot + k, i0=icon), 2 + slot)
         # Traces left on an enemy by elemental damage, which the Recluse absorbs (see traces); the last one replaces the other
         # (in Nightreign it never fades by itself: ten hours here, because the DLL erases a trace by emptying its remaining time)
-        for k in range(1, 5): group(add(480 + k, 36000.0), 0); rows[BASE + 480 + k][364] = 1       # on the attacker's enemy
+        # The weapon held leaves its own, apart: the game adds it to every hit, even to that of a cocktail, which must leave its own element (DLL, residue)
+        for k in range(1, 9): group(add(480 + k, 36000.0), k > 4); rows[BASE + 480 + k][364] = 1   # on the attacker's enemy
         # Communion: enemies marked by this effect share their wounds (DLL, share); hitting them heals
         # Nightreign sets a very brief effect (708160) that turns into a 20 s mark (708161). Elden Ring erases that mark at once:
         # so the first one is the one that lasts
@@ -481,7 +491,10 @@ class Port:
         for k in (705000, 705010, 705022, 708130): self.effect(k); rows[k][696:700] = bytes(4); rows[k][364] = 7
         # Cursed sword: each parry gives 5, 15 or 20 points depending on the hit (the script counts them), the blade reveals itself at 50 and the strike
         # puts it back to rest: 707052 replaces 707051, which Elden Ring only does in certain groups
-        for k in (707051, 707052, 707053, 707055, 707056): self.effect(k)
+        for k in (707000, 707051, 707052, 707053, 707055, 707056): self.effect(k)
+        # a perfect parry costs a tenth of the stamina (field 904). Elden Ring only counts it for the state of its own perfect guard, 158, and does not
+        # know Nightreign's, 606
+        assert struct.unpack_from("<H", rows[707000], 342)[0] == 606; struct.pack_into("<H", rows[707000], 342, 158)
         for k in (707053, 707055, 707056): r = rows[k]; r[696:700] = bytes(4); struct.pack_into("<2f", r, 8, 0.15, 0.0); struct.pack_into("<i", r, 372, -1)
         struct.pack_into("<i", rows[707052], 292, -1); struct.pack_into("<i", rows[707051], 372, -1)
         for k in (707051, 707052): group(rows[k], 5); rows[k][320:324] = rows[BASE + 1][320:324]
@@ -500,7 +513,7 @@ class Port:
         passive[3] = add(403 + 60, source=rows[311000], i0=-1) and BASE + 463                      # Eagle Eye
         self.effect(703520); assert rows[703520][500:504] == struct.pack("<f", 0.5); passive[4] = 703520     # Magnificent Poise: stamina
         passive[5] = 704300                                                                         # Fighter's Resolve
-        passive[6] = add(466, source=rows[350300], i0=-1, i780=BASE + 361) and BASE + 466; add(361, 0.3); add(362, 3.0)      # Necromancy: enemy killed
+        passive[6] = add(466, source=rows[350300], i0=-1, i780=BASE + 361) and BASE + 466; add(361, 0.3); add(362, 4.0)      # Necromancy: enemy killed; Confluence: the ultimate art offered lasts 4 s (effect 709300)
         file = next(f for f in self.all if leaf(f[1]) == "EquipParamProtector.param"); armor = reg.Param(file[2])
         for n in range(1, 11):
             for kind in (0, *outfits.KINDS): struct.pack_into("<3i", armor.rows[outfits.ROW(n, kind)], 40, BASE + n, BASE + 300, passive[n] or -1)
@@ -532,9 +545,9 @@ class Port:
     def traces(self):
         """Every attack or weapon with an element leaves a trace. All multipliers equal: the element is the weapon's."""
         get16 = lambda r, o: struct.unpack_from("<H", r, o)[0]; count = [0, 0, 0]; sort = {}
-        def mark(r, power, slots):
+        def mark(r, power, slots, first=481):
             e = max(range(4), key=lambda k: power[k]); free = [o for o in slots if get(r, o) <= 0]
-            if power[e] > 0 and free: struct.pack_into("<i", r, free[0], BASE + 481 + e); return 1 + e
+            if power[e] > 0 and free: struct.pack_into("<i", r, free[0], BASE + first + e); return 1 + e
             return 0
         for i, r in self.er["AtkParam_Pc"].rows.items():
             by = [get16(r, o) for o in (64, 66, 68, 390)]; own = [get16(r, o) for o in (82, 84, 86, 392)]
@@ -543,8 +556,23 @@ class Port:
         for r in self.er["Bullet"].rows.values():                      # a projectile only sets its own effects, not those of its attack
             e = sort.get(get(r, 0), 0); count[2] += e > 0 and mark(r, [k == e - 1 for k in range(4)], BULLET_TO_EFFECT) > 0
         file = next(f for f in self.all if leaf(f[1]) == "EquipParamWeapon.param"); weapons = reg.Param(file[2])
-        for r in weapons.rows.values(): count[1] += mark(r, [get16(r, o) for o in (202, 204, 206, 396)], (68, 72, 76)) > 0
-        file[2] = weapons.pack(); print(f"elemental traces: {count[0]} attacks, {count[2]} projectiles, {count[1]} weapons")
+        for r in weapons.rows.values(): count[1] += mark(r, [get16(r, o) for o in (202, 204, 206, 396)], (68, 72, 76), 485) > 0
+        # A cocktail also throws projectiles that do no damage, to carry the others: were one to touch an enemy, only the weapon would leave a trace
+        bullets, judges = self.er["Bullet"].rows, self.er["BehaviorParam_PC"].rows; carriers = 0
+        for first in range(8900, 8942, 3):                             # three throws per cocktail
+            throws = []
+            for r in filter(None, (judges.get(row_of(first + k)) for k in range(3))):
+                todo, chain = [get(r, 12)] if r[9] == 1 else [], []
+                while todo:
+                    n = todo.pop()
+                    if n in bullets and n not in chain: chain.append(n); todo += [get(bullets[n], 104), get(bullets[n], 172)]
+                throws.append({n: {get(bullets[n], o) - BASE - 480 for o in BULLET_TO_EFFECT if BASE + 481 <= get(bullets[n], o) <= BASE + 484} for n in chain})
+            whole = {e for t in throws for es in t.values() for e in es}          # a throw without any element, such as a pool on the ground, has the cocktail's
+            for t in throws:
+                kinds = {e for es in t.values() for e in es} or whole
+                for n in t:
+                    if len(kinds) == 1 and not t[n]: carriers += mark(bullets[n], [e in kinds for e in range(1, 5)], BULLET_TO_EFFECT) > 0
+        file[2] = weapons.pack(); print(f"elemental traces: {count[0]} attacks, {count[2]} projectiles, {count[1]} weapons, {carriers} carriers")
 
     def pack(self):
         for k, t in self.er.items(): self.files[k][2] = t.pack()
@@ -627,7 +655,7 @@ class Beast:
 def effect_archive(port, er_binders, nr_files, models):
     """Effect archive: the added FXRs, their lists, and the textures and models Elden Ring does not have."""
     have = {leaf(f[1]).lower() for b in er_binders for f in b}
-    moved = {f"s{k:05}": (k, v, (models / f"s{v:05}.flver").read_bytes()) for k, v in SFX_MODELS.items()}
+    moved = {f"s{k:05}": (k, v, flver.true_size((models / f"s{v:05}.flver").read_bytes())) for k, v in SFX_MODELS.items()}
     todo, out = set(port.sfx), {}
     while todo:
         i = todo.pop(); name = f"f{i:09}.fxr"; new = fxr.convert(nr_files[name][2]); out[name] = new

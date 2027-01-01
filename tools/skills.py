@@ -17,6 +17,7 @@ import regulation as reg
 import relics
 import skilldata as sd
 import skillgraph as sg
+from classes import TIPS
 from convert import read_bnd, write_bnd, compressor
 from beast import CARRY, decode
 from moveset import Tae, convert_tae, declare, leaf, selectors
@@ -39,11 +40,23 @@ def pull(d, high):
         t = k * seconds / (len(T) - 1); T[k, 0, 1] += high * (1 - ease(t / 0.23)); T[k, 0, 2] -= 0.5 * (1 - ease((t - 0.07) / 0.2))
     return hkx.bake(d, seconds, T, R, motion, tracks)
 
-def leap(d, on, up):
+GRAVITY = 9.8 + 16.5                   # that of both games, and what Nightreign adds to it during a jump (FallControlParam, row 100)
+def leap(d, on, up, steer=False):
     """Kick off a wall. Nightreign ignores the height drawn in the animation (3.6 m, nearly twice too fast): its event 530 throws the body at `on` m/s
-    forward and `up` m/s upward (ChrPhysicsVelocityChangeParam, rows 500 to 510), which then falls back (FallControlParam, row 100). Same curve here."""
+    forward and `up` m/s upward (ChrPhysicsVelocityChangeParam, rows 500 to 510), which then falls back. Same curve here: at the top after 0.34 s.
+    `steer`: the stick is held towards the wall. Nightreign lets it push the body in mid-air (row 100 again: 10 m/s2, up to 2 m/s), which brings the hero
+    back against the wall they pushed away from, within reach of a ledge; Elden Ring's animation decides alone."""
     seconds, tracks, T, R, motion = decode(d); m = np.frombuffer(motion, "<f4").reshape(-1, 4).copy(); assert len(m) > 1
-    t = np.maximum(0, np.arange(len(m)) * seconds / (len(m) - 1) - 0.067); m[:, 1] = up * t - 16.5 / 2 * t * t; m[:, 2] = -on * t
+    t = np.maximum(0, np.arange(len(m)) * seconds / (len(m) - 1) - 0.067); m[:, 1] = up * t - GRAVITY / 2 * t * t; m[:, 2] = -on * t
+    if steer: full = (2.0 - on) / 10; m[:, 2] = -np.where(t < full, on * t + 5 * t * t, on * full + 5 * full ** 2 + 2.0 * (t - full))
+    return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
+AIR = 9.8 + 4.0                        # likewise in a spiritspring's stream (row 201)
+SOARS = {202070: 29.4, 202071: 36.0, 202072: 41.0, 202073: 46.0, 202078: 32.5, 202079: 55.0}         # its event 530, 0.63 s after the start: speed upward (rows 3000 to 3009)
+SOARING = 0.63
+def soar(d, up):
+    """Take-off from a spiritspring, by the same rule. The rest of the animation is a fall in place, which another one replaces."""
+    seconds, tracks, T, R, motion = decode(d, first=True); m = np.frombuffer(motion, "<f4").reshape(-1, 4)[:len(T)].copy(); assert seconds > SOARING + up / AIR
+    t = np.clip(np.arange(len(m)) * seconds / (len(m) - 1) - SOARING, 0, up / AIR); m[:, :3] = 0; m[:, 1] = up * t - AIR / 2 * t * t
     return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
 LEAPS = {"a000_202410": (4.8, 9.0), "a000_202411": (4.8, 9.0), "a000_202420": (-1.3, 10.0)}
 
@@ -81,7 +94,7 @@ def main():
         t = Tae(d); port.hero = cat - 899 if cat else 0
         if cat == 0:
             t.only(sg.COMMON)
-            for anim in sg.HEAVY:                  # the guard also gives the states of Nightreign's passives, which are not here
+            for anim in sg.HEAVY | sg.SWORD:       # the guard also gives the states of Nightreign's passives, which are not here
                 t.remove(anim, {at for at, kind, p in t.events(anim) if kind in (66, 67) and struct.unpack_from("<i", t.d, p)[0] >= 7000000})
         t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n; tables[new] = t
         if cat == 0:                               # leap out of the claw shot: gravity suspended, as in Elden Ring's own jumps; otherwise it never leaves the ground
@@ -93,6 +106,10 @@ def main():
             for anim in t.anims:
                 for at, kind, p in t.events(anim):
                     if kind == 710 and 610000 <= anim < 620000: t.d[p:p + 2] = bytes((1, 0))
+        if new == 299:                             # Loathsome Hex: likewise, the bone spear is part of the hammer, which it takes the place of (convert.AWAY); the left hand alone is emptied
+            for anim in t.anims:
+                for at, kind, p in t.events(anim):
+                    if kind == 710 and 690000 <= anim < 700000: assert t.d[p:p + 4] == bytes((1, 1, 1, 1)); t.d[p:p + 4] = bytes((1, 0, 1, 0))
         if new == 297:                             # the beast replaces the player's body: do not make it disappear
             for anim in sd.BEAST_ANIMS: t.remove(anim, {at for at, kind, _ in t.events(anim) if kind == 193})
         if new == 292:                             # Marking's dash goes through characters: "no collision between them" flags, the scenery stays solid
@@ -112,11 +129,17 @@ def main():
         t, n = convert_tae(bytes(t.d), version, kinds, set(port.er["SpEffectParam"].rows), None if cat == 38 else port); dropped += n          # 38: ordinary weapon hits
         if cat == 0:                               # wall jump: without this flag (gravity suspended, as when jumping), the animation's 3.6 m boost is lost
             for anim in (202410, 202411, 202420): t.add(anim, 0.0, 1.0, 0, struct.pack("<iiiI", 27, 0, -1, 6))
+            # a spiritspring's take-off: the same flag until the top, and Nightreign's event 717, unknown here: how fast the hero turns (degrees per second)
+            for anim, up in SOARS.items():
+                t.add(anim, 0.0, SOARING + up / AIR, 0, struct.pack("<iiiI", 27, 0, -1, 6))
+                for start, end, speed in ((0.63, 0.73, 300.0), (0.73, 0.9, 600.0), (0.9, 1.1, 360.0)): t.add(anim, start, end, 224, struct.pack("<f3i", speed, 256, 0, 0))
             # climbing: Nightreign's engine blends these moves and eases the body on its own; Elden Ring's does what the animation says, and
             # nothing if it says nothing. The first pose is blended in; pulling oneself up starts from that same pose, more slowly
             for anim in (202470, 202480, 202490): t.add(anim, 0.0, 0.17, 16, struct.pack("<4i", 700, 0, 0, 0))
             for anim in (202471, 202481): t.add(anim, 0.0, 0.2, 608, struct.pack("<4f", 0.5, 0.5, 0, 0)); t.add(anim, 0.2, 0.4, 608, struct.pack("<4f", 0.5, 1.0, 0, 0))
-        family.merge(own, t, {a: a for a in sorted(want)}); known[name][2] = bytes(own.d); natives[cat] = t
+        family.merge(own, t, {a: a for a in sorted(want)})
+        if cat == 0: family.merge(own, t, {202420: sg.TOWARDS})
+        known[name][2] = bytes(own.d); natives[cat] = t
     spells = reg.table(next(f[2] for f in night_params if leaf(f[1]) == "Magic.param"))
     port.hero = 7
     for k, (cat, new) in enumerate(sg.CASTS.items()):
@@ -147,7 +170,8 @@ def main():
     for anim in t.anims:
         for _, kind, p in t.events(anim):
             fxr, poly = struct.unpack_from("<2i", t.d, p)
-            if kind == 96 and port.effect_file(fxr): struct.pack_into("<i", t.d, p + 4, port.point(poly))
+            # 35000 to 35999: the claws are the left weapon, their points are then its own
+            if kind == 96 and port.effect_file(fxr): struct.pack_into("<i", t.d, p + 4, port.point(poly) + 10000 * (poly in TIPS and anim // 1000 == 35))
     claws[2] = bytes(t.d)
     # Third Volume (the Guardian's relic): his charged halberd attacks raise a tornado, under the condition of a state
     port.hero = 2; hall = known[f"a{HALBERD}.tae"]; t, src_t, storms = Tae(hall[2]), Tae(nr[f"a{HALBERD}.tae"][2]), 0
@@ -172,7 +196,9 @@ def main():
             old = int(m[1]) * 1000000 + int(m[2]); new = move(old); name = f"a{new // 1000000:03}_{new % 1000000:06}"
             if new == old and int(m[2]) not in sg.NATIVE and not (int(m[1]) == 38 and int(m[2]) in sg.BEHIND) or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
-            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else f[2]]); motions.add(name); added += 1
+            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else soar(f[2], SOARS[new]) if new in SOARS else f[2]]); motions.add(name); added += 1
+            if name == "a000_202420":
+                twin = f"a000_{sg.TOWARDS}"; files.append([1000000000 + sg.TOWARDS, f"{folder}\\{twin}.hkx", leap(f[2], *LEAPS[name], steer=True)]); motions.add(twin); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # made by beast.py on models of this archive
     for n in sg.BEAST_MOVES:
         name = f"a{sg.BEAST}_{n:06}"; files.append([1000000000 + sg.BEAST * 1000000 + n, f"{folder}\\{name}.hkx", (src / f"nr/beast/{name}.hkx").read_bytes()]); motions.add(name); added += 1
@@ -226,17 +252,12 @@ def script(root):
     text += Path(__file__).with_name("nightfarer.lua").read_text("utf-8") + "\nend)\n"
     dest = root / "mod/action/script/c0000.hks"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(text.encode("latin1"))
 
-# Point of the hand: (added point, meters); see classes.TIPS. In Nightreign it is the middle one of the five points at the tips of the spectral claws the
-# Revenant holds in two extra slots (models wp_a_5050 and 5053, point 303), 1.49 m from the hand.
-CLAW_TIPS = {1: (335, 1.49), 2: (336, 1.49)}
-
 def body(load, dcx, src, mod):
     """Player body: adds the attachment points of Nightreign's skill objects."""
     path = src / "er/chr/c0000.chrbnd.dcx"; head, files = load(path); model = files[0][2]
     files[0][2], _ = flver.add_points(model, load(src / "nr/chr/c0000.chrbnd.dcx")[1][0][2])
     beast = next(f[2] for f in load(src / "nr/chr/c0010.chrbnd.dcx")[1] if f[1].endswith(".flver"))
     files[0][2] = flver.add_points(files[0][2], beast, sd.BEAST_POINTS, CARRY)[0]          # impact points of the beast
-    files[0][2] = flver.reach(files[0][2], CLAW_TIPS)               # tip of the Revenant's claws, right hand and left hand
     assert flver.bone_names(files[0][2]) == flver.bone_names(model)
     (mod / "c0000.chrbnd.dcx").write_bytes(dcx(path.read_bytes(), write_bnd(head, files)))
 

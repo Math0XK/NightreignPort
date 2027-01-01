@@ -12,7 +12,7 @@ Tick what works; for anything else, note the character, what you did, what you s
 - [ ] A1. Extract the ZIP in a new folder and follow the README only, without help. Note every unclear step.
 - [ ] A2. `NightreignPort.bat` opens its window; "Build the mod" ends on "Ready to play". Change a setting: the game follows it at its next start.
 - [ ] A3. Without the window: `python tools/install.py` ends on "Done"; `scripts/2-play.bat` shows only `[OK]` lines, then the game starts.
-- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.3.5 by Math0XK".
+- [ ] A4. The title screen shows "Elden Ring Nightreign Port v0.4.0 by Math0XK".
 - [ ] A5. The main menu does not offer the official online mode, and no Easy Anti-Cheat window appears.
 - [ ] A6. Without the `SeamlessCoop` folder, `scripts/2-play.bat` starts the mod solo, and the characters of the ordinary game do not appear.
   *(checked: loading, moving, a skill, separate save)*
@@ -36,6 +36,10 @@ Do these seven checks for Wylder, Guardian, Ironeye, Duchess, Raider, Revenant, 
 
 Particular points:
 - [ ] B8. Revenant: Helen, Frederick and Sebastian come, attack, leave; the box of one that fell turns grey and keeps its own portrait; a killed enemy sometimes rises.
+- [ ] B8a. Revenant's claws: the trails pass far from the hands, and hit an enemy about two metres away; every attack still deals damage: light, heavy, running, jumping, both hands, claws in the left hand.
+- [ ] B8b. Executor, cursed sword drawn: attack, press the skill's keys before the end and release them. The sword goes back to its sheath, without a strike. The left trigger alone still strikes. Same with a skill of each other character: it follows the attack, once.
+- [ ] B8c. Executor: draw the cursed sword just before a blow lands. It is parried: hardly any stamina lost, and it counts towards revealing the blade.
+- [ ] B8d. Executor, beast form: the skill's keys, at rest, running and during a blow. The final blow comes out each time, once. Same with the ultimate art's keys: the form ends. On the keyboard too.
 - [ ] B9. Duchess: Restage shows a phantom of the enemies hit, which go through their last seconds again; during Finale, enemies no longer turn to her.
 - [ ] B10. Scholar: in Analyse's view, the hero walks and faces the locked target; the lens and the dials show without flickering, even full; the skill closes the view and costs nothing. L2 weakens the enemies observed and starts the recharge.
 - [ ] B10b. Scholar: full dial, R2, then take a hit: no damage, no flinch, a shockwave hurts the enemies around and their stance suffers.
@@ -43,10 +47,28 @@ Particular points:
 - [ ] B10d. Scholar: the symbol of Communion shows on a troll as on a soldier; a linked enemy loses a fifth of what the others lose. *(checked with one player)*
 - [ ] B11. Recluse: heavy attack casts the second spell, on foot, on horseback, and with the staff held in both hands.
 - [ ] B11b. Recluse: before its first use, the skill gauge shows black circles; the cocktails hurt; Soulblood Song is as strong with a staff as with another weapon.
+- [ ] B11e. Recluse, a torch in the left hand: after the cocktail of three magic affinities, the enemy gives magic, not fire. A blow of the torch gives fire.
+- [ ] B11f. Recluse: kill an enemy in one spell and use the skill while it falls: its affinity is collected.
+- [ ] B11g. Wylder: hold the skill's keys. The recharge has not started, and three points surround the enemy in front, up to 21 m. Release one key: nothing. Release both: the claw
+  leaves, the points vanish and the recharge starts. Hit while aiming: the skill is still ready.
 - [ ] B11c. Wylder, Slate Whetstone: a light attack right after Claw Shot, on the ground and in the air, is a special attack that sets the greatsword on fire; the claw alone does not. *(checked on the ground)*
-- [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too.
+- [ ] B11h. Wylder, no enemy around: hold the skill's keys on open ground. A thin blade of light points at the place ahead; raise and lower the camera, it moves. Release: the hero flies
+  there. Same with a wall, a ledge above, and a cliff edge: red light and no flight if nothing is within reach.
+- [ ] B11i. Wylder, Slate Whetstone: take a blow, or guard one, then Claw Shot and a light attack at once: the blade points forwards.
+- [ ] B12. Ironeye: arrows never run out; critical hits with the bow, on a large boss too. Aiming (left bumper held), then shooting, sends an arrow.
 - [ ] B13. Guardian: the ultimate takes off, dives and hits the ground; the halberd stays in hand; the wings last as long as the gauge. With the shield up, a dodge to the side plants the heavy stance. *(checked)*
 - [ ] B14. Executor: the cursed sword is seen and hurts before it is unleashed. The beast lasts 15 s, sprints and jumps high; ended early, the rest of the gauge is kept. The list of saved games shows the hero's face. *(checked)*
+- [ ] B13b. Guardian, then Raider: lock an enemy and walk around it, back, left and right, shield up or not: the hero keeps facing it, and stamina only drops on a blocked blow. *(checked)*
+- [ ] B14b. Executor, cursed sword drawn: the guard takes Nightreign's pose, standing and walking. Raised again and again, it still parries perfectly. With L2, the blade follows the left hand to its sheath.
+- [ ] B14a. Executor: strike without a pause in beast form: it ends after 15 s, once the last blow has landed. No critical hit on a staggered enemy. Used during the cursed sword's stance, the ultimate ends the stance.
+- [ ] B14c. Undertaker: a roll through an enemy's grab lights the ultimate art for 4 seconds, whatever the gauge. An ordinary attack dodged does not.
+- [ ] B14e. Undertaker: lock an enemy about 10 m away, with another one in between, and use the ultimate art: she stops at the locked one and leaps backwards. Without an enemy, she goes all the way.
+- [ ] B14f. Executor: reveal the cursed sword and strike with it: its shine stays around the blade.
+- [ ] B14g. Every hero: run and sprint next to an ordinary enemy: the stamina rises slowly. Against a boss already hurt, it goes down.
+- [ ] B14h. Every hero: jump against the body of a large enemy, then press jump again: the hero kicks off from it.
+- [ ] B14i. Every hero: with the skill recharging, press its keys during an attack: nothing more comes out.
+- [ ] B14f. Undertaker: during the trance, she runs fast as soon as the stick is pushed. The 14 seconds of her skill only start once the trance is over. *(checked)*
+- [ ] B14d. Scholar: more than 10 of the same grease or meat can be carried (20), more than 40 throwing daggers (60). Another hero keeps the ordinary limits.
 - [ ] B15. Each hero stands in their own way, feet included, with one weapon, with both hands and with a shield.
 - [ ] B16. Sizes: the Revenant is clearly the smallest, the Guardian the tallest. Feet stay on the ground, weapons in the hands, and blows land where they are seen.
 
@@ -54,10 +76,16 @@ Particular points:
 - [ ] C1. Sprint with the left stick; it stops with a second click or when stopping.
 - [ ] C2. Climb a low, a middle and a high ledge: the hero hangs, then pulls themselves up without a jump. Run up a wall, fall from high ground without damage.
 - [ ] C2a. Ledges are caught from about a metre away, under a ceiling, and on uneven rocks. *(checked on one ruined wall)*
+- [ ] C2d. Wall jump: quick, about 2 m high. With the stick towards the wall, the hero comes back to it and catches the ledge; with the stick released or to the side, they move away.
+- [ ] C2f. Jump, then push the stick another way: the hero drifts that way. Off a high ledge, they fall fast, without going through the ground or a wall.
+- [ ] C2g. Landing on the move: from 5 or 6 m the run goes on; from 9 m the hero rolls; sprinting goes on from any height. Standing still, only beyond 8 m is the landing heavy.
 - [ ] C2b. Sprinting makes the sound of footsteps.
 - [ ] C2c. After a very long fall without damage, the camera still turns freely.
+- [ ] C2e. Spiritspring, on foot: jump in the stream standing, walking and sprinting. The hero soars, the stick steers, no wall is crossed, and the landing never hurts. Torrent still uses it.
+  *(checked on a 47 m rise, standing and running; not with Torrent, nor in co-op)*
 - [ ] C3. Bottomless pits still kill, about three seconds into the fall. *(checked)*
 - [ ] C3b. A deadly pit that has a floor kills too.
+- [ ] C5b. While an enemy holds the hero, neither the skill nor the ultimate art comes out; both work again as soon as the hero is free. *(checked by forcing the state, not with a real grab)*
 - [ ] C4. Travel, die and load a save: the hero always stands on the ground. *(checked)*
 - [ ] C5. Critical hit on an enemy while a spirit hits it: its health drops and the move ends normally. *(checked on soldiers, not on a boss)*
 - [ ] C6. One hour of play without a crash.
@@ -102,7 +130,7 @@ Particular points:
 - [ ] G3. When everyone is down, everyone dies, and the game goes on normally.
 - [ ] G3b. New game, Revenant with a spirit out: losing to the first Grafted Scion plays the cutscene, with no revive gauge nor spirit left after it.
 - [ ] G4. The Revenant's ultimate revives a downed ally at once.
-- [ ] G5. An ally's ultimate offers the Undertaker theirs for 3 seconds. Their own gauge is the same before and after, for the ultimate art and for the enhanced trance.
+- [ ] G5. An ally's ultimate offers the Undertaker theirs for 4 seconds. Their own gauge is the same before and after, for the ultimate art and for the enhanced trance.
 - [ ] G6. Ironeye's mark, hit by several players, breaks once for everybody.
 - [ ] G7. The Scholar's Communion heals the allies who hit linked enemies; Analyse helps allies.
 - [ ] G8. The Revenant's spirits are seen by the others, at the same place.

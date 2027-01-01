@@ -16,7 +16,7 @@ sprint and wall climbing.
 **Play the ten Nightfarers with your friends, across the whole of Elden Ring.** The mod also runs without Seamless Co-op, solo and offline.
 
 > ### ⚠️ Pre-release
-> **Version 0.3.5 is a test version, not a final one.** It has been played solo, but its co-op changes are still being tested: expect bugs, and keep a
+> **Version 0.4.0 is a test version, not a final one.** It has been played solo, but its co-op changes are still being tested: expect bugs, and keep a
 > copy of your saves. Something wrong? Click *Report a problem* in `NightreignPort.bat` (or run `scripts/3-report.bat`) and open an [issue](https://github.com/Math0XK/NightreignPort/issues).
 
 > ## Read this first
@@ -24,7 +24,7 @@ sprint and wall climbing.
 > [github.com/Math0XK/NightreignPort](https://github.com/Math0XK/NightreignPort).
 >
 > - **You must own your own copy of both games**, installed on your computer: *Elden Ring* (with *Shadow of the Erdtree*) **and**
->   *Elden Ring Nightreign*. In co-op, this applies to **every player**.
+>   *Elden Ring Nightreign* (with *The Forsaken Hollows*). In co-op, this applies to **every player**.
 > - **This repository contains no game files**: no models, textures, sounds or data. `NightreignPort.bat` builds the mod on your computer from
 >   your own copies. It never changes the game folders and never uploads anything.
 > - **Do not share the `mod/` folder once it is built**: it contains data taken from the games. Share the project instead; everyone builds
@@ -40,7 +40,7 @@ sprint and wall climbing.
 Brings the characters of Elden Ring Nightreign to Elden Ring, with Mod Engine 3 and Seamless Co-op.
 The 10 characters are extra starting classes, with their own outfit, starting weapon, moveset, skill, ultimate art and passive ability.
 All of them have been created and played in game, offline and solo. Several co-op sessions took place, and the problems they showed have been worked on.
-**What versions 0.3.0 to 0.3.5 change has not been played in co-op yet**.
+**What versions 0.3.0 to 0.4.0 change has not been played in co-op yet**.
 
 In game, everything the mod adds is translated into the 15 languages of Elden Ring. Names and descriptions are Nightreign's official ones; only
 the descriptions of the Grail and of the outfits, and the welcome message, were written for this mod.
@@ -53,7 +53,7 @@ What you need, on Windows:
 | | Version |
 |---|---|
 | Elden Ring with Shadow of the Erdtree, on Steam | up to date (executable 2.7.2.0) |
-| Elden Ring Nightreign, on Steam | up to date (executable 1.3.3.0) |
+| Elden Ring Nightreign with The Forsaken Hollows, on Steam | up to date (executable 1.3.3.0) |
 | [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 or later |
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | latest; needed to play together, optional to play solo |
 | [Python](https://www.python.org) | 3.12 or later; tick "Add Python to PATH" |
@@ -105,7 +105,7 @@ Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` fold
 - **Ultimate art**: hold the action button and press the right trigger (A + RT), or **G** on the keyboard.
 - **Sprint**: click the left stick while running; click again, or stop, to end it.
 - Nightreign's round gauges show what is ready. The ultimate gauge fills with each blow, whatever its damage: about 85 with a sword,
-  45 with a colossal weapon. It also fills slowly by itself, in combat only.
+  45 with a colossal weapon. As in Nightreign, it also fills by itself in combat (0.3% per second), and with each enemy killed: 1.5%, or 0.5% when an ally kills it.
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. As in Nightreign, the gauge holds 40 points
   on a first fall, 90 on a second and 240 from the third; a blow takes off about 9 (dagger, claws) to 22 (colossal weapon), more with a heavy or charged attack.
   It fills up again if nobody hits them for 3.5 seconds, and they die after 15 seconds without help. Three minutes on their feet, or a rest, forgive a fall.
@@ -125,6 +125,7 @@ Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` fold
   Nothing to memorize. The [guide](docs/GUIDE.md#staffs-seals-and-spells) lists them all.
 - **Climbing**: jump, then press jump again against any wall to run up it, about 5 metres. A ledge within reach is grabbed and climbed;
   if there is none, the hero falls back.
+- **Spiritsprings**: no need for Torrent: jump in the stream, and steer with the stick.
 - **Falls**: as in Nightreign, falling is harmless on normal ground from any height; the game's bottomless pits are still deadly. With
   `fall_damage = yes`, falls hurt and kill as in Elden Ring.
 - A character is recognised by its starting class: a save created before the Nightreign weapons were added keeps its old weapons.
@@ -207,9 +208,9 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
   using the ultimate again, or L2, ends it and keeps what is left.
 - **Scholar**: Analyse opens a lens: left trigger (L2) weakens the enemies observed, right trigger (R2) strengthens the Scholar and their allies,
   the skill again closes it at no cost. With a full dial, R2 gives a brief shield that sends the next hit back as a shockwave. During Communion, linked heroes recover 30 % of the damage linked enemies take. Besides, the more an item is used, the stronger it gets (two extra levels, seen in its effect and not in its name). The count starts
-  over with each game session.
+  over with each game session. The Scholar also carries twice as many of these items, and half as many more throwing knives, 99 at most; a pot still needs a free cracked pot.
 - **Undertaker**: the trance lasts 8 s; with a full gauge, hold the skill and press the right trigger for an enhanced 15 s trance that
-  dodges on its own. An ally's ultimate offers the Undertaker theirs for 3 s (45 m), without emptying the gauge.
+  dodges on its own. An ally's ultimate offers the Undertaker theirs for 4 s (45 m), without emptying the gauge. So does dodging an enemy's grab.
 
 ## Playing in co-op (Seamless Co-op)
 - Every player must have the same version of this mod, the same `natives/Nightfarer` folder (settings included) and the same version of
