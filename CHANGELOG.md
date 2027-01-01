@@ -25,7 +25,7 @@ In co-op, every player must have the same version.
 - Executor: a perfect parry with the cursed sword costs a tenth of the stamina, as in Nightreign. It cost as much as an ordinary guard, also when drawing the sword just before a blow
   ([#33](https://github.com/Math0XK/NightreignPort/issues/33))
 - The Executor's Blade guards as in Nightreign: physical damage blocked entirely (45% before), and slightly less stamina lost.
-- Undertaker, Confluence: rolling through an enemy's grab now offers an ultimate art, as an ally's does ([#19](https://github.com/Math0XK/NightreignPort/issues/19)). **Not confirmed in game yet.**
+- Undertaker, Confluence: rolling through an enemy's grab now offers an ultimate art, as an ally's does ([#19](https://github.com/Math0XK/NightreignPort/issues/19)).
   The offer lasts 4 s, as in Nightreign's files, instead of 3. The ultimate art of another Undertaker counts too, unless it was itself offered.
 - Scholar, Bagcraft: twice as many of each item with levels can be carried, and half as many more throwing knives, 99 at most. A pot still needs a free cracked pot.
 - Wall jump: the hero rose twice as high as in Nightreign, in slow motion. They now fall as fast as there. With the stick held towards the wall, they come back against it instead
@@ -36,8 +36,7 @@ In co-op, every player must have the same version.
   downwards. Only what stood straight ahead counted, so that on open ground nothing did but enemies.
 - Wylder: the flaming attack after the claw shot holds the greatsword the right way round. After a blow received or guarded, the wrist stayed in its resting grip, and the blade
   pointed backwards until the next ordinary attack. This concerned the moves of every character.
-- Every character: running and sprinting no longer use stamina, which even comes back slowly, as in Nightreign. Only the fight against a boss makes them tiring
-  ([#38](https://github.com/Math0XK/NightreignPort/issues/38)).
+- Every character: running and sprinting no longer use stamina, which even comes back slowly, as in Nightreign. Only the fight against a boss makes them tiring.
 - Undertaker, Loathsome Hex: the charge stops at the locked enemy, or at the first one straight ahead, and she leaps backwards. It always went on for its 27 m
   ([#41](https://github.com/Math0XK/NightreignPort/issues/41)).
 - Executor: the shine of the cursed sword no longer fills the screen. It was a hundred times too big ([#33](https://github.com/Math0XK/NightreignPort/issues/33)).
@@ -67,7 +66,7 @@ In co-op, every player must have the same version.
 - Recluse: affinities can still be collected from an enemy that just died, for six seconds, the time it takes to fall
   ([#29](https://github.com/Math0XK/NightreignPort/issues/29)).
 - Guardian and Raider: a locked enemy is faced again while moving, also behind the shield, and a fight no longer empties their stamina. The game multiplies the tilt of the stick by
-  the size of the body: these two, the tallest, kept starting to run fast, back turned ([#38](https://github.com/Math0XK/NightreignPort/issues/38)).
+  the size of the body: these two, the tallest, kept starting to run fast, back turned.
 - Undertaker: her skill starts to recharge when the trance ends, as in Nightreign. It did so when it started, and half of the wait was over by the end
   ([#42](https://github.com/Math0XK/NightreignPort/issues/42)). The Raider's waits for the end of his move too.
 - Undertaker: during the trance, she runs fast as soon as she moves, as in Nightreign ([#43](https://github.com/Math0XK/NightreignPort/issues/43)).
