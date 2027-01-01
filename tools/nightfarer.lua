@@ -1197,6 +1197,7 @@ function ExecFallStart(...)                            -- leaving the ground wit
       SetVariable("JumpAttackForm", 0); SetVariable("JumpUseMotion_Bool", false); SetVariable("JumpMotion_Override", 0.01)
       SetVariable("JumpAttack_Land", 0); SetVariable("SwingPose", 0); IS_ATTACKED_JUMPMAGIC = FALSE
       SetVariable("JumpDirection", 0); SetVariable("JumpAngle", 0); SetVariable("JumpFookShotVariation", ground and 1 or 2)
+      SetVariable("JumpAttack_HandCondition", c_Style == HAND_RIGHT and 0 or c_Style == HAND_LEFT_BOTH and GetEquipType(HAND_LEFT, WEAPON_CATEGORY_CROSSBOW) == TRUE and 3 or 1)          -- the grip of now, not of the last jump
       ExecEventAllBody("W_Jump_FookShot"); return TRUE
     end
   end
