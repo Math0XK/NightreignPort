@@ -223,6 +223,12 @@ local function cool()
   NF.cooling = NF.time; NF.full_at = math.max(NF.full_at or 0, NF.time) + COOLDOWN[NF.hero]
   if not NF.spare then NF.full_at = NF.time + COOLDOWN[NF.hero]; act0(2002, BASE + 100 + NF.hero) end
 end
+-- Nightreign holds the recharge of some skills back: the Undertaker's while her trance lasts (PlayerCommonParam, effects 709000 and 709010), the Raider's
+-- while he plays the moves of his (animation event 1003)
+local function hold(dt)
+  if NF.spare then if (NF.full_at or 0) > NF.time then NF.full_at = NF.full_at + dt end
+  elseif has(BASE + 100 + NF.hero) then NF.full_at = NF.time + COOLDOWN[NF.hero]; act0(2002, BASE + 100 + NF.hero) end
+end
 -- Ironeye's Marking is paid for as it is sent; when something else takes the hero at that very moment, such as a blow, the dash
 -- never starts: the ability is given back
 local function unpaid()
@@ -240,7 +246,7 @@ local function spend(a)
     NF.bonus = NF.free()                                                                       -- the one offered by an ally costs nothing
     if NF.bonus then NF.freed = NF.time; NF.boon("ult") elseif dll then NF.due = NF.time else NF.gauge = 0 end
     if NF.hero == 6 then act0(2002, 705010); act0(2002, BASE + 523) end
-  elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 and NF.hero ~= 1 then cool(); NF.dashed = dll and NF.hero == 3 and NF.time or nil end          -- Analyse only starts recharging once it has been fired (see each)
+  elseif COOLDOWN[NF.hero] > 0 and NF.hero ~= 9 and NF.hero ~= 1 and NF.hero ~= 10 then cool(); NF.dashed = dll and NF.hero == 3 and NF.time or nil end          -- Analyse only starts recharging once it has been fired (see each)
 end
 -- Nor does the claw shot: the press only aims, and the chain leaves when both keys are released. Interrupted before, it costs nothing
 local shoot = N.ExecFookShot
@@ -687,13 +693,13 @@ local function trance(dt)
   N.ExecChangeTranceBlend(); N.ExecTrance()
   if before == 0 and GetVariable("AddTranceBlend") == 1 then spend(SKILL) end
   if before == 1 and was == 3 and GetVariable("IndexTranceBlend") == 0 then
-    NF.better = GetVariable("IsEnhanceTrance") == 1; NF.trance = NF.better and 15 or 8; NF.full = NF.gauge; NF.chain = 0
+    NF.better = GetVariable("IsEnhanceTrance") == 1; NF.trance = NF.better and 15 or 8; NF.full = NF.gauge; NF.chain = 0; cool()
     NF.spared = NF.better and NF.free(); if NF.spared then NF.freed = NF.time end          -- offered by an ally: the gauge stays as it is
     give(NF.better and 709010 or 709000); give(NF.better and BASE + 392 or BASE + 391)
   end
   if not NF.trance then return end
   local stop = N.ExecTranceEnd() == TRUE
-  NF.trance = NF.trance - dt; stop = stop or NF.trance <= 0
+  hold(dt); NF.trance = NF.trance - dt; stop = stop or NF.trance <= 0
   if NF.better then if not NF.spared then NF.gauge = NF.full * math.max(0, NF.trance) / 15 end; undying() end
   if stop or env0(1000) <= 0 then
     if NF.better and not NF.spared then NF.gauge = 0 end; NF.trance = nil; give(NF.better and 709011 or 709001); give(BASE + 204); give(BASE + 205); SetVariable("AddTranceBlend", 0)
@@ -965,8 +971,9 @@ local each = {
       give(BASE + 320 + n); NF.hits = {}
     end
   end,
-  function()                                         -- Raider: during Retaliate, a killing blow leaves a little health
+  function(dt)                                       -- Raider: during Retaliate, a killing blow leaves a little health
     if has(103020) then undying() end
+    if dll and NF.mine then local n = env0(9531, 5); if n >= 541000 and n < 543000 then hold(dt) end end
   end,
   function(dt)                                       -- Revenant: the chosen spirit arrives in the middle of the move
     if on(SPIRITS) then heal(dt); NF.family()
@@ -1254,6 +1261,7 @@ function NF.hud(h)
   local function put(k, v) env0(9530, k, math.floor(v)) end
   local skill = 1000
   if NF.trance and not NF.better then skill = 1000 * NF.trance / 8
+  elseif NF.trance and not NF.spare then skill = 0
   elseif not NF.skill_ready() then skill = math.max(0, math.min(999, 1000 * (1 - ((NF.full_at or NF.time) - NF.time - (NF.spare and COOLDOWN[h] or 0)) / COOLDOWN[h]))) end
   put(1, skill); put(2, NF.ult_ready() and 1000 or math.min(999, NF.gauge * 10)); put(15, NF.free() and 1 or 0)
   if h == 7 then
