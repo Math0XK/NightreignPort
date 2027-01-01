@@ -141,7 +141,8 @@ Q[375] = function() return NF.wings or 0 end       -- wings spread as long as th
 Q[383] = function() return #NF.elements end
 Q[389] = function() return 1 end
 Q[423], Q[424] = function() return 0 end, function() return 1000 end
-Q[425] = function() return FALSE end
+-- the Undertaker's charge has reached the enemy it is meant for: it stops there, and she leaps backwards
+Q[425] = function() return bool(dll and NF.mine and env0(9561, env0(9531, 6), env0(9531, 5) >= 695000 and 1 or 0) == 1) end
 Q[380], Q[381], Q[376] = function(k) return bool(on(SPIRITS) and NF.spirit == k or not on(SPIRITS) and NF.called) end, function() return TRUE end,
   function(k) return NF.fell[k] and 1 or 0 end                    -- a spirit that fell in battle only comes back with half its health
 NF.fell = {}

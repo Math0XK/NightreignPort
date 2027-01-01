@@ -224,6 +224,22 @@ unsafe fn aim(c: *mut u8, most: f32) {
     let gap = x.atan2(z) - dx.atan2(dz); let most = most.to_radians(); let gap = gap.sin().atan2(gap.cos()).clamp(-most, most);
     let half = (-dx).atan2(-dz) / 2.0 + gap / 2.0; (b.add(0x50) as *mut [f32; 4]).write_unaligned([0.0, half.sin(), 0.0, half.cos()]);
 }
+/// The Undertaker's charge: 1 once she is within 1.5 m of the enemy it is meant for, where Nightreign stops it and throws her backwards. The locked enemy,
+/// whoever stands in between; otherwise the first one straight ahead. Chosen just before she leaves, 0.93 s into the move (0.63 s in the air).
+/// `t`: time into the move (ms).
+static STAKED: AtomicUsize = AtomicUsize::new(0);
+pub unsafe fn stake(t: i32, air: bool) -> i32 {
+    let Some(me) = player() else { return 0 }; let (Some(p), Some(b)) = (place(me), physics(me)) else { return 0 }; let leaves = if air { 630 } else { 930 };
+    if t < leaves {
+        let locked = crowd().into_iter().find(|c| *c.add(0xC9) != 0 && foe(*c) && place(*c).is_some_and(|q| apart(p, q) < 45.0));
+        STAKED.store(locked.or_else(|| hooked(me)).map_or(0, |c| c as usize), Relaxed); return 0
+    }
+    if t > leaves + 800 { return 0 } let c = STAKED.load(Relaxed) as *mut u8;
+    if c.is_null() || !crowd().contains(&c) { return 0 } let Some(q) = place(c) else { return 0 };
+    let (dx, dz) = facing(b); let (x, z) = (q[0] - p[0], q[2] - p[2]); let wide = girth(c).1;
+    // beside or behind her already: one frame of the charge is up to 1.5 m
+    (x.hypot(z) - wide < 1.5 || x * dx + z * dz < 0.0 && x.hypot(z) - wide < 4.0) as i32
+}
 #[cfg(feature = "trial")]
 pub static WAY: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
 /// Tilt of the blow, from the hand to the middle of the enemy.
