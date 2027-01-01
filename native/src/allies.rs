@@ -244,12 +244,76 @@ unsafe fn touched(t: i32) -> Option<*mut u8> {
 /// `sure`: the script has seen the blow land.
 pub unsafe fn hook(t: i32, sure: bool) -> i32 {
     let near = |c: &*mut u8| player().and_then(|p| Some((place(p)?, place(*c)?))).is_some_and(|(p, q)| (q[0] - p[0]).hypot(q[2] - p[2]) - girth(*c).1 <= (t - 170) as f32 / 300.0 * CHAIN + 0.5);
-    let Some(c) = touched(t).or_else(|| player().and_then(|p| sought(p, sure)).filter(|c| sure || near(c))) else { PREY.store(0, Relaxed); return 0 }; PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
+    let Some(c) = touched(t).or_else(|| player().and_then(|p| sought(p, sure)).filter(|c| sure || near(c))) else { PREY.store(0, Relaxed); return gripped(t) };
+    PREY.store(c as usize, Relaxed); if large(c) { 20 } else { aim(c, 20.0); slope(c); 21 }
+}
+
+/// Where the chain grips when it meets no enemy, as Nightreign's own code looks for it: a ray of 20 m from the chest, the way the hero faces, tilted
+/// towards what the camera looks at (40 degrees down, 50 up). If it meets nothing, 5 m downwards, every 2 m, from its end back to the hero: on open ground the claw
+/// bites far ahead. `wall`: met by the first ray. The second value is false if there is nothing to grip.
+#[derive(Clone, Copy)]
+struct Grip { at: [f32; 3], wall: bool }
+const REACH: f32 = 20.0;
+const VIEW: f32 = 60.0;
+const DOWN: f32 = 5.0;
+const STEP: f32 = 2.0;
+const CHEST: f32 = 1.2;
+/// How far along `way` the scenery is, from 0 to 1.
+unsafe fn first(from: [f32; 3], way: [f32; 3]) -> Option<f32> {
+    if !hit(from, way) { return None } let (mut a, mut b) = (0.0f32, 1.0f32);
+    for _ in 0..9 { let m = (a + b) / 2.0; if hit(from, way.map(|w| w * m)) { b = m } else { a = m } } Some(b)
+}
+unsafe fn grip(hero: *mut u8) -> Option<(Grip, bool)> {
+    if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 { return None }
+    let (p, b) = (place(hero)?, physics(hero)?); let (dx, dz) = facing(b); let from = [p[0], p[1] + CHEST, p[2]];
+    let tilt = hud::gaze().map_or(0.0, |(eye, look)| {                 // what stands between the camera and the hero does not count
+        let gap = (0..3).map(|k| (from[k] - eye[k]) * look[k]).sum::<f32>().max(0.0); let start = [0, 1, 2].map(|k| eye[k] + look[k] * gap); let far = look.map(|v| v * VIEW);
+        let part = first(start, far).unwrap_or(1.0); let to = [0, 1, 2].map(|k| start[k] + far[k] * part - from[k]); to[1].atan2(to[0].hypot(to[2]))
+    }).clamp(-40f32.to_radians(), 50f32.to_radians());
+    let way = [dx * tilt.cos(), tilt.sin(), dz * tilt.cos()]; let along = |m: f32| [0, 1, 2].map(|k| from[k] + way[k] * m);
+    if let Some(part) = first(from, way.map(|w| w * REACH)) { return Some((Grip { at: along(REACH * part), wall: true }, true)) }
+    let mut m = REACH;
+    while m > 0.0 { let q = along(m); if let Some(part) = first(q, [0.0, -DOWN, 0.0]) { return Some((Grip { at: [q[0], q[1] - DOWN * part, q[2]], wall: false }, true)) } m -= STEP }
+    Some((Grip { at: along(REACH), wall: false }, false))
+}
+/// The grip of the throw in progress: where, the drift of the coordinates back then, when it was chosen.
+static GRIP: Mutex<Option<(Grip, [f32; 3], Instant)>> = Mutex::new(None);
+/// 1 once the chain has reached the scenery. The place is chosen as it leaves the hand; an enemy within reach comes first.
+unsafe fn gripped(t: i32) -> i32 {
+    let (Some(me), Ok(mut g)) = (player(), GRIP.lock()) else { return 0 }; let now = drift();
+    if g.is_none_or(|g| g.2.elapsed().as_millis() > t.max(0) as u128) {
+        *g = grip(me).filter(|g| g.1).map(|(g, _)| (g, now, Instant::now()));
+    }
+    let (Some((g, base, _)), Some(p)) = (*g, place(me)) else { return 0 }; if hooked(me).is_some() { return 0 }
+    let at = moved(g.at, base, now); let far = (at[0] - p[0]).hypot(at[2] - p[2]).hypot(at[1] - p[1] - CHEST); (far <= (t - 170) as f32 / 300.0 * CHAIN + 0.5) as i32
+}
+/// The hero follows the chain to the place it grips: the move carries them straight ahead, this bends it up or down and stops it there.
+/// `t`: time into the move (ms), `dt`: 0 while paused. Returns 1 once arrived.
+pub unsafe fn pull(t: i32, dt: f32) -> i32 {
+    let Some((g, base, _)) = GRIP.lock().ok().and_then(|g| *g) else { return 0 }; let (Some(p), Some(b)) = (player().and_then(|p| place(p)), body()) else { return 0 };
+    if !(150..=1100).contains(&t) || dt <= 0.0 { return 0 }
+    let at = moved(g.at, base, drift()); let (x, z) = (at[0] - p[0], at[2] - p[2]); let flat = x.hypot(z); let near = if g.wall { 0.7 } else { 0.3 };
+    let left = flat - near; let (dx, dz) = facing(b); if left < 0.15 || x * dx + z * dz < 0.0 { return 1 }
+    // in front of a wall, the ground at its foot if the chain bit that low; otherwise as high as the chest was aimed
+    let (sx, sz) = (p[0] + x / flat * left, p[2] + z / flat * left);
+    let foot = if g.wall { first([sx, at[1] + 0.6, sz], [0.0, -0.6 - CHEST - 0.3, 0.0]).map_or(at[1] - CHEST, |k| at[1] + 0.6 - k * (0.9 + CHEST)) } else { at[1] };
+    let stop = [sx, foot, sz]; if !floor(stop, 25.0) { return 0 }                                           // over a chasm: the move alone, as the game allows it
+    let now = t as f32 / 1000.0; let own = rush(now) - rush(now - dt); let far = left / (17.0 - rush(now)).max(1.0);
+    let step = (own * far.clamp(1.0, 1.6)).min(left);
+    let to = [p[0] + x / flat * step - dx * own, p[1] + (stop[1] - p[1]) * step / left, p[2] + z / flat * step - dz * own];
+    let over = [0.0, 0.5, 1.0, 1.5].into_iter().find(|up| passes([p[0], p[1] + up, p[2]], [stop[0], stop[1] + up, stop[2]], 0.3));
+    if let Some(up) = over { (b.add(0x70) as *mut [f32; 3]).write_unaligned([to[0], to[1] + f32::min(up, 6.0 * dt), to[2]]); risk() } 0
 }
 
 /// While the claw shot is aimed: the enemy the chain would reach from here, 1 if there is one. The display surrounds it (hud.rs).
 static SIGHT: AtomicUsize = AtomicUsize::new(0);
-pub unsafe fn aiming() -> i32 { let c = player().and_then(|p| hooked(p)); SIGHT.store(c.map_or(0, |c| c as usize), Relaxed); c.is_some() as i32 }
+/// 2: no enemy, but something to grip; 3: nothing within reach. The place is then that of the other reticle.
+static LANDING: Mutex<Option<[f32; 3]>> = Mutex::new(None);
+pub unsafe fn aiming() -> i32 {
+    let Some(me) = player() else { return 0 }; let c = hooked(me); SIGHT.store(c.map_or(0, |c| c as usize), Relaxed); let g = if c.is_none() { grip(me) } else { None };
+    if let Ok(mut s) = LANDING.lock() { *s = g.map(|g| g.0.at) } if c.is_some() { 1 } else { g.map_or(0, |g| if g.1 { 2 } else { 3 }) }
+}
+pub fn spotted() -> Option<[f32; 3]> { LANDING.lock().ok().and_then(|s| *s) }
 pub unsafe fn sighted() -> Option<*mut u8> { let c = SIGHT.load(Relaxed) as *mut u8; (!c.is_null() && crowd().contains(&c) && foe(c)).then_some(c) }
 
 /// Can a body go from `a` to `b`? Rays at thigh and head height, in the center and on both sides; the game steps over the rest.

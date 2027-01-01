@@ -167,8 +167,11 @@ rawset(N, "SetSlowFeet", function()
 end)
 
 ---- 3. casting: action + left / right strong attack, as in Nightreign ------------------------------
-local all = function(e) SetAttackHand(HAND_RIGHT); ExecEventAllBody(e) end
-local half = function(e, b) SetAttackHand(HAND_RIGHT); ExecEventHalfBlend(N[e], b) end
+-- After a blow, even a guarded one, Elden Ring keeps the right wrist in the resting grip until the next ordinary attack: the blade of a one-handed
+-- weapon then points backwards in the hero's own moves. Nightreign lets go of it (ResetRightArmAdd)
+local function loosen() SetVariable("RightArmAddWeight_a02", 0); SetVariable("RightArmAddWeight_a03", 0) end
+local all = function(e) loosen(); SetAttackHand(HAND_RIGHT); ExecEventAllBody(e) end
+local half = function(e, b) loosen(); SetAttackHand(HAND_RIGHT); ExecEventHalfBlend(N[e], b) end
 local start = {
   [SKILL] = {
     function() NF.hook = 0; NF.landed = nil; SetVariable("AddFookShotBlend", 1); ResetRequest() end,
@@ -921,7 +924,8 @@ local each = {
     if since > 0.17 and since < 0.65 and NF.hook == 0 then
       -- the targeted enemy comes before the scenery behind it; 20 and 21 come from the DLL, according to its size
       local prey = NF.mine and env0(9534, math.floor(since * 1000), NF.hit and 1 or 0) or 0
-      NF.hook = prey > 0 and prey or NF.hit and 21 or has(BASE + 310) and 1 or 0
+      if prey == 1 then give(BASE + 310) end         -- the scenery: the other computers learn it from this effect
+      NF.hook = prey > 0 and prey or NF.hit and 21 or not (dll and NF.mine) and has(BASE + 310) and 1 or 0
     end
     -- the enemy the chain would reach, for Nightreign's reticle: while aiming, and until the chain leaves
     NF.aimed = dll and NF.mine and (GetVariable("AddFookShotBlend") == 1 or fire and since < 0.17) and env0(9559) or 0
@@ -930,6 +934,8 @@ local each = {
     if dll and NF.hook == 20 and NF.mine then
       local n = env0(9531, 5); if n == 500010 or n == 505010 then NF.landed = env0(9538, env0(9531, 6), dt * 10000) == 1 or NF.landed
       elseif n == 500015 or n == 505015 then env0(9538, env0(9531, 6), 0) end
+    elseif dll and NF.hook == 1 and NF.mine then
+      local n = env0(9531, 5); if n == 500010 or n == 505010 then NF.landed = env0(9560, env0(9531, 6), dt * 10000) == 1 or NF.landed end
     end
   end,
   function(dt)                                       -- Guardian: wings
@@ -1155,7 +1161,7 @@ function ExecFallStart(...)                            -- leaving the ground wit
   if NF.hero == 1 and env0(200) == TRUE then           -- nor is leaving it at the end of the claw shot: the hero leaps on
     local ground = IsNodeActive("FookShotMove_CMSG") == TRUE or IsNodeActive("AirFookShotMove_Land_CMSG") == TRUE
     if ground or IsNodeActive("AirFookShotMove_CMSG") == TRUE then
-      if NF.hook == 20 and not NF.landed and NF.thrown_at and NF.time - NF.thrown_at < 1.8 then return FALSE end      -- still being pulled to the enemy
+      if (NF.hook == 20 or NF.hook == 1 and dll and NF.mine) and not NF.landed and NF.thrown_at and NF.time - NF.thrown_at < 1.8 then return FALSE end      -- still being pulled to the enemy
       SetVariable("JumpAttackForm", 0); SetVariable("JumpUseMotion_Bool", false); SetVariable("JumpMotion_Override", 0.01)
       SetVariable("JumpAttack_Land", 0); SetVariable("SwingPose", 0); IS_ATTACKED_JUMPMAGIC = FALSE
       SetVariable("JumpDirection", 0); SetVariable("JumpAngle", 0); SetVariable("JumpFookShotVariation", ground and 1 or 2)
