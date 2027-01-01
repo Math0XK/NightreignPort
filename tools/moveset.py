@@ -145,6 +145,7 @@ SHARED = {102000: 9700540, 102010: 9700541, 102022: 9700542, 102150: 9700543, 10
 GLOW = 8883011, 8883012, 8883013          # shine of a fully drawn bow; brought by skilldata.Port.arrows
 FEINT = 708200                             # the Scholar's thrusts may be cut short by a step back (nightfarer.lua); brought by skilldata.Port.markers
 DRAWN, BLADE = 609, 8200    # state of the Executor whose cursed sword is out of its sheath; its strikes: number of the katana's + 8200
+NIGHT = 627          # state Nightreign gives during the fights that end a night
 SAFE = 2400          # state (stateInfo) the script gives the hero if the ultimate_invincibility option is on; free in both games
 
 STEPS = {100001000: 1001, 100002000: 2001, 100003000: 3001, 100003100: 3101}        # walk, run, landing and dodge
@@ -177,6 +178,13 @@ def convert_tae(raw, version, kinds, effects, port=None):
                 # the Executor's strikes with his cursed sword drawn: their own numbers, that of the blade (skilldata.Port.blade), not of the katana left at the hip
                 if kind == 1 and struct.unpack_from("<h", t.d, p + 14)[0] == DRAWN: struct.pack_into("<i", t.d, p + 8, BLADE + struct.unpack_from("<i", t.d, p + 8)[0])
             if kind not in kinds: continue
+            # recovery of stamina while sprinting: a quarter, or none "at night" (627), a condition Elden Ring does not read here. None where the script gives
+            # the quarter (moves with effect 100002), a quarter elsewhere
+            if kind == 225 and struct.unpack_from("<H", t.d, p + 2)[0] == NIGHT:
+                if any(k in (66, 67) and struct.unpack_from("<i", t.d, q)[0] == 100002 for _, k, q in t.events(anim)):
+                    struct.pack_into("<i", t.d, p, 0)
+                    gone |= {o for o, k, q in t.events(anim) if k == 225 and q != p and struct.unpack_from("<i", t.d, q)[0] == 25}
+                else: gone.add(at)
             # footsteps: same moments, other numbers (measured on the moves both games share)
             if kind == 129 and struct.unpack_from("<i", t.d, p)[0] == 15 and struct.unpack_from("<i", t.d, p + 4)[0] in STEPS:
                 struct.pack_into("<2i", t.d, p, 8, STEPS[struct.unpack_from("<i", t.d, p + 4)[0]])

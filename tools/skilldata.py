@@ -435,6 +435,9 @@ class Port:
         for i in SCRIPT_EFFECTS: self.effect(i)
         for i, new in SHARED.items(): self.borrow(i, new)
         for k in (340, 341): add(k, 0.9, source=rows[8541], f220=0.0, H342=464)                                                  # fall without damage, from any height
+        # running fast costs stamina in the fight against a boss only (nightfarer.lua): Elden Ring's "out of combat" state, which makes its run free;
+        # a quarter of the usual recovery (45 points per second); the state Nightreign's sprint asks for
+        add(345, 0.2, H342=499); add(346, 0.5, f12=0.089, i180=-1); add(347, 0.2, H342=627)
         # bosses as tough as Nightreign's with several players (native/src/bosses.rs): posture damage and ailments received, health
         for k in range(15): add(750 + k, f604=0.95 - 0.05 * k)
         for k, v in enumerate((0.85, 0.70)): add(770 + k, **{f"f{o}": v for o in range(864, 892, 4)})
