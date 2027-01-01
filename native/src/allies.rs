@@ -556,7 +556,7 @@ pub unsafe extern "system" fn blow(part: *mut u8, from: *mut u8, hit: *mut u8) {
 }
 /// Enemies that just died: (character, its number, when). The Recluse still absorbs the affinity left on them while they fall.
 static FALLING: Mutex<Vec<(usize, u64, Instant)>> = Mutex::new(vec![]);
-const FALL: f32 = 3.0;             // seconds: the time to fall, and to react
+const FALL: f32 = 6.0;             // seconds: the time to fall, and to react. In Nightreign the mark itself lasts 30 s (7500601 to 7500604)
 pub unsafe fn falling(c: *mut u8) -> bool { let own = mark(c); FALLING.lock().is_ok_and(|f| f.iter().any(|(who, n, t)| *who == c as usize && *n == own && t.elapsed().as_secs_f32() < FALL)) }
 unsafe fn remember() {
     let Ok(mut all) = LOSSES.lock() else { return }; let mut before = all.take().unwrap_or_default(); let mut now = HashMap::new();
