@@ -727,10 +727,13 @@ unsafe extern "system" fn freeze(c: *mut u8, on: bool) {
     let flags = c.add(0x1C8); *flags = *flags & 0xFB | (on as u8) << 2;
 }
 
-/// Direction of the wall hit, in degrees from the gaze (0 ahead, 90 to the right), or 999.
+/// Direction of the wall hit, or of the enemy's body, in degrees from the gaze (0 ahead, 90 to the right), or 999.
 unsafe fn wall() -> i32 {
     let near: Vec<i32> = (-7..=8).map(|k| k * 45 / 2).filter(|a| probe(*a, 60, 75) == 1 && probe(*a, 130, 75) == 1).collect();
-    if near.is_empty() { return 999 }
+    if near.is_empty() {
+        let (Some((x, z)), Some((_, sx, sz))) = (allies::body_near(), stance()) else { return 999 };
+        return (x * sz - z * sx).atan2(x * sx + z * sz).to_degrees() as i32
+    }
     let (s, c) = near.iter().map(|a| (*a as f32).to_radians().sin_cos()).fold((0.0, 0.0), |(a, b), (s, c)| (a + s, b + c));
     s.atan2(c).to_degrees() as i32
 }

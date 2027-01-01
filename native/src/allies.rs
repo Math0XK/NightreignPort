@@ -204,6 +204,14 @@ pub unsafe fn girth(c: *mut u8) -> (f32, f32) { physics(c).map_or((1.5, 0.4), |b
 pub unsafe fn team(c: *mut u8) -> u8 { *c.add(0x6C) }
 pub unsafe fn foe(c: *mut u8) -> bool { !matches!(team(c), 0 | 1 | 2 | 26 | 47) && !FAMILY.contains(&(c.add(0x60) as *const i32).read_unaligned()) && vitality(c).is_some_and(|h| *h > 0) }
 unsafe fn large(c: *mut u8) -> bool { let (tall, wide) = girth(c); tall > 2.65 || wide > 0.75 || team(c) == 7 }
+/// An enemy's body right next to the hero who jumps, as high as their feet at least: where it is from them (x, z). In Nightreign it is a wall like any other.
+pub unsafe fn body_near() -> Option<(f32, f32)> {
+    let me = player()?; let p = place(me)?;
+    crowd().into_iter().filter(|c| *c != me && foe(*c)).filter_map(|c| {
+        let q = place(c)?; let (tall, wide) = girth(c); let (x, z) = (q[0] - p[0], q[2] - p[2]); let gap = x.hypot(z) - wide;
+        (gap < 0.75 && x.hypot(z) > 0.05 && p[1] + 0.3 < q[1] + tall && p[1] + 1.6 > q[1]).then_some((gap, (x, z)))
+    }).min_by(|a, b| a.0.total_cmp(&b.0)).map(|n| n.1)
+}
 /// The enemy in front of `hero`, within reach of the chain: 21 m, like the scenery (skilldata.hook), and as high as one can aim.
 const CHAIN: f32 = 21.0;
 unsafe fn hooked(hero: *mut u8) -> Option<*mut u8> { sought(hero, false) }
