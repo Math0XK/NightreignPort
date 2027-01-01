@@ -377,6 +377,13 @@ for k, theirs in pairs(pace) do
   local ours = ER[k]
   ER[k] = function(...) if runs() and (k == "SpeedUpdate" or read("MoveSpeedIndex") == 3) or k == "SpeedUpdate" and steel() then return theirs(...) end; return ours(...) end
 end
+-- The Undertaker's trance: as soon as she runs, she runs fast, without a key. Nightreign reads it from a mark of its running animations (effect 5030), that
+-- Elden Ring's do not carry
+do local stride = ER.SpeedUpdate
+function ER.SpeedUpdate(...)
+  stride(...)
+  if NF.hero == 10 and (has(709000) or has(709010)) and read("MoveSpeedIndex") == 1 and N.SetSlowFeet() ~= TRUE then act0(2018); SetVariable("MoveSpeedIndex", 2) end
+end end
 -- Out of the claw shot, the hero leaps, and lands sprinting; a jump made while sprinting lands sprinting too
 local fire = hkbFireEvent
 -- Spiritsprings: a jump made in the stream takes off as in Nightreign, whatever the pace. Its animations rise 31, 47, 61 or 77 m;
