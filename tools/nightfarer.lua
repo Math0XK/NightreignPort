@@ -126,9 +126,10 @@ NF.query = Q
 Q[369] = function() return bool(NF.skill_ready()) end
 Q[370] = function() return bool(NF.ult_ready()) end
 Q[371] = function() return NF.hero end
-Q[411] = function() return bool(NF.landed) end       -- claw shot: the hero has reached the enemy, their momentum stops there
--- relics, and "it is night": sprinting then uses stamina, and running out of it stops the sprint. Always the case here, like Elden Ring's run
-Q[305] = function(k) return k == 627 and TRUE or FALSE end
+Q[411] = function() return bool(NF.landed) end       -- claw shot: the hero has reached the enemy or the place it grips, their momentum stops there
+-- relics, and "it is night": the fight against a boss. Only then do running fast, sprinting and the jumps made from them use stamina, and running out
+-- of it stops the sprint. The rest of the time it even comes back, at a quarter of its usual speed (see part 5)
+Q[305] = function(k) return k == 627 and bool(NF.night) or FALSE end
 -- downed hero: hits to receive, time left. Only the player's computer keeps this count; on the others, their body follows their moves
 Q[372], Q[373] = function() return NF.mine and (NF.need or 0) or 1 end, function() return NF.mine and (NF.left or 0) or 45 end
 Q[1011] = function() return 1 end
@@ -1284,6 +1285,9 @@ function Update()
   if NF.mine and on(REST) and NF.clock > (NF.sought or 0) then NF.sought = NF.clock + 0.25; if env0(9543) == 1 then NF.rested(); give(BASE + 675) end end
   NF.posture(h, math.min(GetDeltaTime(), 0.25))
   if h == 0 then return end
+  -- running fast is Elden Ring's own move, which costs stamina in any fight: effect 345 takes it for a peaceful run, 346 gives a quarter of the usual recovery
+  NF.night = dll and NF.mine and env0(9554) == 1
+  if NF.night then give(BASE + 347) elseif NF.mine and has(100002) then give(BASE + 345); if not has(BASE + 346) then give(BASE + 346) end end
   SetVariable("IndexHero", h); SetVariable("UniqueIdleBlend_Upperbody_ChangeIndex", 1)
   local dt = math.min(GetDeltaTime(), 0.25); NF.time = NF.time + dt; NF.dt = dt
   NF.life3, NF.life2, NF.life1 = NF.life2, NF.life1, env0(1000)
