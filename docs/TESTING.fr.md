@@ -51,12 +51,19 @@ Points particuliers :
 - [ ] B11f. Anachorète : tuer un ennemi d'un seul sort et utiliser la compétence pendant qu'il tombe : son affinité est récupérée.
 - [ ] B11g. Rôdeur : maintenir les touches de la compétence. La recharge n'a pas commencé, et trois points entourent l'ennemi en face, jusqu'à 21 m. Relâcher une touche : rien. Relâcher les deux : le grappin part et la recharge commence.
 - [ ] B11c. Le rôdeur, Pierre à aiguiser : une attaque légère juste après le Tir de griffe, au sol et en l'air, est une attaque spéciale qui enflamme l'espadon ; la griffe seule ne le fait pas. *(vu au sol)*
+- [ ] B11h. Rôdeur, sans ennemi autour : maintenir les touches de la compétence sur un terrain dégagé. Une fine lame de lumière désigne l'endroit visé ; lever et baisser la caméra la déplace. Relâcher : le héros y vole. Même chose avec un mur, un rebord en hauteur et le bord d'une falaise : lumière rouge et aucun vol si rien n'est à portée.
+- [ ] B11i. Rôdeur, Pierre à aiguiser : recevoir un coup, ou en bloquer un, puis Tir de griffe et aussitôt une attaque légère : la lame pointe vers l'avant.
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 - [ ] B13. Gardien : l'ultime décolle, plonge et frappe le sol ; la hallebarde reste en main ; les ailes durent autant que la jauge. Bouclier levé, une esquive de côté plante la garde lourde. *(vu)*
 - [ ] B14. Exécuteur : l'épée maudite se voit et blesse avant d'être révélée. La bête dure 15 s, sprinte et saute haut ; arrêtée plus tôt, le reste de la jauge est gardé. La liste des parties montre le visage du héros. *(vu)*
 - [ ] B14b. Exécuteur, épée maudite dégainée : la garde prend la pose de Nightreign, à l'arrêt comme en marchant. Relevée plusieurs fois de suite, elle pare toujours parfaitement. Avec L2, la lame suit la main gauche jusqu'à son fourreau.
 - [ ] B14a. Exécuteur : frapper sans arrêt en forme de bête : elle finit au bout de 15 s, une fois le dernier coup porté. Pas de coup critique sur un ennemi déséquilibré. Lancé pendant la posture de l'épée maudite, l'ultime met fin à la posture.
 - [ ] B14c. Fossoyeuse : une roulade à travers la saisie d'un ennemi allume la technique ultime pendant 4 secondes, quelle que soit la jauge. Une attaque ordinaire esquivée, non.
+- [ ] B14e. Fossoyeuse : verrouiller un ennemi à environ 10 m, avec un autre entre les deux, et lancer l'ultime : elle s'arrête à l'ennemi verrouillé et bondit en arrière. Sans ennemi, elle va jusqu'au bout.
+- [ ] B14f. Exécuteur : révéler l'épée maudite et frapper avec : son éclat reste autour de la lame.
+- [ ] B14g. Tous les héros : courir et sprinter près d'un ennemi ordinaire : l'endurance remonte lentement. Contre un boss déjà blessé, elle baisse.
+- [ ] B14h. Tous les héros : sauter contre le corps d'un grand ennemi, puis appuyer de nouveau sur saut : le héros prend appui dessus.
+- [ ] B14i. Tous les héros : compétence en recharge, appuyer sur ses touches pendant une attaque : rien d'autre ne sort.
 - [ ] B14d. Érudit : il peut porter plus de 10 graisses ou viandes identiques (20) et plus de 40 dagues de lancer (60). Un autre héros garde les limites ordinaires.
 - [ ] B15. Chaque héros se tient à sa façon, pieds compris, avec une arme, à deux mains et avec un bouclier.
 - [ ] B16. Tailles : la Revenante est nettement la plus petite, le Gardien le plus grand. Les pieds restent au sol, les armes dans les mains, et les coups portent là où on les voit.
