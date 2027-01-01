@@ -36,10 +36,11 @@ for k, v in pairs(extra) do ER[k] = v end          -- the engine looks these fun
 local read, absent = GetVariable, {}
 -- how far the stick is, from 0 to 1, or 2 to run fast. The game multiplies it by the size of the body, one frame in two: above 1.1, the Guardian (1.15) and the
 -- Raider (1.12) kept starting to run fast, which costs stamina in a fight and turns their back to the locked enemy, even behind the shield
-local function tilt(v) return v > 1 and v < 1.6 and 1 or v end
+function NF.tilt(v) if type(v) == "number" and v > 1 and v < 1.6 then return 1 end; return v end
+function NF.steady() local v = read("MoveSpeedLevel"); if NF.hero > 0 and NF.tilt(v) ~= v then SetVariable("MoveSpeedLevel", 1) end end
 function N.GetVariable(k)
   if absent[k] then return 0 end
-  local ok, v = pcall(read, k); if ok then return k == "MoveSpeedLevel" and tilt(v) or v end
+  local ok, v = pcall(read, k); if ok then return k == "MoveSpeedLevel" and NF.tilt(v) or v end
   absent[k] = true; return 0
 end
 for _, k in ipairs({"ExecGroundNonCombatAreaEnter", "ExecGroundNonCombatAreaLeave"}) do N[k] = function() return FALSE end end   -- Nightreign's areas
@@ -225,7 +226,7 @@ local function cool()
 end
 -- Nightreign holds the recharge of some skills back: the Undertaker's while her trance lasts (PlayerCommonParam, effects 709000 and 709010), the Raider's
 -- while he plays the moves of his (animation event 1003)
-local function hold(dt)
+function NF.hold(dt)
   if NF.spare then if (NF.full_at or 0) > NF.time then NF.full_at = NF.full_at + dt end
   elseif has(BASE + 100 + NF.hero) then NF.full_at = NF.time + COOLDOWN[NF.hero]; act0(2002, BASE + 100 + NF.hero) end
 end
@@ -370,7 +371,7 @@ setmetatable(N, {__index = ER, __newindex = ER})   -- from now on, the script's 
 local function steel() return NF.hero == 2 and has(701530) end          -- the Guardian behind his planted shield, see part 4
 local function runs() return NF.hero > 0 and on(SPRINT) and c_IsStealth ~= TRUE and not NF.beast end
 function GetVariable(k)          -- Elden Ring only knows three gaits: for its functions, sprinting is running fast
-  local v = read(k); if v == 3 and k == "MoveSpeedIndex" then return 2 end; if k == "MoveSpeedLevel" then return tilt(v) end; return v
+  local v = read(k); if v == 3 and k == "MoveSpeedIndex" then return 2 end; if k == "MoveSpeedLevel" then return NF.tilt(v) end; return v
 end
 for k, theirs in pairs(pace) do
   local ours = ER[k]
@@ -699,7 +700,7 @@ local function trance(dt)
   end
   if not NF.trance then return end
   local stop = N.ExecTranceEnd() == TRUE
-  hold(dt); NF.trance = NF.trance - dt; stop = stop or NF.trance <= 0
+  NF.hold(dt); NF.trance = NF.trance - dt; stop = stop or NF.trance <= 0
   if NF.better then if not NF.spared then NF.gauge = NF.full * math.max(0, NF.trance) / 15 end; undying() end
   if stop or env0(1000) <= 0 then
     if NF.better and not NF.spared then NF.gauge = 0 end; NF.trance = nil; give(NF.better and 709011 or 709001); give(BASE + 204); give(BASE + 205); SetVariable("AddTranceBlend", 0)
@@ -973,7 +974,7 @@ local each = {
   end,
   function(dt)                                       -- Raider: during Retaliate, a killing blow leaves a little health
     if has(103020) then undying() end
-    if dll and NF.mine then local n = env0(9531, 5); if n >= 541000 and n < 543000 then hold(dt) end end
+    if dll and NF.mine then local n = env0(9531, 5); if n >= 541000 and n < 543000 then NF.hold(dt) end end
   end,
   function(dt)                                       -- Revenant: the chosen spirit arrives in the middle of the move
     if on(SPIRITS) then heal(dt); NF.family()
@@ -1026,7 +1027,7 @@ local BEAST = BASE + 370
 local function play(n) if n == 20000 or n == 3030 then NF.boon("roar") end; if n ~= 20010 and n ~= 3035 then NF.leaving = nil end; NF.pose, NF.pose_at = n, NF.time; act0(154, HAND_RIGHT); ExecEventAllBody("W_NfBeast" .. n) end
 -- The hero's body comes back in the beast's posture, and takes a third of a second to stand up, all limbs twisted: nobody sees them until then
 local function beast_over() NF.beast, NF.leaving = nil, nil; NF.veil = NF.time; give(BASE + 204); ExecEventAllBody("W_Idle") end
-local function unveil()
+function NF.unveil()
   if not NF.veil or not dll then return end
   local since = NF.time - NF.veil; env0(9562, since < 0.3 and 1000 or 20); if since >= 0.3 then NF.veil = nil end
 end
@@ -1116,7 +1117,7 @@ end
 function DemonBeastIdle_onUpdate() ExecEventAllBody("W_Idle") end
 local WILD = 15                                       -- seconds in this form; the gauge drains over that time, and leaving early keeps the rest
 function NF.beast_watch()
-  unveil()
+  NF.unveil()
   if NF.beast_at then
     if IsNodeActive("DemonBeastStart_CMSG") ~= TRUE and NF.time - NF.beast_at > 0.3 then NF.beast_at = nil             -- interrupted
     elseif NF.time - NF.beast_at > 0.65 then                                   -- the beast appears in the middle of the roar
@@ -1278,7 +1279,7 @@ function NF.hud(h)
 end
 local update = Update
 function Update()
-  if NF.hero > 0 then local v = read("MoveSpeedLevel"); if tilt(v) ~= v then SetVariable("MoveSpeedLevel", 1) end end
+  NF.steady()
   update()
   local h = 0
   for i = 1, 10 do if has(BASE + i) then h = i; break end end
