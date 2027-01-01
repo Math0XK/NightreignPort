@@ -20,7 +20,7 @@ sprint and wall climbing.
 > [github.com/Math0XK/NightreignPort](https://github.com/Math0XK/NightreignPort).
 >
 > - **You must own your own copy of both games**, installed on your computer: *Elden Ring* (with *Shadow of the Erdtree*) **and**
->   *Elden Ring Nightreign*. In co-op, this applies to **every player**.
+>   *Elden Ring Nightreign* (with *The Forsaken Hollows*). In co-op, this applies to **every player**.
 > - **This repository contains no game files**: no models, textures, sounds or data. `NightreignPort.bat` builds the mod on your computer from
 >   your own copies. It never changes the game folders and never uploads anything.
 > - **Do not share the `mod/` folder once it is built**: it contains data taken from the games. Share the project instead; everyone builds
@@ -49,7 +49,7 @@ What you need, on Windows:
 | | Version |
 |---|---|
 | Elden Ring with Shadow of the Erdtree, on Steam | up to date (executable 2.7.2.0) |
-| Elden Ring Nightreign, on Steam | up to date (executable 1.3.3.0) |
+| Elden Ring Nightreign with The Forsaken Hollows, on Steam | up to date (executable 1.3.3.0) |
 | [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 or later |
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | latest; needed to play together, optional to play solo |
 | [Python](https://www.python.org) | 3.12 or later; tick "Add Python to PATH" |

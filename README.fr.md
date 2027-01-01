@@ -21,7 +21,7 @@ reliques, et le sprint et l'escalade de Nightreign.
 > [github.com/Math0XK/NightreignPort](https://github.com/Math0XK/NightreignPort).
 >
 > - **Il faut posséder sa propre copie des deux jeux**, installée sur l'ordinateur : *Elden Ring* (avec *Shadow of the Erdtree*) **et**
->   *Elden Ring Nightreign*. En coop, c'est vrai pour **chaque joueur**.
+>   *Elden Ring Nightreign* (avec *The Forsaken Hollows*). En coop, c'est vrai pour **chaque joueur**.
 > - **Ce dépôt ne contient aucun fichier des jeux** : ni modèle, ni texture, ni son, ni donnée. L'installateur fabrique le mod sur votre
 >   ordinateur, à partir de vos copies, sans modifier les dossiers des jeux et sans rien envoyer.
 > - **Ne partagez pas le dossier `mod/` une fois fabriqué** : il contient des données tirées des jeux. Partagez plutôt le projet ; chacun
@@ -50,7 +50,7 @@ Ce qu'il faut, sous Windows :
 | | Version |
 |---|---|
 | Elden Ring avec Shadow of the Erdtree, sur Steam | à jour (exécutable 2.7.2.0) |
-| Elden Ring Nightreign, sur Steam | à jour (exécutable 1.3.3.0) |
+| Elden Ring Nightreign avec The Forsaken Hollows, sur Steam | à jour (exécutable 1.3.3.0) |
 | [me3](https://github.com/garyttierney/me3/releases) (Mod Engine 3) | 0.14.0 ou plus récent |
 | [Seamless Co-op](https://www.nexusmods.com/eldenring/mods/510) | la dernière ; nécessaire pour jouer ensemble, facultatif en solo |
 | [Python](https://www.python.org) | 3.12 ou plus récent ; cocher « Add Python to PATH » |
