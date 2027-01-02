@@ -85,7 +85,7 @@ COOLDOWN = (8, 13.5, 10, 12, 12, 0, 0, 0, 12, 14)             # seconds (Nightre
 
 ATTACK = (56, 60, 64, 68, 476)                                 # attack multipliers of SpEffectParam
 WAVES = (7105, 7131, 7145)                                    # shots of Single Shot's wave
-COCKTAILS = (8000, 8001, 8002, 8003, 8010, 8011, 8012, 8013, 8014, 8015, 8020, 8021, 8022, 8023); COCKTAIL_POWER = 1.5
+COCKTAILS = (8000, 8001, 8002, 8003, 8010, 8011, 8012, 8013, 8014, 8015, 8020, 8021, 8022, 8023); OWN_STRENGTH = 0x20     # AtkParam_Pc, byte 129
 # Status icons added by portraits.py: skill (bright, then greyed), ultimate art, absorbed elements
 SKILL_ICON, WAIT_ICON, ULT_ICON, ELEMENT_ICONS = 20800, 20810, 20820, (20831, 20832, 20833, 20834)
 GROUPS = (180, 166, 167, 168, 172, 173)    # spCategory where one effect replaces another (only 100 to 174 and 180 do), free: skill, ultimate, elements, cursed sword
@@ -272,8 +272,11 @@ class Port:
             if i in self.nr["Bullet"].rows: self.bullet(i); kind = 1
             elif i in self.nr["SpEffectParam"].rows: self.effect(i); out.append((slot, 67, struct.pack("<i", i))); continue
             else: i = self.attack(i); kind = 0
-            for new in set(self.er["AtkParam_Pc"].rows) - before:      # a spell benefits from the staff, a cocktail does not: it grows in native/src/powers.rs (brew)
-                r = self.er["AtkParam_Pc"].rows[new]; scale(r, COCKTAIL_POWER)
+            # Fired by a move, an attack only has the strength of the weapon held: the cocktail's own, and its element, count for nothing without this flag
+            # (measured: every cocktail did the same damage, whatever its numbers). It grows in native/src/powers.rs (brew)
+            for new in set(self.er["AtkParam_Pc"].rows) - before:
+                r = self.er["AtkParam_Pc"].rows[new]
+                if any(struct.unpack_from("<H", r, o)[0] for o in (80, 82, 84, 86, 392)): r[129] |= OWN_STRENGTH; scale(r, 0)
             assert row not in self.er["BehaviorParam_PC"].rows; self.added["BehaviorParam_PC"] += 1
             r = self.er["BehaviorParam_PC"].rows[row] = bytearray(self.nr["BehaviorParam_PC"].rows[row_of(7300)]); r[9] = kind; struct.pack_into("<i", r, 12, i)
             out.append((slot, 2 if kind else 1, j))

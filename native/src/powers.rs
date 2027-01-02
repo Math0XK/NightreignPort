@@ -47,6 +47,12 @@ unsafe fn might(weapon: i32) -> f32 {
     if base == 0 { return 1.0 }
     base as f32 / STAFF * (1.0 + if weapon / 1_000_000 == 33 { 0.75 } else { 1.45 } * honed(weapon))
 }
+/// What the game multiplies an attack's own strength by: the upgrades of the left weapon, whatever fires the attack (x 1 to x 4; measured with every grip).
+unsafe fn gain(weapon: i32) -> f32 {
+    let Some(r) = bosses::table(4).and_then(|t| bosses::row(t, weapon - weapon % 100)) else { return 1.0 };
+    let rank = (r.add(218) as *const i16).read_unaligned() as i32 + weapon % 100;
+    bosses::table(6).and_then(|t| bosses::row(t, rank)).map_or(1.0, |r| (r.add(124) as *const f32).read_unaligned()).clamp(0.1, 10.0)
+}
 /// Returns the growth reached, in hundredths.
 pub unsafe fn brew(level: i32) -> i32 {
     let (Ok(mut all), Some(t)) = (BREWED.lock(), bosses::table(3)) else { return 0 };
@@ -57,8 +63,9 @@ pub unsafe fn brew(level: i32) -> i32 {
     let staff = (0..2).filter_map(|h| spells::arm(h)).filter(|w| w / 1_000_000 == 33).map(|w| honed(w)).fold(0.0, f32::max);
     let far = staff.max(((level - 1) as f32 / 120.0).clamp(0.0, 1.0)); let (g, mixed) = (1.0 + GROWTH * far, 1.0 + MIXED * far);
     let borrowed = spells::arm(1).map_or(1.0, |w| might(w));         // the Song already has the strength of the weapon in hand
+    let gained = spells::arm(0).map_or(1.0, |w| gain(w));           // and the cocktails would follow the left hand: a greatshield alone made them x 3.9
     for (p, was, song) in all.iter() {
-        let v = (*was as f32 * if *song { VIGOR * g / borrowed } else { lift(*was as f32) * mixed }).round().min(65535.0) as u16; let p = *p as *mut u16; if p.read_unaligned() != v { p.write_unaligned(v) }
+        let v = (*was as f32 * if *song { VIGOR * g / borrowed } else { lift(*was as f32) * mixed / gained }).round().min(65535.0) as u16; let p = *p as *mut u16; if p.read_unaligned() != v { p.write_unaligned(v) }
     }
     (mixed * 100.0) as i32
 }

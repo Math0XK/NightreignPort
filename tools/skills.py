@@ -160,7 +160,8 @@ def main():
             when = struct.unpack_from("<f", t.d, struct.unpack_from("<q", t.d, at)[0])[0]; poly, _, slot, _ = struct.unpack_from("<4i", t.d, p)
             shots.append((when, poly, slot & 0xFF)); gone.add(at)
         t.remove(sg.CAST, gone); t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n
-        for when, poly, slot in shots or [(0.67, -1, s) for s, _, _ in parts]:
+        # 220: the chest. Without a point of the body, the magic blade left from nowhere and never touched anything
+        for when, poly, slot in shots or [(0.67, 220, s) for s, _, _ in parts]:
             for s, kind, what in parts:
                 if s == slot: t.add(sg.CAST, when, when + 0.1, kind, what if kind == 67 else struct.pack("<8i", *((poly, 0, what, 0, 1 << 26) if kind == 2 else (0, 0, what, 1023, 0)), 0, 0, 0))
         tables[new] = t; assert f"a{new}.tae" not in known
