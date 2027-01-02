@@ -124,8 +124,11 @@ def main():
         except ImportError: stop(f'A Python module is missing. Open a terminal and run this command, then start again:\n"{sys.executable}" -m pip install cryptography pillow numpy')
     node = shutil.which("node")
     if not node: stop("Node.js 22.15 or newer is required (nodejs.org).")
-    found = tuple(map(int, re.findall(r"\d+", subprocess.run([node, "-v"], capture_output=True, text=True).stdout)[:2]))
-    if found < (22, 15): stop("Node.js is too old: version 22.15 or newer is required.")
+    try: said = subprocess.run([node, "-v"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace"); answer, code = said.stdout.strip(), said.returncode
+    except OSError as e: answer, code = str(e), "none"
+    found = re.search(r"^v(\d+)\.(\d+)\.\d+", answer, re.M)
+    if not found: stop(f"Node.js does not answer when asked for its version (exit code: {code}): {node}\n{answer[-600:]}\nInstall it again (nodejs.org), then start again.")
+    if tuple(map(int, found.groups())) < (22, 15): stop(f"Node.js {found[0]} is too old: version 22.15 or newer is required (nodejs.org).\nThis is the one Windows finds first: {node}\nIf you have a newer one, uninstall this one, then start again.")
     games = {g: find(g, getattr(o, g)) for g in NAMES}; versions = {g: version(games[g] / NAMES[g][1]) for g in NAMES}
     for g in NAMES: print(f"[OK] {NAMES[g][0]} {versions[g]}: {games[g]}")
     seal = json.loads(SEAL.read_text("utf-8")) if SEAL.exists() else None

@@ -2,6 +2,13 @@
 
 In co-op, every player must have the same version.
 
+## Unreleased
+
+### Fixed
+- Installation: the window could show a recent Node.js as right, then refuse to build because it was "too old". The build now looks for Node.js in the same places as the check
+  ([#52](https://github.com/Math0XK/NightreignPort/issues/52)).
+- Installation: when Node.js is refused, the message gives its version and where it is, and a Node.js that does not answer is no longer called too old.
+
 ## 0.4.1 (pre-release, 2027-01-02)
 **Pre-release: played solo; not tested in co-op yet.** Every player needs this version, and the mod must be built again.
 

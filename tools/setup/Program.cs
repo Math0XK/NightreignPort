@@ -159,6 +159,8 @@ public class Program {
     /// A hidden program whose answer is awaited: the window never freezes.
     static Process Quiet(string file, string arguments) {
         var i = new ProcessStartInfo(file, arguments) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false) };
+        // A program installed while the window is open is not yet in this process's PATH: the build must find the same ones as check.ps1.
+        i.EnvironmentVariables["Path"] = Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.Machine) + ";" + Environment.GetEnvironmentVariable("Path", EnvironmentVariableTarget.User);
         i.EnvironmentVariables["NoDefaultCurrentDirectoryInExePath"] = "1"; i.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8"; i.EnvironmentVariables["PYTHONUNBUFFERED"] = "1"; return Process.Start(i);
     }
     static async Task<Table> Script(string path) {
