@@ -15,7 +15,7 @@ HEAVY = {160, 19160, 19450, 19460, 19470, 19560, 19570, 20440, 20441, 20442, 204
 SWORD = {170, 19070, 19170, 23070}
 COMMON = {*SWORD, 27060, 27070, 202060, 202061, 202062, 202021, 202022, 202023, *range(27150, 27314), *range(19480, 19497), *HEAVY}
 # movement specific to Nightreign, absent from Elden Ring: they keep their number (sprint, wall jump, climbing, downed hero, spiritsprings)
-NATIVE = {20300, 20301, 20302, 20310, 20320, 20330, 22300, 26260, 202155, 202165, 202175, 202156, 202166, 202176, 202185, *range(202400, 202404), 202410, 202411, 202420,
+NATIVE = {20300, 20301, 20302, 20310, 20320, 20330, 22300, 26260, 202155, 202165, 202175, 202156, 202166, 202176, 202185, *range(202400, 202404), 202410, 202411, 202420, 202050,
           *range(202070, 202081), 202450, 202460, 202470, 202471, 202480, 202481, 202490, 17302, 17022, 17032, 17342, 17013, 17023, 17033, 17043, *range(17350, 17354), 17360, 17370, 17430, 17440,
           17460, 17470, 17600, 17650, 17651, 18300, 20500, 70020, 70021,
           5, *(n + k for n in range(99200, 99300, 10) for k in (0, 5, 6)), 99350, 99355, 99356}        # standing posture of each hero, laid over the ordinary one: body, left leg, right leg
@@ -37,7 +37,7 @@ STATES = {
     "Attack_SM": ["AttackArrowBoth"],
     "AttackRight_SM": ["AttackRightBackStepCancel"], "AttackBoth_SM": ["AttackBothBackStepCancel"], "AttackLeft_SM": ["AttackLeftBackStepCancel"],
     "BackStep StateMachine": ["LadyBackStep", "LadyBackStep2"],
-    "NewJump StateMachine": ["Jump_FookShot", "WallJumpReady", "WallJumpStart", "WallJumpCancelEarly", "WallJumpCancelLate", "Climb_High_Start", "Climb_High_End",
+    "NewJump StateMachine": ["Jump_FookShot", "Jump_S", "WallJumpReady", "WallJumpStart", "WallJumpCancelEarly", "WallJumpCancelLate", "Climb_High_Start", "Climb_High_End",
                              "Climb_Middle_Start", "Climb_Middle_End", "Climb_Low_Start", "Jump_Land_To_Sprint",
                              "SuperJump", "SuperJumpLoop"],
 }

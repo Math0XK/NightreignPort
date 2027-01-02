@@ -145,6 +145,7 @@ pub unsafe fn ask(what: i32, _x: i32) -> i32 {
         7 => session().len() as i32,
         8 => player().map_or(0, |p| moves(p)[0].1),                                                     // its category: the weapon
         10 => battle() as i32,
+        11 => player().is_some_and(|p| rescue::fell(p)) as i32,                                         // am I really on the ground?
         9 => near(30.0).filter(|c| worn(*c, |e| e == _x).is_some() && crossing(*c, _x, if _x == PACT { 1.4 } else { 0.3 }, 3.0, |n, _| if _x == PACT { (650000..660000).contains(&n) } else { n == 581020 }).is_some()).count() as i32,
         #[cfg(feature = "trial")]
         98 => { FAKE.store(player().map_or(0, |p| p as usize), Relaxed); 1 }                             // my own hits, as if they were an ally's
@@ -461,7 +462,7 @@ const STICK: (f32, f32) = (10.0, 2.0);
 pub unsafe fn air(push: f32, angle: f32) {
     let (Ok(mut own), Some(me)) = (AIR.lock(), player()) else { return }; let (Some(at), Some(b)) = (place(me), physics(me)) else { return }; let now = drift();
     let Some(&(n, _, _, t)) = moves(me).first() else { return }; let falls = matches!(n, 4000 | 4050 | 202040);
-    let aloft = falls || matches!(n, 202000..=202039) && t > 0.2 || matches!(n, 202410..=202439) && t > 0.07;
+    let aloft = falls || matches!(n, 202000..=202039 | 202050) && t > 0.2 || matches!(n, 202410..=202439) && t > 0.07;
     // the leap out of the claw shot has its own rule (vault)
     if RAY.load(Relaxed) == 0 || PHYSICS.load(Relaxed) == 0 || !aloft || LEAP.lock().is_ok_and(|l| l.as_ref().is_some_and(|l| l.since.is_some())) { *own = None; return }
     if own.as_ref().is_none_or(|a| a.seen.elapsed().as_secs_f32() > 0.15) {

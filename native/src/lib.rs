@@ -483,10 +483,13 @@ unsafe fn plumb(ahead: i32, height: i32, reach: i32) -> i32 {
     hit([at.0[0] + dx * d, at.0[1] + height as f32 / 100.0, at.0[2] + dz * d], [0.0, reach as f32 / 100.0, 0.0]) as i32
 }
 
-// Climbing, in the proportions of Nightreign's animations: (minimum ledge height, distance from feet to hands, time to reach it);
+// Climbing, in the proportions of Nightreign's animations: (minimum ledge height, distance from feet to hands, longest time to reach it);
 // then when, in the animation that pulls them up, the body is at the top (tools/skills.py, pull)
 const CLIMBS: [(f32, f32, f32); 3] = [(0.35, 0.0, 0.60), (0.90, 1.16, 0.30), (1.45, 1.44, 0.35)];
 const PULL: f32 = 0.27;
+// On the way to the ledge: meters per second, and the shortest time, that of the pose being blended in (tools/skills.py). Already level with it, the hero does
+// not hang there waiting
+const HAUL: (f32, f32) = (2.7, 0.25);
 const REACH: f32 = 2.4;
 #[derive(Clone, Copy)]
 struct Climb { since: Option<Instant>, done: bool, kind: usize, base: [f32; 3], from: [f32; 3], hang: [f32; 3], top: [f32; 3] }
@@ -537,7 +540,8 @@ unsafe fn climb() -> i32 {
     let (Ok(mut c), Some(b)) = (CLIMB.lock(), body()) else { return 1 };
     if c.since.is_none() { allies::risk() }
     let now = allies::drift(); let here = |p| allies::moved(p, c.base, now); let (from, hang, top) = (here(c.from), here(c.hang), here(c.top)); *c = Climb { base: now, from, hang, top, ..*c };
-    let since = c.since.get_or_insert_with(Instant::now).elapsed().as_secs_f32(); let reach = CLIMBS[c.kind].2; let t = since / reach;
+    let since = c.since.get_or_insert_with(Instant::now).elapsed().as_secs_f32(); let far = (0..3).map(|k| (c.hang[k] - c.from[k]).powi(2)).sum::<f32>().sqrt();
+    let reach = if c.kind == 0 { CLIMBS[0].2 } else { (far / HAUL.0).clamp(HAUL.1, CLIMBS[c.kind].2) }; let t = since / reach;
     let mix = |a: [f32; 3], b: [f32; 3], up: f32, on: f32| { let m = |k: usize, t: f32| a[k] + (b[k] - a[k]) * t.clamp(0.0, 1.0); [m(0, on), m(1, up), m(2, on)] };
     let ease = |t: f32| { let t = t.clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) };
     if c.kind == 0 {

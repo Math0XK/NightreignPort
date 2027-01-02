@@ -284,6 +284,9 @@ cocktail. L'ordre ne compte pas, et « magie + feu » vaut aussi bien pour deux 
 | Feu + foudre + sacré | paratonnerre planté devant soi, frappé par des éclairs blancs |
 | Magie + foudre + sacré | tempête de glace, à l'abri dans un bloc de glace |
 
+Les cocktails font des dégâts de leur propre élément, quelle que soit l'arme tenue. Ils gagnent en force avec le niveau ou l'amélioration du bâton, selon le plus
+avancé des deux : plus de quatre fois plus forts à la fin. Sacré seul, ou sacré avec un seul autre élément, donne un cocktail de soutien, sans dégâts propres.
+
 ## Ce qui n'est pas dans le mod
 - Les autres reliques de Nightreign et ses coupes : seulement quatre reliques par personnage.
 - Les autres armes, les boss, les cartes et les expéditions de Nightreign.

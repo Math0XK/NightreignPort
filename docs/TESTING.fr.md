@@ -12,7 +12,7 @@ le ZIP fabriqué par `scripts/3-report.bat`.
 - [ ] A1. Extraire le ZIP dans un dossier neuf et suivre seulement le README, sans aide. Noter chaque étape peu claire.
 - [ ] A2. `NightreignPort.bat` ouvre sa fenêtre ; « Fabriquer le mod » finit sur « Prêt à jouer ». Changer un réglage : le jeu le suit au lancement suivant.
 - [ ] A3. Sans la fenêtre : `python tools/install.py` finit sur « Done » ; `scripts/2-play.bat` n'affiche que des lignes `[OK]`, puis le jeu démarre.
-- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.4.0 by Math0XK ».
+- [ ] A4. L'écran titre affiche « Elden Ring Nightreign Port v0.4.1 by Math0XK ».
 - [ ] A5. Le menu principal ne propose pas le jeu en ligne officiel, et aucune fenêtre d'Easy Anti-Cheat n'apparaît.
 - [ ] A6. Sans le dossier `SeamlessCoop`, `scripts/2-play.bat` lance le mod en solo, et les personnages du jeu d'origine n'apparaissent pas.
   *(vu : chargement, déplacement, une compétence, sauvegarde à part)*
@@ -47,6 +47,8 @@ Points particuliers :
 - [ ] B10d. Érudit : le symbole de la Communion se voit sur un troll comme sur un soldat ; un ennemi lié perd un cinquième de ce que perdent les autres. *(vu à un joueur)*
 - [ ] B11. Anachorète : l'attaque lourde lance le second sort, à pied, à cheval, et avec le bâton tenu à deux mains.
 - [ ] B11b. Anachorète : avant le premier usage, la jauge de compétence montre des cercles noirs ; les cocktails font mal ; l'Aria sanglante est aussi forte avec un bâton qu'avec une autre arme.
+- [ ] B11j. Anachorète : le même cocktail fait nettement plus mal avec un bâton amélioré, ou à un niveau plus élevé. La lame de magie et de foudre touche un ennemi à deux mètres. *(vu)*
+- [ ] B11k. Anachorète : après l'Aria sanglante, chaque coup sur un ennemi marqué rend des PC en plus de la vie. *(vu seul)*
 - [ ] B11e. Anachorète, une torche en main gauche : après le mélange de trois affinités magiques, l'ennemi donne de la magie, pas du feu. Un coup de torche donne du feu.
 - [ ] B11f. Anachorète : tuer un ennemi d'un seul sort et utiliser la compétence pendant qu'il tombe : son affinité est récupérée.
 - [ ] B11g. Rôdeur : maintenir les touches de la compétence. La recharge n'a pas commencé, et trois points entourent l'ennemi en face, jusqu'à 21 m. Relâcher une touche : rien. Relâcher les deux : le grappin part et la recharge commence.
@@ -55,6 +57,7 @@ Points particuliers :
 - [ ] B11i. Rôdeur, Pierre à aiguiser : recevoir un coup, ou en bloquer un, puis Tir de griffe et aussitôt une attaque légère : la lame pointe vers l'avant.
 - [ ] B12. Œil perçant : les flèches ne s'épuisent pas ; coups critiques à l'arc, aussi sur un gros boss.
 - [ ] B13. Gardien : l'ultime décolle, plonge et frappe le sol ; la hallebarde reste en main ; les ailes durent autant que la jauge. Bouclier levé, une esquive de côté plante la garde lourde. *(vu)*
+- [ ] B13b. Gardien : le coup porté derrière le bouclier fait des dégâts avec toutes les hallebardes. Avec le Pieu en pierre, chaque coup du tourbillon prolongé fait de vrais dégâts. *(vu)*
 - [ ] B14. Exécuteur : l'épée maudite se voit et blesse avant d'être révélée. La bête dure 15 s, sprinte et saute haut ; arrêtée plus tôt, le reste de la jauge est gardé. La liste des parties montre le visage du héros. *(vu)*
 - [ ] B13b. Gardien, puis Forban : verrouiller un ennemi et tourner autour, en arrière, à gauche et à droite, bouclier levé ou non : le héros reste face à lui, et l'endurance ne baisse que sur un coup paré. *(vu)*
 - [ ] B14b. Exécuteur, épée maudite dégainée : la garde prend la pose de Nightreign, à l'arrêt comme en marchant. Relevée plusieurs fois de suite, elle pare toujours parfaitement. Avec L2, la lame suit la main gauche jusqu'à son fourreau.
@@ -71,12 +74,12 @@ Points particuliers :
 - [ ] B16. Tailles : la Revenante est nettement la plus petite, le Gardien le plus grand. Les pieds restent au sol, les armes dans les mains, et les coups portent là où on les voit.
 
 ## C. Règles communes
-- [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt.
-- [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter. Courir sur un mur, tomber de haut sans dégâts.
+- [ ] C1. Sprint au stick gauche ; il cesse au second clic ou à l'arrêt. Sauter pendant un sprint donne le long saut, à chaque fois. *(vu)*
+- [ ] C2. Franchir un rebord bas, un moyen et un haut : le héros s'accroche, puis se hisse sans sauter ; sur un rebord haut, les jambes suivent le mouvement jusqu'en haut. Courir sur un mur, tomber de haut sans dégâts.
 - [ ] C2a. Les rebords s'attrapent à un mètre environ, sous un plafond et sur des rochers irréguliers. *(vu sur un mur en ruine)*
 - [ ] C2d. Saut mural : vif, environ 2 m de haut. Stick vers le mur, le héros y revient et attrape le rebord ; stick relâché ou sur le côté, il s'en éloigne.
 - [ ] C2f. Sauter, puis pousser le stick d'un autre côté : le héros dérive de ce côté. Du haut d'un rebord, il tombe vite, sans traverser le sol ni un mur.
-- [ ] C2g. Atterrir en mouvement : de 5 ou 6 m, la course continue ; de 9 m, le héros roule ; le sprint continue quelle que soit la hauteur. À l'arrêt, l'atterrissage n'est lourd qu'au-delà de 8 m.
+- [ ] C2g. Atterrir en mouvement : de 5 ou 6 m, la course continue ; de 9 m, le héros roule ; le sprint continue quelle que soit la hauteur, même après la roulade. Anachorète, Érudit et Gardien font la roulade ordinaire. À l'arrêt, l'atterrissage n'est lourd qu'au-delà de 8 m.
 - [ ] C2b. Le sprint fait entendre les bruits de pas.
 - [ ] C2c. Après une très longue chute sans dégâts, la caméra tourne toujours librement.
 - [ ] C2e. Courant ascendant, à pied : sauter dedans à l'arrêt, en marchant et en sprintant. Le héros s'envole, le stick le dirige, il ne traverse aucun mur, et l'atterrissage ne blesse jamais. Torrent l'utilise toujours.
@@ -125,9 +128,11 @@ Points particuliers :
 - [ ] G2l. La jauge a trois parts dès la première chute : une remplie, deux sombres. *(vérifié seul)*
 - [ ] G2m. Quand un héros tombe, les ennemis autour le laissent et s'en prennent à quelqu'un encore debout. Une fois relevé, il est de nouveau attaqué. *(vérifié avec un esprit de la Revenante encore debout)*
 - [ ] G2n. Rôdeur : le premier coup mortel est esquivé, le deuxième le met à terre, et tous les joueurs voient sa jauge et peuvent le relever. *(vérifié seul ; à confirmer en coop)*
+- [ ] G2o. Un héros mis à terre en pleine roulade tombe à chaque fois, et ses alliés le voient au sol avec sa jauge. *(vu seul ; à confirmer en coop)*
 - [ ] G3. Quand tout le monde est à terre, tout le monde meurt, et la partie continue normalement.
 - [ ] G3b. Nouvelle partie, Revenante avec un esprit sorti : perdre contre le premier Rejeton greffé lance la cinématique, sans jauge de relève ni esprit ensuite.
 - [ ] G4. L'ultime de la Revenante relève d'un coup un allié à terre.
+- [ ] G4b. L'ultime du Gardien, s'il retombe à moins de 12 m, relève d'un coup un allié à terre, même avec une jauge à trois parts.
 - [ ] G5. L'ultime d'un allié offre le sien à la Fossoyeuse pendant 4 secondes. Sa propre jauge est la même avant et après, pour la technique ultime comme pour la transe renforcée.
 - [ ] G6. La marque d'Œil perçant, frappée à plusieurs, se brise une seule fois pour tout le monde.
 - [ ] G7. La Communion de l'Érudit soigne les alliés qui frappent les ennemis liés ; Analyse aide les alliés.

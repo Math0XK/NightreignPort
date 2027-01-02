@@ -280,6 +280,9 @@ matter, and "magic + fire" covers two magic and one fire as well as the reverse.
 | Fire + lightning + holy | lightning rod planted ahead, struck by white lightning |
 | Magic + lightning + holy | ice storm, with you safe inside a block of ice |
 
+Cocktails deal damage of their own element, whatever the weapon held. It grows with her level or her staff's upgrades, whichever is further along, and is more
+than four times as strong at the end. Holy only, and holy with a single other element, are support cocktails, with no damage of their own.
+
 ## What is not in the mod
 - Nightreign's other relics and its vessels: there are only four relics per character.
 - Nightreign's other weapons, bosses, maps and expeditions.

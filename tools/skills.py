@@ -50,6 +50,13 @@ def leap(d, on, up, steer=False):
     t = np.maximum(0, np.arange(len(m)) * seconds / (len(m) - 1) - 0.067); m[:, 1] = up * t - GRAVITY / 2 * t * t; m[:, 2] = -on * t
     if steer: full = (2.0 - on) / 10; m[:, 2] = -np.where(t < full, on * t + 5 * t * t, on * full + 5 * full ** 2 + 2.0 * (t - full))
     return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
+def hurl(d, on, up, start):
+    """Sprinting jump. Same rule as `leap`, but the run-up is kept: the body is thrown at
+      `start`, and the curve ends where it comes back to that height."""
+    seconds, tracks, T, R, motion = decode(d); m = np.frombuffer(motion, "<f4").reshape(-1, 4).copy(); assert len(m) > 1
+    t = np.arange(len(m)) * seconds / (len(m) - 1); run = np.interp(start, t, m[:, 2]); air = np.clip(t - start, 0, 2 * up / GRAVITY)
+    m[:, 1] = up * air - GRAVITY / 2 * air * air; m[t > start, 2] = run - on * air[t > start]
+    return hkx.bake(d, seconds, T, R, m.astype("<f4").tobytes(), tracks)
 AIR = 9.8 + 4.0                        # likewise in a spiritspring's stream (row 201)
 SOARS = {202070: 29.4, 202071: 36.0, 202072: 41.0, 202073: 46.0, 202078: 32.5, 202079: 55.0}         # its event 530, 0.63 s after the start: speed upward (rows 3000 to 3009)
 SOARING = 0.63
@@ -135,8 +142,12 @@ def main():
                 for start, end, speed in ((0.63, 0.73, 300.0), (0.73, 0.9, 600.0), (0.9, 1.1, 360.0)): t.add(anim, start, end, 224, struct.pack("<f3i", speed, 256, 0, 0))
             # climbing: Nightreign's engine blends these moves and eases the body on its own; Elden Ring's does what the animation says, and
             # nothing if it says nothing. The first pose is blended in; pulling oneself up starts from that same pose, more slowly
-            for anim in (202470, 202480, 202490): t.add(anim, 0.0, 0.17, 16, struct.pack("<4i", 700, 0, 0, 0))
+            for anim, blend in ((202470, 0.25), (202480, 0.25), (202490, 0.17)): t.add(anim, 0.0, blend, 16, struct.pack("<4i", 700, 0, 0, 0))
             for anim in (202471, 202481): t.add(anim, 0.0, 0.2, 608, struct.pack("<4f", 0.5, 0.5, 0, 0)); t.add(anim, 0.2, 0.4, 608, struct.pack("<4f", 0.5, 1.0, 0, 0))
+            # Nightreign's event 951, unknown here, leaves the legs to the move; Elden Ring's flag does the same. Without it, the foot still behind the
+            # edge is pulled down to the ground below. Same moments as in Nightreign
+            for anim, end in ((202470, 3600.0), (202480, 3600.0), (202490, 3600.0), (202471, 1.0), (202481, 0.67)): t.add(anim, 0.0, end, 0, struct.pack("<iiiI", 28, 0, -1, 6))
+        if 202050 in t.anims: t.add(202050, 0.0, 0.83, 0, struct.pack("<iiiI", 27, 0, -1, 6))
         family.merge(own, t, {a: a for a in sorted(want)})
         if cat == 0: family.merge(own, t, {202420: sg.TOWARDS})
         known[name][2] = bytes(own.d); natives[cat] = t
@@ -149,7 +160,8 @@ def main():
             when = struct.unpack_from("<f", t.d, struct.unpack_from("<q", t.d, at)[0])[0]; poly, _, slot, _ = struct.unpack_from("<4i", t.d, p)
             shots.append((when, poly, slot & 0xFF)); gone.add(at)
         t.remove(sg.CAST, gone); t.redirect(move); t, n = convert_tae(bytes(t.d), version, kinds, None, port); dropped += n
-        for when, poly, slot in shots or [(0.67, -1, s) for s, _, _ in parts]:
+        # 220: the chest. Without a point of the body, the magic blade left from nowhere and never touched anything
+        for when, poly, slot in shots or [(0.67, 220, s) for s, _, _ in parts]:
             for s, kind, what in parts:
                 if s == slot: t.add(sg.CAST, when, when + 0.1, kind, what if kind == 67 else struct.pack("<8i", *((poly, 0, what, 0, 1 << 26) if kind == 2 else (0, 0, what, 1023, 0)), 0, 0, 0))
         tables[new] = t; assert f"a{new}.tae" not in known
@@ -196,7 +208,7 @@ def main():
             old = int(m[1]) * 1000000 + int(m[2]); new = move(old); name = f"a{new // 1000000:03}_{new % 1000000:06}"
             if new == old and int(m[2]) not in sg.NATIVE and not (int(m[1]) == 38 and int(m[2]) in sg.BEHIND) or name in motions: continue
             files = boxes[kit(fs)]; folder = files[-1][1].rsplit("\\", 1)[0]
-            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else soar(f[2], SOARS[new]) if new in SOARS else f[2]]); motions.add(name); added += 1
+            files.append([1000000000 + new, f"{folder}\\{name}.hkx", pull(f[2], PULLS[name]) if name in PULLS else leap(f[2], *LEAPS[name]) if name in LEAPS else soar(f[2], SOARS[new]) if new in SOARS else hurl(f[2], 8.0, 9.0, 0.167) if int(m[2]) == 202050 else f[2]]); motions.add(name); added += 1
             if name == "a000_202420":
                 twin = f"a000_{sg.TOWARDS}"; files.append([1000000000 + sg.TOWARDS, f"{folder}\\{twin}.hkx", leap(f[2], *LEAPS[name], steer=True)]); motions.add(twin); added += 1
     files = ours["c0000_a9x.anibnd"][1]; folder = files[-1][1].rsplit("\\", 1)[0]        # made by beast.py on models of this archive

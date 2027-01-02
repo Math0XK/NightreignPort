@@ -5,11 +5,13 @@ cd /d "%~dp0.."
 rem Programs are never looked for in this folder, only where Windows and their installers put them.
 set "NoDefaultCurrentDirectoryInExePath=1"
 set "PY="
+echo Looking for Python. The first time, it may be downloading itself: this can take a few minutes.
 py -3 -c "import sys" >nul 2>&1 && set "PY=py -3"
 if not defined PY python -c "import sys" >nul 2>&1 && set "PY=python"
 if not defined PY (
-    echo [FAILED] Python was not found. Install Python 3.12 or newer from https://www.python.org
-    echo          and tick "Add Python to PATH" in its installer, then run this file again.
+    echo [FAILED] Python was not found. Install it from https://www.python.org/downloads/windows/ ^(3.12 or newer^),
+    echo          then open a terminal, type py, press Enter and wait until ^>^>^> shows. Then run this file again.
+    echo          With the older standalone installer, tick "Add python.exe to PATH" instead.
     pause
     exit /b 1
 )

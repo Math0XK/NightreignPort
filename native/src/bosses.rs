@@ -5,8 +5,8 @@
 use super::*;
 use allies::{apart, foe, place, team};
 
-const NAMES: [&[u8]; 6] = [b"NPC_PARAM_ST\0", b"GAME_AREA_PARAM_ST\0", b"BULLET_PARAM_ST\0", b"ATK_PARAM_ST\0", b"EQUIP_PARAM_WEAPON_ST\0", b"WEP_ABSORP_POS_PARAM_ST\0"];
-static RANKS: [AtomicI32; 6] = [const { AtomicI32::new(-1) }; 6];
+const NAMES: [&[u8]; 7] = [b"NPC_PARAM_ST\0", b"GAME_AREA_PARAM_ST\0", b"BULLET_PARAM_ST\0", b"ATK_PARAM_ST\0", b"EQUIP_PARAM_WEAPON_ST\0", b"WEP_ABSORP_POS_PARAM_ST\0", b"REINFORCE_PARAM_WEAPON_ST\0"];
+static RANKS: [AtomicI32; 7] = [const { AtomicI32::new(-1) }; 7];
 /// One of the game's tables, recognized by its name rather than by its rank.
 pub unsafe fn table(k: usize) -> Option<*const u8> {
     let named = |t: *const u8| std::slice::from_raw_parts(t.add((t.add(0x10) as *const usize).read_unaligned()), NAMES[k].len()) == NAMES[k];
