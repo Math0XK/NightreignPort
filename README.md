@@ -113,6 +113,7 @@ Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` fold
 - **Skill**: hold the action button and press the left trigger (A + LT), or **T** on the keyboard.
 - **Ultimate art**: hold the action button and press the right trigger (A + RT), or **G** on the keyboard.
 - **Sprint**: click the left stick while running; click again, or stop, to end it. As in Nightreign, running and sprinting use no stamina, except in boss fights.
+  Jumping during a sprint gives Nightreign's long jump.
 - Nightreign's round gauges show what is ready. The ultimate gauge fills with each blow, whatever its damage: about 85 with a sword,
   45 with a colossal weapon. As in Nightreign, it also fills by itself in combat (0.3% per second), and with each enemy killed: 1.5%, or 0.5% when an ally kills it.
 - **Revive**: a hero with no health left crawls for a while; allies revive them by hitting them. As in Nightreign, the gauge holds 40 points
@@ -135,7 +136,7 @@ Seamless Co-op then has to be put in place by hand: copy its `SeamlessCoop` fold
 - **Climbing**: jump, then press jump again against any wall to run up it, about 5 metres. A ledge within reach is grabbed and climbed;
   if there is none, the hero falls back. Wall jumps also work against the body of an enemy.
 - **In the air**: the stick steers the hero, who falls as fast as in Nightreign. Landing from 8 metres or more is heavy: a hero on the move rolls, or
-  keeps sprinting, instead of stopping.
+  keeps sprinting, instead of stopping. The roll is the ordinary one, also for heroes with a dodge of their own.
 - **Spiritsprings**: no need for Torrent: jump in the stream, and steer with the stick.
 - **Falls**: as in Nightreign, falling is harmless on normal ground from any height; the game's bottomless pits are still deadly. With
   `fall_damage = yes`, falls hurt and kill as in Elden Ring.
@@ -172,9 +173,9 @@ the [issues](https://github.com/Math0XK/NightreignPort/issues) and in [Known dif
 | Revenant | `████████████████████` 100% |  |
 | Scholar | `████████████████████` 100% |  |
 | Undertaker | `████████████████████` 100% |  |
-| Recluse | `███████████████████░` 95% | Cocktails, ultimate and skill gauge corrected: to be confirmed in play |
+| Recluse | `███████████████████░` 95% | Cocktails and ultimate confirmed in play, solo: to be confirmed in co-op |
 | Raider | `███████████████████░` 95% | The Totem Stela now lifts allies: to be confirmed in co-op |
-| Guardian | `███████████████████░` 95% | Ultimate and heavy stance corrected: to be confirmed in play |
+| Guardian | `███████████████████░` 95% | In co-op, his ultimate may fail to revive a downed ally ([#48](https://github.com/Math0XK/NightreignPort/issues/48)) |
 | Executor | `███████████████████░` 95% | Cursed sword and beast form corrected: to be confirmed in play |
 
 ### Other outfits
@@ -208,7 +209,7 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
 - **Duchess**: Restage deals again half of what enemies within 15 m lost in the last three seconds, whoever dealt it: a phantom of each enemy
   hit goes through its last seconds again while the hits land. Finale hides her and her allies from enemies for 15 s: they are neither seen
   nor heard.
-- **Guardian**: with the shield up, a dodge to any side plants a heavy stance: slower steps, but blows cost far less stamina, and the halberd strikes from
+- **Guardian**: with the shield up, a dodge to any side plants a heavy stance: slower steps, but blows cost far less stamina, and any halberd strikes from
   behind the shield. Lowering the guard ends it. The wings of the ultimate protect as long as its gauge lasts.
 - **Raider**: the stela lifts whoever stands where it rises, allies and characters included. It stays for 20 s and can be climbed.
   Where there is no room for it (low ceiling, narrow corridor), it breaks as it comes out: it still strikes, but lifts nobody.
@@ -216,6 +217,7 @@ Its content is saved per character name in `natives/Nightfarer/vessels.txt`.
   spirit away. Spirits heal slowly while away, and fully at a rest. They try to revive her when she is down. An enemy she kills may
   rise and fight for her for a while. The ultimate makes nearby allies immortal and instantly revives those who are down (30 m).
 - **Recluse**: Soulblood Song costs her health, never the last of it, and marks the enemies around her; hitting them gives back health and FP.
+  Her cocktails grow with her level or her staff's upgrades, whichever is further along.
 - **Executor**: parrying earns points; at 50, the cursed sword is unleashed. L2 ends the stance. The beast form empties the ultimate gauge in 15 s;
   using the ultimate again, or L2, ends it and keeps what is left.
 - **Scholar**: Analyse opens a lens: left trigger (L2) weakens the enemies observed, right trigger (R2) strengthens the Scholar and their allies,

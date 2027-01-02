@@ -114,6 +114,7 @@ Seamless Co-op se met alors en place à la main : copier son dossier `SeamlessCo
 - **Compétence** : maintenir la touche d'action et presser la gâchette gauche (A + LT), ou **T** au clavier.
 - **Technique ultime** : maintenir la touche d'action et presser la gâchette droite (A + RT), ou **G** au clavier.
 - **Sprint** : cliquer le stick gauche en courant ; cliquer encore, ou s'arrêter, y met fin. Comme dans Nightreign, courir et sprinter n'usent pas d'endurance, sauf contre un boss.
+  Sauter pendant un sprint donne le long saut de Nightreign.
 - Les jauges rondes de Nightreign montrent ce qui est prêt. La jauge d'ultime se remplit à chaque coup, quels que soient ses dégâts : environ 85 à l'épée,
   45 avec une arme colossale. Comme dans Nightreign, elle monte aussi toute seule en combat (0,3 % par seconde) et à chaque ennemi vaincu :
   1,5 %, ou 0,5 % quand c'est un allié qui l'achève.
@@ -139,7 +140,7 @@ Seamless Co-op se met alors en place à la main : copier son dossier `SeamlessCo
 - **Escalade** : sauter, puis presser encore saut contre n'importe quel mur pour y courir, sur 5 mètres environ. Un rebord à portée est
   agrippé et franchi ; sinon, le héros retombe. Le saut mural marche aussi contre le corps d'un ennemi.
 - **En l'air** : le stick dirige le héros, qui tombe aussi vite que dans Nightreign. À partir de 8 mètres, la réception est lourde : un héros en mouvement
-  fait une roulade, ou continue de sprinter, au lieu de s'arrêter.
+  fait une roulade, ou continue de sprinter, au lieu de s'arrêter. C'est la roulade ordinaire, même pour ceux qui ont leur propre esquive.
 - **Sources spirituelles** : pas besoin de Torrent : sauter dans le courant, et se diriger au stick.
 - **Chutes** : comme dans Nightreign, aucune ne fait mal sur un sol normal, à toute hauteur ; les gouffres du jeu restent mortels. Avec
   `fall_damage = yes`, elles blessent et tuent comme dans Elden Ring.
@@ -176,9 +177,9 @@ bugs, listés dans les [issues](https://github.com/Math0XK/NightreignPort/issues
 | Revenante (Revenant) | `████████████████████` 100 % |  |
 | Érudit (Scholar) | `████████████████████` 100 % |  |
 | Fossoyeuse (Undertaker) | `████████████████████` 100 % |  |
-| Anachorète (Recluse) | `███████████████████░` 95 % | Cocktails, ultime et jauge de compétence corrigés : à confirmer en jeu |
+| Anachorète (Recluse) | `███████████████████░` 95 % | Cocktails et ultime confirmés en jeu, en solo : à confirmer en coop |
 | Forban (Raider) | `███████████████████░` 95 % | La stèle soulève maintenant les alliés : à confirmer en coop |
-| Gardien (Guardian) | `███████████████████░` 95 % | Ultime et garde lourde corrigés : à confirmer en jeu |
+| Gardien (Guardian) | `███████████████████░` 95 % | En coop, son ultime peut ne pas relever un allié à terre ([#48](https://github.com/Math0XK/NightreignPort/issues/48)) |
 | Exécuteur (Executor) | `███████████████████░` 95 % | Épée maudite et forme bestiale corrigées : à confirmer en jeu |
 
 ### Autres tenues
@@ -213,13 +214,14 @@ libres pour ceux d'Elden Ring. Son contenu est noté par nom de personnage dans 
   soit l'auteur : un fantôme de chaque ennemi touché revit ses dernières secondes pendant que les coups retombent. Le Grand final la cache aux
   ennemis, elle et ses alliés, pendant 15 s : on ne les voit plus et on ne les entend plus.
 - **Gardien** : bouclier levé, une esquive dans n'importe quelle direction plante une garde lourde : on avance plus lentement, mais les coups coûtent
-  bien moins d'endurance, et la hallebarde frappe derrière le bouclier. Baisser la garde y met fin. Les ailes de l'ultime protègent tant que dure sa jauge.
+  bien moins d'endurance, et n'importe quelle hallebarde frappe derrière le bouclier. Baisser la garde y met fin. Les ailes de l'ultime protègent tant que dure sa jauge.
 - **Forban** : la stèle soulève ceux qui se trouvent là où elle surgit, alliés et personnages compris. Elle reste 20 s, on peut monter dessus.
   Là où elle n'a pas la place (plafond bas, couloir étroit), elle se brise en sortant : elle frappe quand même, mais ne soulève personne.
 - **Revenante** : la compétence sort la lyre, puis R1 appelle Helen, R2 Frederick et L1 Sebastian ; la même touche, ou L2, renvoie l'esprit. Rangés, ils se soignent lentement, et entièrement à un repos. Ils essaient de la relever quand elle est
   à terre. Un ennemi qu'elle tue peut se relever et se battre pour elle un moment. Son ultime rend ses alliés proches immortels et relève
   d'un coup ceux qui sont à terre (30 m).
 - **Anachorète** : l'Aria sanglante lui coûte de la vie, jamais toute, et marque les ennemis autour d'elle ; les frapper rend vie et PC.
+  Ses cocktails gagnent en force avec son niveau ou l'amélioration de son bâton, selon le plus avancé des deux.
 - **Exécuteur** : parer rapporte des points ; à 50, l'épée maudite se révèle. L2 met fin à la posture. La forme de bête vide
   la jauge d'ultime en 15 s ; un nouvel ultime, ou L2, y met fin et garde ce qu'il en reste.
 - **Érudit** : Analyse ouvre une lentille : la gâchette gauche (L2) affaiblit les ennemis observés, la droite (R2) renforce soi et ses alliés, la

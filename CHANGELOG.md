@@ -3,6 +3,8 @@
 In co-op, every player must have the same version.
 
 ## 0.4.1 (pre-release, 2027-01-02)
+**Pre-release: played solo; not tested in co-op yet.** Every player needs this version, and the mod must be built again.
+
 ### Changed
 - Recluse: the cocktails at last deal their own damage, in their own element. Only the strength of the weapon held counted: they were all equally weak, whatever
   the mix, her level or her staff. They now grow with her level or her staff's upgrades, whichever is further along, more than four times as strong at the end
