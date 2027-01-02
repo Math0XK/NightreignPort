@@ -17,6 +17,8 @@ In co-op, every player must have the same version.
 - Climbing: on a high ledge the legs follow Nightreign's movement to the end, and the hero no longer hangs still before pulling themselves up ([#6](https://github.com/Math0XK/NightreignPort/issues/6)).
 - Recluse: Soulblood Song gives focus points back again when a marked enemy is hit ([#47](https://github.com/Math0XK/NightreignPort/issues/47)).
 - Every character: after a fall, the roll on landing is the ordinary roll, also for those with a dodge of their own ([#46](https://github.com/Math0XK/NightreignPort/issues/46)), and the sprint goes on after it ([#45](https://github.com/Math0XK/NightreignPort/issues/45)).
+- Installation: the window and `scripts/1-install.bat` explain how to install Python with its new install manager, which has no "Add Python to PATH" box.
+- Installation: the window announces 14 to 30 minutes for the build, instead of the 14 it took on the author's computer.
 
 ## 0.4.0 (pre-release, 2027-01-01)
 **Pre-release: played solo; not tested in co-op yet.** Every player needs this version, and the mod must be built again.
