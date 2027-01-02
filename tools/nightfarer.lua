@@ -425,11 +425,15 @@ function hkbFireEvent(e)
         if e ~= "W_Jump_F" then SetVariable("JumpDirection", 0); SetVariable("JumpAngle", 0) end
         e = "W_Jump_FookShot"
       end
-      NF.vault = e == "W_Jump_FookShot"
+      -- just after a landing, a roll or the first step of a sprint, Elden Ring does not count the hero as running and asks for the plain jump
+      if e == "W_Jump_D" and read("MoveSpeedIndex") == 3 or e == "W_Jump_F" and runs() and (IsNodeActive("Jump_Land_To_Sprint_Height_Selector") == TRUE
+         or IsNodeActive("SprintStart_Selector") == TRUE or IsNodeActive("Rolling_To_Sprint_Selector") == TRUE) then e = "W_Jump_S" end
+      NF.vault = e == "W_Jump_FookShot" or e == "W_Jump_S"
     end
   end
   return fire(e)
 end
+function Jump_S_onUpdate() return Jump_D_onUpdate() end
 local jump = ExecJump
 function ExecJump(...)
   local height = NF.hero > 0 and not NF.beast and env0(366) or 0
@@ -521,8 +525,10 @@ function ExecEvasion(limit, step, ...)
   if NF.hero > 0 then
     -- clicking the stick while running sprints; when standing still, you crouch as in Elden Ring
     if on(SPRINT) and c_IsStealth ~= TRUE and env0(1106, ACTION_ARM_L3) == TRUE and GetVariable("MoveSpeedLevel") > 0 then return FALSE end
-    SetWeightIndex(); local v = variation(); SetVariable("RollingVariationIndex", v)
-    return evasion(limit, step, ...)
+    SetWeightIndex(); local was = read("RollingVariationIndex")
+    SetVariable("RollingVariationIndex", variation())
+    local r = evasion(limit, step, ...); if r ~= TRUE then SetVariable("RollingVariationIndex", was) end
+    return r
   end
   return evasion(limit, step, ...)
 end
@@ -815,6 +821,9 @@ local function rescue(dt, blessed)
   end
   if NF.down then
     local most, calm = TOTAL[NF.falls or 1], NF.time - NF.struck > 3.5
+    -- A roll or another move asked for on the same frame takes the place of the fall: the hero, held to be on the ground, stood there invincible with a single
+    -- health point, and nobody could see them fall. The fall is asked for again until it comes
+    if env0(9531, 11) == 1 then NF.laid = NF.time elseif NF.time - (NF.laid or 0) > 0.4 then NF.laid = NF.time; collapse() end
     undying(); NF.endless = env0(9554) == 1; if not NF.endless and (calm or NF.need >= most) then NF.left = NF.left - dt end
     if NF.allies > 0 or kin() then NF.alone = 0 else NF.alone = (NF.alone or 0) + dt end        -- an ally may be missing for an instant (loading, spirit moved)
     if NF.alone > 1.5 then NF.left = 0 end
@@ -835,7 +844,7 @@ local function rescue(dt, blessed)
   if NF.hero == 1 and env0(1000) <= 1 and (not NF.saved or NF.time - (NF.spared_at or -9) < 0.5) then undying(); return end      -- Sixth Sense comes before the fall
   if NF.allies > 0 or kin() then                                                -- her spirit is enough to revive the Revenant
     if env0(1000) <= 1 and not immortal and not NF.beast then
-      NF.falls = math.min(3, (NF.falls or 0) + 1); NF.down, NF.need, NF.left, NF.struck = true, TOTAL[NF.falls], HOLD, NF.time; NF.alone = 0; env0(9531, 1)
+      NF.falls = math.min(3, (NF.falls or 0) + 1); NF.down, NF.need, NF.left, NF.struck = true, TOTAL[NF.falls], HOLD, NF.time; NF.alone = 0; NF.laid = NF.time; env0(9531, 1)
       collapse(); return
     end
     undying()

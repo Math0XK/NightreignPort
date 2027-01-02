@@ -126,6 +126,12 @@ def moves(table, er, nr, effects):
         hit = read(r)[5]
         if hit not in er[1].rows: attack(hit, er[1].rows[common.get(read(r)[1], common[0])], er, nr, effects)
 
+def poke(er, nr, effects):
+    """The Guardian's blow from behind the shield, for every halberd: Elden Ring only has it for spears, and his own halberd brings its own (see moves).
+    The one of the category is enough: the others look it up there."""
+    row, hit = 101800170, 1800170; assert row not in er[0].rows and hit not in er[1].rows and struct.unpack_from("<i", nr[0].rows[row], 12)[0] == hit
+    er[0].rows[row] = bytearray(nr[0].rows[row]); attack(hit, er[1].rows[struct.unpack_from("<i", er[0].rows[101800000], 12)[0]], er, nr, effects)
+
 # skill objects attached to the weapon: {weapon: (free row of WepAbsorpPosParam, {piece: body point})}, see convert.GRAFTS
 HELD = {3750000: (3, {1: 450, 2: 451}), 41750000: (4, {1: 21, 2: 21, 3: 470}), 1750000: (5, {2: 21, 3: 20}), 23750000: (6, {1: 20}),
         33750000: (7, {1: 453}), 9750000: (8, {2: 2454}), 5750000: (9, {2: 454}), 11750000: (10, {1: 20}), 21750000: (11, {2: 454, 3: 20})}
@@ -186,6 +192,7 @@ def params(er, nr, out, heroes):
     er_hits, nr_hits = ([reg.Param(find(fs, k)[2]) for k in hits] for fs in (files, source))
     effects = set(reg.Param(find(files, "SpEffectParam")[2]).rows)
     for _, table in MOVES.values(): moves(table, er_hits, nr_hits, effects)
+    poke(er_hits, nr_hits, effects)
     criticals(er_hits, nr_hits + nr_arms[:1], effects)
     for new, old in WEAPONS.items():
         weapon(new, old, er_arms, nr_arms)

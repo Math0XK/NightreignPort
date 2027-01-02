@@ -32,6 +32,16 @@ pub unsafe fn down(c: *mut u8) -> bool {
     }).unwrap_or(false)
 }
 
+/// Has this computer's hero really fallen? Another move asked for on the same frame, such as a roll, can take the place of the fall: the script then asks again.
+/// Getting up and dying belong to it too.
+pub unsafe fn fell(c: *mut u8) -> bool {
+    moves(c).into_iter().find_map(|(n, cat, ..)| match (cat, n) {
+        (0, 18300 | 20500 | 70020 | 70021 | 17002..=17660) => Some(true),
+        (0, 0..=17001 | 20000..=30000) => Some(false),
+        _ => None,
+    }).unwrap_or(false)
+}
+
 /// Enemies turn away from a downed hero, towards those still standing. Nightreign gives the hero a side its enemies do not fight, which Elden Ring does
 /// not know: there, the lower priority that comes with the move only makes a poorer target. But it notes, for each player an enemy looks at, whether
 /// they are hidden, and whether their noises count. Every computer answers for the enemies it drives, about everyone on the ground.

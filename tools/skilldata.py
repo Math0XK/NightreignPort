@@ -42,6 +42,9 @@ def scale(r, factor, plus=0):
 # Nightreign's base damage, all elements together: (starting weapon, skill weapon, ultimate art weapon)
 FORCE = {1: (80, 65, 410), 2: (78, 150, 110), 3: (45, 70, 280), 4: (55, 70, 70), 5: (100, 90, 360),
          6: (66, 40, 70), 7: (25, 25, 15), 8: (62, 61, 61), 9: (66, 65, 65), 10: (68, 65, 315)}
+# The Guardian's whirlwind made longer by his relic strikes every half second instead of once. Such small hits hardly get through a defence in Elden Ring, where
+# heroes hit less hard: without more strength, 7 seconds of it did less than the single blow of the ordinary one
+GUSTS = {600000082: 1.75, 600000083: 1.75}
 # Nightreign's arrows add nothing to the bow's strength. Elden Ring's do: BOW is the average strength of a bow over the game.
 BOW = 130
 
@@ -171,6 +174,7 @@ class Port:
             r[79] = model[79]; r[129] &= 0x7F; r[394] &= 0xEF; r[438:446] = model[438:446]; r[454:456] = model[454:456]
             if 600000000 <= i < 800000000 and r[78] in (122, 123) and get(r, 62) | get(r, 66):
                 own, *arms = FORCE[owner(i)]; scale(r, arms[r[78] - 122] / own)
+            if i in GUSTS: scale(r, GUSTS[i])
             struct.pack_into("<8h", r, 44, *(limb(hero or owner(i), v) for v in struct.unpack_from("<8h", r, 44)))
             for o in ATK_TO_EFFECT:
                 if get(r, o) > 0 and not self.effect(get(r, o)): struct.pack_into("<i", r, o, -1)
@@ -434,6 +438,7 @@ class Port:
         r = add(300, source=rows[320800]); struct.pack_into("<i", r, 0, -1); struct.pack_into("<if", r, 372, BASE + 301, 0)
         struct.pack_into("<i", r, 376, 1); struct.pack_into("<f", r, 8, struct.unpack_from("<f", rows[320800], 8)[0])
         for i in SCRIPT_EFFECTS: self.effect(i)
+        rows[706120][364] |= 4                                                  # the DLL gives it to the hero: Nightreign only allows it on an enemy
         for i, new in SHARED.items(): self.borrow(i, new)
         for k in (340, 341): add(k, 0.9, source=rows[8541], f220=0.0, H342=464)                                                  # fall without damage, from any height
         # running fast costs stamina in the fight against a boss only (nightfarer.lua): Elden Ring's "out of combat" state, which makes its run free;

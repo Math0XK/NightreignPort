@@ -2,6 +2,20 @@
 
 In co-op, every player must have the same version.
 
+## 0.4.1 (pre-release, 2027-01-02)
+### Changed
+- Recluse: every cocktail hits harder, and grows faster with her level or her staff. The small repeated hits, as those of the swarm or of the pool, gain the most:
+  an enemy's defence left almost nothing of them ([#12](https://github.com/Math0XK/NightreignPort/issues/12)).
+- Every character: jumping during a sprint gives Nightreign's long jump.
+
+### Fixed
+- Every character: a hero put down while rolling could stay on their feet, invincible, with a single health point. They now always fall ([#50](https://github.com/Math0XK/NightreignPort/issues/50)).
+- Guardian: the blow from behind the shield does damage with every halberd, not only his own ([#49](https://github.com/Math0XK/NightreignPort/issues/49)).
+- Guardian: the whirlwind made longer by Stone Stake did less damage than the ordinary one. Each of its hits is stronger ([#51](https://github.com/Math0XK/NightreignPort/issues/51)).
+- Climbing: on a high ledge the legs follow Nightreign's movement to the end, and the hero no longer hangs still before pulling themselves up ([#6](https://github.com/Math0XK/NightreignPort/issues/6)).
+- Recluse: Soulblood Song gives focus points back again when a marked enemy is hit ([#47](https://github.com/Math0XK/NightreignPort/issues/47)).
+- Every character: after a fall, the roll on landing is the ordinary roll, also for those with a dodge of their own ([#46](https://github.com/Math0XK/NightreignPort/issues/46)), and the sprint goes on after it ([#45](https://github.com/Math0XK/NightreignPort/issues/45)).
+
 ## 0.4.0 (pre-release, 2027-01-01)
 **Pre-release: played solo; not tested in co-op yet.** Every player needs this version, and the mod must be built again.
 
